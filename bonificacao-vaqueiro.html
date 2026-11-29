@@ -67,7 +67,7 @@ body.vq .so-g{display:none!important}
   <div class="h"><span style="color:var(--tx);font-size:14px;font-weight:800" id="pNome"></span><span id="pil"></span></div>
   <div class="hint" id="pPer"></div>
   <div class="two"><div><label>GMD previsto / meta (g/dia)</label><input id="meta" inputmode="decimal" placeholder="700"></div><div><label>Total de animais</label><input id="cabT" inputmode="numeric" placeholder="450"></div></div>
-  <div class="two"><div><label>@ do dia (R$)</label><input id="preco" inputmode="decimal" placeholder="450"></div><div><label>Dias do período</label><input id="dias" inputmode="numeric"></div></div>
+  <div class="two"><div><label>@ do boi magro no dia da pesagem (R$)</label><input id="preco" inputmode="decimal" placeholder="300"></div><div><label>Dias do período</label><input id="dias" inputmode="numeric"></div></div>
   <div id="faixa" style="margin-top:12px;background:var(--okb);color:var(--vm);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45"></div>
 </div>
 
@@ -111,7 +111,8 @@ body.vq .so-g{display:none!important}
   <div class="h">Regras do acordo</div>
   <div class="two"><div><label>Bônus (% do que passou da meta)</label><input id="pct" inputmode="decimal" placeholder="10"></div><div><label>Máximo acima da meta (g/dia)</label><input id="teto" inputmode="decimal"></div></div>
   <div class="two"><div><label>Trava de mortalidade (%)</label><input id="trava" inputmode="decimal"></div><div><label>Kg vivo por @</label><input id="kgArr" inputmode="decimal"></div></div>
-  <div class="hint">1º o GMD geral tem que bater a meta. 2º o bônus é só sobre as cabeças dos lotes que bateram. 3º conta no máximo o limite de gramas acima da meta. Mortalidade acima da trava: sem bônus.</div>
+  <div class="two"><div><label>Extra por bater as 4 pesagens (%)</label><input id="extra" inputmode="decimal" placeholder="1"></div><div></div></div>
+  <div class="hint">1º o GMD geral tem que bater a meta. 2º o bônus é só sobre as cabeças dos lotes que bateram. 3º conta no máximo o limite de gramas acima da meta. Mortalidade acima da trava: sem bônus. Batendo as 4 pesagens, o vaqueiro ganha o extra sobre o ganho de todas. O valor em R$ segue a @ do boi magro no dia de cada pesagem.</div>
 </div>
 
 <div class="sec">
@@ -124,6 +125,16 @@ body.vq .so-g{display:none!important}
   <ul class="ac" id="ac"></ul>
 </div>
 
+<div class="sec so-g">
+  <div class="h">Planejamento da safra <span>para o dono</span></div>
+  <div class="hint" style="margin-top:0">As metas são as das 4 pesagens acima. Aqui entra a safra passada pra mostrar ao dono quanto ficou na mesa e quanto a fazenda ganha batendo a meta.</div>
+  <div class="two"><div><label>GMD da safra passada (g/dia)</label><input id="pAnt" inputmode="decimal" placeholder="382"></div><div><label>Rebanho médio (cab.)</label><input id="pCab" inputmode="numeric" placeholder="355"></div></div>
+  <div class="two"><div><label>@ do boi magro de referência (R$)</label><input id="pArr" inputmode="decimal" placeholder="300"></div><div><label>GMD Top Rentáveis Inttegra (g/dia)</label><input id="pTop" inputmode="decimal" placeholder="—"></div></div>
+  <div class="two"><div><label>Sobe a meta a cada safra (g/dia)</label><input id="pPasso" inputmode="decimal" placeholder="50"></div><div><label>Safra passada na pesagem de nov. (g/dia)</label><input id="pAnt0" inputmode="decimal" placeholder="214"></div></div>
+  <div id="pRes" style="margin-top:10px"></div>
+</div>
+
+<button type="button" class="btn so-g" id="bSafra">Planejamento da safra · dono (PDF)</button>
 <button type="button" class="btn so-g" id="bPlano">Planejamento do dono (PDF)</button>
 <button type="button" class="btn" id="bPlanoV">Planejamento do vaqueiro (PDF)</button>
 <button type="button" class="btn so-g" id="bDono">Acerto da pesagem (PDF)</button>
@@ -185,7 +196,7 @@ var PES=[
  {nome:"Pesagem de fevereiro",curto:"Fevereiro",per:"nov → fev",est:"Águas"},
  {nome:"Pesagem de maio",curto:"Maio",per:"fev → mai",est:"Transição Águas-Seca"},
  {nome:"Pesagem de agosto",curto:"Agosto",per:"mai → ago",est:"Seca"}];
-function padrao(){return {faz:"",ativa:0,modo:"g",pct:"",teto:50,trava:1,kgArr:30,precoUlt:"",
+function padrao(){return {faz:"",ativa:0,modo:"g",pct:"",teto:50,trava:1,kgArr:30,precoUlt:"",extra:"",pl:{ant:"",cab:"",arr:"",top:"",passo:50,ant0:""},
   p:[0,1,2,3].map(function(){return {meta:"",cabT:"",real:"",preco:"",dias:90,mort:"",imp:null};})};}
 var S;
 function $(i){return document.getElementById(i);}
@@ -265,7 +276,9 @@ function render(){
   $("prev").innerHTML=pr;
   $("prevSub").textContent=c.meta>0?"Meta "+N(c.meta)+" g · "+N(c.cabPrev)+" cab. · "+N(c.dias)+" dias · @ R$ "+N(c.preco)+" · "+P(S.pct):"";
   $("prevNota").textContent=!c.meta||!c.cabPrev?"Digite o GMD previsto e o total de animais.":(!c.pct||!c.preco?"Digite o % nas regras e a @ do dia para ver os valores. ":"")+"Valor com todas as cabeças batendo. A @ usada é a do dia da pesagem.";
-  ["faz","pct","teto","trava","kgArr"].forEach(function(k){if(document.activeElement!==$(k))$(k).value=S[k];});
+  ["faz","pct","teto","trava","kgArr","extra"].forEach(function(k){if(document.activeElement!==$(k))$(k).value=S[k]==null?"":S[k];});
+  S.pl=S.pl||{};[["pAnt","ant"],["pCab","cab"],["pArr","arr"],["pTop","top"],["pPasso","passo"],["pAnt0","ant0"]].forEach(function(x){if(document.activeElement!==$(x[0]))$(x[0]).value=S.pl[x[1]]==null?"":S.pl[x[1]];});
+  var PL=planoSafra();$("pRes").innerHTML=PL.ok?'<div class="box bxf" style="width:100%"><span>Safra passada '+N(PL.ant)+' g → meta do ano '+N(PL.metaAno)+' g</span><b>'+R(PL.mesa)+'</b><span>ficou na mesa na safra passada ('+N(PL.mesaArr)+' @)</span></div>':'<div class="hint">Digite o GMD da safra passada, o rebanho médio e a @ de referência, e as metas das 4 pesagens.</div>';
   desenharImp(c);
   $("bTot").textContent=R(c.bonus);$("bSub").textContent=PP.nome;
   $("bRegra").textContent=regraTxt(c);
@@ -288,7 +301,8 @@ function render(){
   var tb="",T={a:0,b:0,f:0};
   PES.forEach(function(x,k){var y=calc(k);T.a+=y.arr;T.b+=y.bonus;T.f+=y.faz;
     tb+='<tr class="'+(k===i?"on":"")+'"><td>'+x.curto+'</td><td class="n">'+(y.st==="vazio"?"—":N(y.meta)+'→'+N(y.real))+'</td><td class="n so-g">'+N(y.arr,1)+'</td><td class="n" style="color:var(--rf)">'+R(y.bonus)+'</td><td class="n so-g">'+R(y.faz)+'</td></tr>';});
-  tb+='<tr class="tot"><td>No ano</td><td></td><td class="n so-g">'+N(T.a,1)+'</td><td class="n" style="color:var(--rf)">'+R(T.b)+'</td><td class="n so-g">'+R(T.f)+'</td></tr>';
+  var EX=extraAno();if(pn(S.extra)>0)tb+='<tr><td>Extra (bateu as 4)</td><td class="n">'+(EX.ok?P(S.extra):'—')+'</td><td class="n so-g"></td><td class="n" style="color:var(--rf)">'+R(EX.v)+'</td><td class="n so-g">'+(EX.v?'− '+R(EX.v):'')+'</td></tr>';
+  tb+='<tr class="tot"><td>No ano</td><td></td><td class="n so-g">'+N(T.a,1)+'</td><td class="n" style="color:var(--rf)">'+R(T.b+EX.v)+'</td><td class="n so-g">'+R(T.f-EX.v)+'</td></tr>';
   $("tb").innerHTML=tb;
   $("ac").innerHTML=acordoLis().map(function(t){return "<li>"+t+"</li>";}).join("");
 }
@@ -301,9 +315,69 @@ function acordoLis(){
   a.push("<b>3º — quanto:</b> o vaqueiro recebe <b>"+pct+"</b> do valor dos gramas que passaram da meta, pelo valor da @ do dia da pesagem.");
   if(teto>0)a.push("<b>Faixa bonificada:</b> conta no máximo <b>"+N(teto)+" g/dia</b> acima da meta. Exemplo: meta de 700 g, a faixa é de 700 a "+N(700+teto)+" g. Se der 800 g, o vaqueiro recebe só sobre os "+N(teto)+" g, e o que passar fica com a fazenda.");
   if(pn(S.trava)>0)a.push("<b>Mortalidade:</b> se passar de <b>"+P(S.trava)+"</b> no período, não tem bônus naquela pesagem.");
+  if(pn(S.extra)>0)a.push("<b>Extra do ano:</b> batendo a meta nas <b>4 pesagens</b>, o vaqueiro recebe mais <b>"+P(S.extra)+"</b> sobre o valor de todo o ganho acima da meta das 4, pago na 4ª pesagem.");
+  a.push("<b>Valor da @:</b> o bônus em R$ é calculado pela <b>@ do boi magro no dia de cada pesagem</b>. Se a @ estiver em R$ 500, o bônus sobe; se estiver em R$ 100, o bônus cai. Os gramas e o % não mudam: muda só o valor em R$.");
   a.push("<b>Apuração:</b> pesagem do gado no curral, no mesmo horário e com o mesmo jejum. Morte registrada no dia.");
   a.push("<b>Cada pesagem é uma conta nova.</b> O que não bateu numa não passa para a outra.");
   return a;
+}
+
+/* ---------- extra do ano e planejamento da safra ---------- */
+function extraAno(){
+  var ok=true,rec=0;
+  PES.forEach(function(x,k){var y=calc(k);if(!(y.st==="todos"||y.st==="parte"))ok=false;rec+=y.rec;});
+  return {ok:ok,v:ok?rec*pn(S.extra)/100:0};
+}
+var REF_NAC=[null,600,660,"até 200"];   // Nov (ago→nov) sem fonte; Fev águas; Mai águas→seca; Ago seca — pasto, mineral nas águas, proteinado até 0,1% PV na seca
+function planoSafra(){
+  var pl=S.pl||{},ant=gd(pl.ant),cab=pn(pl.cab),arr=pn(pl.arr)||pn(S.precoUlt),kgArr=pn(S.kgArr)||30,pct=pn(S.pct),ex=pn(S.extra),teto=pn(S.teto)||50,passo=gd(pl.passo)||50,top=gd(pl.top);
+  var sd=0,sm=0,metas=PES.map(function(x,k){var m=gd(S.p[k].meta),d=pn(S.p[k].dias)||90;if(m>0){sd+=d;sm+=m*d;}return {m:m,d:d};});
+  var metaAno=sd?sm/sd:0,ok=ant>0&&cab>0&&arr>0&&metaAno>0;
+  function arrDe(g){return g/1000*365*cab/kgArr;}
+  var mesaArr=ok?Math.max(0,arrDe(metaAno-ant)):0,mesa=mesaArr*arr;
+  var porPes=metas.map(function(o){var a=teto/1000*o.d*cab/kgArr,rec=a*arr;return {meta:o.m,dias:o.d,arr:a,rec:rec,vaq:rec*pct/100,faz:rec-rec*pct/100};});
+  var recAno=porPes.reduce(function(t,x){return t+(x.meta>0?x.rec:0);},0),vaqAno=porPes.reduce(function(t,x){return t+(x.meta>0?x.vaq:0);},0),exAno=recAno*ex/100;
+  var bonAno=vaqAno+exAno,fazAno=recAno-bonAno;
+  var diasMenos=ok&&ant>0?Math.round(150/(ant/1000)-150/(metaAno/1000)):0;
+  var esc=[];if(ok){for(var k=0;k<6;k++){var g=metaAno+passo*k;esc.push({k:k,g:g,arr:arrDe(g-ant),v:arrDe(g-ant)*arr});if(top>0&&g>=top)break;}}
+  return {ok:ok,ant:ant,cab:cab,arr:arr,kgArr:kgArr,pct:pct,ex:ex,teto:teto,passo:passo,top:top,metaAno:metaAno,mesaArr:mesaArr,mesa:mesa,porPes:porPes,recAno:recAno,vaqAno:vaqAno,exAno:exAno,bonAno:bonAno,fazAno:fazAno,porReal:bonAno>0?fazAno/bonAno:0,diasMenos:diasMenos,esc:esc,ant0:gd(pl.ant0)};
+}
+function abrirSafra(){
+  var PL=planoSafra();
+  if(!PL.ok){$("pdfMsg").textContent="Para o planejamento da safra: digite o GMD da safra passada, o rebanho médio, a @ de referência e as metas das 4 pesagens.";return;}
+  $("pdfMsg").textContent="";pdfSafra();
+}
+function pdfSafra(){
+  var PL=planoSafra(),faz=S.faz||"Fazenda";
+  var h='<div class="pg">'+hd("Planejamento da safra · "+faz);
+  h+='<div class="ey">Planejamento da safra · bônus do vaqueiro</div><div class="tt">O que a fazenda ganha batendo a meta</div>';
+  h+='<div class="st">'+E(faz)+' · '+N(PL.cab)+' cabeças · @ do boi magro de referência R$ '+N(PL.arr,2)+' · '+_gpHoje()+'</div>';
+  h+='<div class="vb verde"><div><b>'+R(PL.mesa)+' ficaram na mesa na safra passada</b><small>A fazenda fez '+N(PL.ant)+' g/dia. Se tivesse feito a meta deste plano ('+N(PL.metaAno)+' g/dia), seriam '+N(PL.mesaArr)+' @ a mais no ano, com o mesmo gado e a mesma área.</small></div><em>+'+N(PL.metaAno-PL.ant)+' g</em></div>';
+  h+='<div class="g">Os números</div><div class="kp"><div><b>'+N(PL.ant)+' g</b><span>GMD da safra passada</span></div><div><b>'+N(PL.metaAno)+' g</b><span>meta do ano (média das 4)</span></div><div><b>+'+N(PL.mesaArr)+' @</b><span>a mais no ano</span></div><div><b>'+PL.diasMenos+' dias</b><span>a menos pra ganhar 150 kg</span></div></div>';
+  h+='<div class="g">Meta de cada pesagem</div><table><tr><th>Pesagem</th><th>Período</th><th class="n">Safra passada</th><th class="n">Meta</th><th class="n">Ref. nacional*</th></tr>';
+  PES.forEach(function(x,k){var m=gd(S.p[k].meta),rn=REF_NAC[k];h+='<tr><td>'+x.curto+'</td><td>'+x.per+' · '+x.est+'</td><td class="n">'+(k===0&&PL.ant0?N(PL.ant0)+' g':'—')+'</td><td class="n"><b>'+(m>0?N(m)+' g':'—')+'</b></td><td class="n">'+(rn==null?'sem fonte':(typeof rn==="number"?N(rn)+' g':rn+' g'))+'</td></tr>';});
+  h+='<tr class="tot"><td>Ano</td><td></td><td class="n">'+N(PL.ant)+' g</td><td class="n">'+N(PL.metaAno)+' g</td><td class="n">463 g</td></tr></table>';
+  h+='<div class="ms">*Referência nacional: recria a pasto, mineral nas águas e proteinado até 0,1% PV na seca (Embrapa e levantamentos de campo). A média do ano no Brasil é de cerca de 463 g/dia.</div>';
+  h+='<div class="g">Quanto custa o bônus e quanto fica pra fazenda</div><table><tr><th>Pesagem</th><th class="n">Ganho extra (até +'+N(PL.teto)+' g)</th><th class="n">Vaqueiro ('+P(PL.pct)+')</th><th class="n">Fazenda</th></tr>';
+  PES.forEach(function(x,k){var o=PL.porPes[k];if(!(o.meta>0))return;h+='<tr><td>'+x.curto+'</td><td class="n">'+R(o.rec)+'</td><td class="n">'+R(o.vaq)+'</td><td class="n">'+R(o.faz)+'</td></tr>';});
+  if(PL.ex>0)h+='<tr><td>Extra por bater as 4 ('+P(PL.ex)+')</td><td></td><td class="n">'+R(PL.exAno)+'</td><td class="n">− '+R(PL.exAno)+'</td></tr>';
+  h+='<tr class="tot"><td>No ano</td><td class="n">'+R(PL.recAno)+'</td><td class="n">'+R(PL.bonAno)+'</td><td class="n">'+R(PL.fazAno)+'</td></tr></table>';
+  h+='<div class="rf"><b>Pra cada R$ 1 de bônus, a fazenda fica com R$ '+N(PL.porReal)+'.</b> Se o gado não passar da meta, o bônus é zero: a fazenda só paga quando ganha. Valores com a @ do boi magro a R$ '+N(PL.arr,2)+'; na pesagem vale a @ do dia — se a @ subir ou cair, o bônus sobe ou cai junto.</div>';
+  h+=rod()+'</div>';
+  // página 2: escada e @
+  h+='<div class="pg">'+hd("Planejamento da safra · "+faz);
+  h+='<div class="ey">Próximas safras</div><div class="tt">A meta sobe '+N(PL.passo)+' g por safra</div>';
+  h+='<div class="st">Cada safra que bate a meta, a próxima sobe '+N(PL.passo)+' g/dia'+(PL.top?', até chegar no Top Rentáveis da Inttegra ('+N(PL.top)+' g/dia)':'')+'. Comparado com a safra passada ('+N(PL.ant)+' g/dia).</div>';
+  h+='<table><tr><th>Safra</th><th class="n">Meta do ano</th><th class="n">@ a mais no ano</th><th class="n">Valor a mais</th></tr>';
+  PL.esc.forEach(function(e){h+='<tr'+(e.k===0?' style="font-weight:800"':'')+'><td>'+(e.k===0?'Esta safra':'+'+e.k+(e.k===1?' safra':' safras'))+'</td><td class="n">'+N(e.g)+' g</td><td class="n">+'+N(e.arr)+' @</td><td class="n">'+R(e.v)+'</td></tr>';});
+  h+='</table><div class="ms">Valores com a @ do boi magro de referência (R$ '+N(PL.arr,2)+') e '+N(PL.cab)+' cabeças.</div>';
+  h+='<div class="g">O bônus acompanha a @ do dia</div><table><tr><th>@ do boi magro na pesagem</th><th class="n">Bônus máximo por pesagem</th><th class="n">Fazenda fica</th></tr>';
+  [100,200,300,400,500].forEach(function(a){var o=PL.porPes.filter(function(x){return x.meta>0;})[0]||PL.porPes[0];var rec=o.arr*a,v=rec*PL.pct/100;h+='<tr><td>R$ '+N(a)+'</td><td class="n">'+R(v)+'</td><td class="n">'+R(rec-v)+'</td></tr>';});
+  h+='</table><div class="ms">Com +'+N(PL.teto)+' g/dia acima da meta, '+N(PL.porPes[0].dias)+' dias e '+N(PL.cab)+' cabeças. Os gramas e o % não mudam: muda só o valor em R$.</div>';
+  h+='<div class="g">Por que todo mundo ganha</div><div class="mel">';
+  ["<b>O dono</b> produz mais arroba com o mesmo gado e a mesma área, e só paga bônus quando o gado passa da meta.","<b>O vaqueiro</b> ganha a cada pesagem que bate a meta, e mais um extra se bater as 4.","<b>O boi</b> fica menos tempo na fazenda: com "+N(PL.metaAno)+" g/dia, ganha 150 kg em "+PL.diasMenos+" dias a menos que com "+N(PL.ant)+" g/dia.","O que faz bater a meta é o dia a dia: trato certo no cocho, quantidade certa e mudar o gado de pasto na hora certa."].forEach(function(t,k){h+='<div><span class="nn">'+(k+1)+'</span><span>'+t+'</span></div>';});
+  h+='</div>'+rod()+'</div>';
+  _gpPDF("Planejamento da safra","Planejamento safra bonus "+faz,h);
 }
 
 /* ---------- PDFs ---------- */
@@ -341,7 +415,7 @@ function pdfPlanoVaq(){
   h+='<div class="g">Quanto você recebe</div><table><tr><th>Ganho médio na pesagem</th><th class="n">Seu bônus</th></tr>';
   h+='<tr><td>Abaixo de '+N(c.meta)+' g</td><td class="n mu">sem bônus</td></tr>';
   L.forEach(function(x){h+='<tr'+(x.max?' style="font-weight:800"':'')+'><td>'+N(c.meta+x.g)+' g (+'+N(x.g)+')'+(x.max?' ou mais':'')+'</td><td class="n">'+R(x.vaq)+'</td></tr>';});
-  h+='</table><div class="ms">Valores com todos os animais batendo a meta e a @ de hoje. No dia da pesagem vale a @ do dia.</div>';
+  h+='</table><div class="ms">Valores com todos os animais batendo a meta e a @ do boi magro a R$ '+N(c.preco)+'. No dia da pesagem vale a @ do boi magro do dia: se a @ subir, seu bônus sobe junto.</div>';
   h+='<div class="g">Como funciona</div><div class="mel">';
   var reg=["A pesagem de "+PP.curto.toLowerCase()+" fecha o período de "+PP.per+". É nela que o bônus é contado e pago.",
     "O ganho médio da fazenda tem que bater a meta. Se não bater, não tem bônus nessa pesagem.",
@@ -352,7 +426,9 @@ function pdfPlanoVaq(){
   reg.forEach(function(r,k){h+='<div><span class="nn">'+(k+1)+'</span><span>'+r+'</span></div>';});
   h+='</div>';
   var ano=PES.map(function(x,k){var y=calc(k);if(!(y.meta>0&&y.cabPrev))return null;var m=prevLinhas(y);return '<tr><td>'+x.curto+'</td><td class="n">'+N(y.meta)+' g</td><td class="n">'+R(m[m.length-1].vaq)+'</td></tr>';}).filter(Boolean);
-  if(ano.length>1)h+='<div class="g">Suas metas no ano</div><table><tr><th>Pesagem</th><th class="n">Meta</th><th class="n">Bônus máximo</th></tr>'+ano.join("")+'</table>';
+  if(ano.length>1){var _ex=pn(S.extra)>0?(function(){var r=0;PES.forEach(function(x,k){var y=calc(k);if(y.meta>0&&y.cabPrev){var m=prevLinhas(y);r+=m[m.length-1].rec;}});return r*pn(S.extra)/100;})():0;
+    h+='<div class="g">Suas metas no ano</div><table><tr><th>Pesagem</th><th class="n">Meta</th><th class="n">Bônus máximo</th></tr>'+ano.join("")+(_ex>0?'<tr class="tot"><td>Bateu as 4: extra de '+P(S.extra)+'</td><td></td><td class="n">'+R(_ex)+'</td></tr>':'')+'</table>';}
+
   h+=rod()+'</div>';
   _gpPDF("Planejamento do vaqueiro","Meta vaqueiro "+faz+" "+PP.curto,h);
 }
@@ -476,7 +552,9 @@ ler();
 var _css0=_gpCss;_gpCss=function(){return _css0()+'.ac .mel div{padding:1.6mm 0;font-size:9pt}.ac .rf{margin-top:3mm;padding:2.5mm 5mm;font-size:8.5pt}.amr{background:#FFF3D1;color:#5c4200}td{padding:1.4mm 1mm}.g{margin:4.5mm 13mm 1.5mm}.cn .p{font-size:22pt}.cn>div{padding:4mm 5mm}.rf{margin-top:4mm}';};
 function preencherPreco(){var p=S.p[S.ativa];if(!String(p.preco).trim()&&S.precoUlt){p.preco=S.precoUlt;guardar();}}
 ["meta","cabT","real","preco","dias","mort"].forEach(function(k){$(k).addEventListener("input",function(){S.p[S.ativa][k]=this.value;if(k==="preco")S.precoUlt=this.value;guardar();render();});});
-["faz","pct","teto","trava","kgArr"].forEach(function(k){$(k).addEventListener("input",function(){S[k]=this.value;guardar();render();});});
+["faz","pct","teto","trava","kgArr","extra"].forEach(function(k){$(k).addEventListener("input",function(){S[k]=this.value;guardar();render();});});
+[["pAnt","ant"],["pCab","cab"],["pArr","arr"],["pTop","top"],["pPasso","passo"],["pAnt0","ant0"]].forEach(function(x){$(x[0]).addEventListener("input",function(){S.pl=S.pl||{};S.pl[x[1]]=this.value;guardar();render();});});
+$("bSafra").onclick=abrirSafra;
 $("pes").addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;S.ativa=+b.getAttribute("data-k");preencherPreco();guardar();render();});
 $("mG").onclick=function(){S.modo="g";guardar();render();};$("mV").onclick=function(){S.modo="v";guardar();render();};
 $("bImp").onclick=function(){$("fImp").click();};$("fImp").onchange=function(){var f=this.files&&this.files[0];if(f)importarPDF(f);this.value="";};

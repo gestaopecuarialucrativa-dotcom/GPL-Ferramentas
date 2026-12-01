@@ -1403,11 +1403,8 @@ function fePainel(){
   $("feTit").textContent="Fechamento · "+FE.faz;
   $("feMesA").textContent="‹ "+MES_AB[+mesMais(FE.mes,-1).split("-")[1]-1]; $("feMesD").textContent=MES_AB[+mesMais(FE.mes,1).split("-")[1]-1]+" ›"; $("feMesN").textContent=mC+" "+FE.mes.slice(0,4);
   $("feBtSalvar").disabled=!FE.dre;
-  var h='<div class="fe-ref">Fechamento de '+mc+' · etapa da rotina de '+feMesCurto(trab)+'</div>';
-  var EE=etapasDe(f,trab).filter(function(e){ return /cliente lan|valida/i.test(e.nome); });
-  if(EE.length) h+='<div class="fe-chips">'+EE.map(function(e){ var r=rotItem(f.nome,trab,e.nome), ok=r&&r.feito, cli=/cliente/i.test(e.nome);
-      return '<div class="fe-chip '+(ok?'ok':'wa')+'"><b>'+(cli?'Cliente lançou':'Validação')+(ok?' ✓':': falta')+'</b>'+(ok?'marcado em '+(r.data?r.data.split("-").reverse().slice(0,2).join("/"):"")
-        :(e.dia?'até '+String(e.dia).padStart(2,"0")+'/'+trab.slice(5)+' — ':'')+'PDF sai como PRÉVIA')+'</div>'; }).join("")+'</div>';
+  // lembrete de lançar/validar fica só na tela principal da Central (não aqui nem no PDF)
+  var h='';
   var compraMes=FE.dre?-(FE.dre.nos.filter(function(n){ return /^3\.1\s*-/.test(n.nome); }).reduce(function(s2,n){ return s2+n.mes; },0)):0;
   var C=[];
   C.push(FE.dre?{st:"ok",t:"DRE Financeiro",s:esc(FE.dre.periodo||"")+(FE.dre.lido?' · importado '+brd(FE.dre.lido):'')}:{st:"falta",t:"DRE Financeiro",s:"obrigatório — é dele que sai o relatório"});
@@ -1612,7 +1609,6 @@ function feHTML(){
   var ASS='Rogério · Consultor GPL', CONT='(63) 99108-2453 · @gestaopecuarialucrativa', P=[];
   P.push('<div class="pg cap"><img src="'+LOGO_GPL+'"><div class="k">FECHAMENTO FINANCEIRO · '+esc(mesN.toUpperCase())+'</div><h1>'+esc(faz)+'</h1><div class="s">Receitas '+cpR(R.rec)+' · Saldo '+cpR(R.saldo)+'</div><div class="ln"></div>'
     +'<div class="s" style="font-size:12.5pt;max-width:165mm;line-height:1.5">O mês em dinheiro: o que entrou, o que custou para produzir, o que foi investido e como a fazenda está diante dos mais rentáveis.</div>'
-    +(previa?'<div class="pv">PRÉVIA · AGUARDANDO '+esc(falta.join(" E ").toUpperCase())+'</div>':'')
     +'<div class="ft"><span>'+ASS+'</span><span>'+CONT+'</span></div></div>');
   var cab='<div class="pg"><div class="hd"><img src="'+LOGO_GPL+'"><span>Fechamento · '+esc(faz)+' · '+esc(mesN)+'</span></div>', rod=function(n){ return '<div class="rod"><span>Fonte: Inttegra · DRE Financeiro'+(FE.desp?' e Despesas e Receitas':'')+' · '+esc(d.periodo)+'</span><span>'+ASS+' · __PG__</span></div></div>'; };
   var p2=cab+'<div class="ey">O mês em números</div><div class="tt">Resultado de '+esc(MESES[+FE.mes.split("-")[1]-1])+'</div>'

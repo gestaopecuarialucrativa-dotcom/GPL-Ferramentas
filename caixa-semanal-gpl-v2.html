@@ -1732,7 +1732,7 @@ function checarComp(){
   var ja=acharLancado(compAtual.imp);
   if(ja){ msg='<div class="comp-aviso erro">Esse comprovante já foi lançado na semana '+esc(ja.data)+'. Não vou lançar de novo.</div>'; bloqueia=true; }
   else if(!(valor>0)){ msg='<div class="comp-aviso erro">Não consegui ler o valor. Digite o valor acima.</div>'
-      +'<details class="comp-raw"><summary>ver o texto que chegou do comprovante</summary><pre>'+esc(String(compAtual.raw||'').slice(0,1500)||'(chegou vazio)')+'</pre></details>'; }
+      +'<div class="comp-raw"><b>Texto que chegou do comprovante</b> ('+String(compAtual.raw||'').length+' letras):<pre>'+esc(String(compAtual.raw||'').slice(0,1500)||'(chegou vazio)')+'</pre></div>'; }
   else {
     var par=acharParecido(valor,data,fav);
     if(par) msg='<div class="comp-aviso">Atenção: já tem uma despesa de '+fmtBRL(valor)+' no dia '+isoParaCurto(data)+' na semana '+esc(par.data)+'. Confira se não é a mesma antes de lançar.</div>';

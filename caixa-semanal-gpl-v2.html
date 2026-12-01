@@ -321,7 +321,8 @@ body{padding-bottom:60px}
 .comp-sug{margin-top:6px;font-size:11.5px;color:var(--v2)}
 .comp-banco{margin-left:auto;font-size:11px;font-weight:700;background:rgba(255,255,255,.2);color:#fff;padding:3px 10px;border-radius:20px}
 .comp-aviso{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.45;background:var(--warn-bg);color:#8a4b00}
-.comp-aviso.erro{background:var(--red-bg);color:#b71c1c;font-weight:700}
+.comp-aviso.erro{background:#FFF3CD;color:#7a5a00;font-weight:700}
+.comp-raw{margin-top:8px;font-size:11.5px;color:#666}.comp-raw pre{white-space:pre-wrap;word-break:break-word;background:#f5f5f5;border-radius:8px;padding:8px;max-height:180px;overflow:auto;font-size:11px}
 .comp-rodape{font-size:11.5px;color:var(--fraco);text-align:center;margin-top:10px}
 #modalComp .modal-footer .btn-gerar-pdf{flex:1;justify-content:center;background:var(--v3);font-size:15px;padding:13px}
 #modalComp .modal-footer .btn-gerar-pdf:disabled{background:#a5b8a5;cursor:default}
@@ -1573,6 +1574,7 @@ function lerComprovante(txt){
   var semAc = function(s){ return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); };
   var r = { banco:'', valor:0, dataISO:'', favorecido:'', idPix:'' };
   var t = semAc(txt);
+  r.tipo = /cartao|estabelecim|codigo de autoriza|\bnsu\b/.test(t) && !/\bpix\b/.test(t) ? 'Cartão' : 'Pix';
   r.banco = /pagbank|pagseguro/.test(t) ? 'PagBank'
           : /nu pagamentos|nubank/.test(t) && /destino/.test(t) ? 'Nubank'
           : /caixa/.test(t) && /recebedor/.test(t) ? 'Caixa' : '';
@@ -1612,7 +1614,7 @@ function lerComprovante(txt){
       var partes = [];
       for(var p=k+1;p<Math.min(k+6,linhas.length);p++){
         var sp = semAc(linhas[p]);
-        if(sp==='nome') continue;                 // rótulo sozinho
+        if(sp==='nome' || sp==='nto' || /^estabelecime(nto)?$/.test(sp)) continue;   // rótulo sozinho
         if(ROTULO.test(sp)) break;                // chegou no próximo campo
         partes.push(linhas[p].replace(/^nome\s+/i,''));
         if(partes.length===2) break;
@@ -1620,18 +1622,32 @@ function lerComprovante(txt){
       r.favorecido = partes.join(' ').replace(/\s+/g,' ').trim();
     }
   }
+  // comprovante de cartão: tira o rótulo "Estabelecimento" (às vezes quebrado em "Estabelecime / nto")
+  r.favorecido = r.favorecido.replace(/^estabelecime(nto)?\s*/i,'').replace(/\bnto\b\s*/i,'').replace(/^[—–-]\s*/,'').trim();
+  if(!r.favorecido){
+    var me = txt.match(/Estabelecime(?:nto)?\s*(?:\n\s*nto)?\s*[—–-]?\s*([^\n]{3,60})/i);
+    if(me && !/^nto$/i.test(me[1].trim())) r.favorecido = me[1].trim();
+  }
+  r.raw = txt;
   return r;
 }
 
 var compAtual=null;
 function semAcentoCx(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
 
+function _decodificarComp(s){
+  s=String(s||'').replace(/\+/g,' ');
+  try{ return decodeURIComponent(s); }catch(e){}
+  // pedaço a pedaço: o que não decodificar fica como está
+  try{ return s.replace(/(%[0-9A-Fa-f]{2})+/g,function(seq){ try{ return decodeURIComponent(seq); }catch(e2){ try{ return unescape(seq); }catch(e3){ return seq; } } }); }catch(e){}
+  return s;
+}
 function abrirComprovanteDaURL(){
   var fonte=(location.hash||'')+'&'+(location.search||'');
   var m=fonte.match(/[#?&]comp=([^&]*)/);
   if(!m) return;
   var txt=m[1];
-  try{ txt=decodeURIComponent(txt); }catch(e){}
+  txt=_decodificarComp(txt);
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
   abrirComprovante(txt);
 }
@@ -1670,7 +1686,7 @@ function abrirComprovante(txt){
   var r=lerComprovante(txt);
   compAtual=r;
   compAtual.imp=r.idPix?('pix:'+r.idPix):'';
-  document.getElementById('compBanco').textContent=(r.banco?r.banco+' · ':'')+'Pix';
+  document.getElementById('compBanco').textContent=(r.banco?r.banco+' · ':'')+(r.tipo||'Pix');
   var sug=sugestaoDesc(r.favorecido);
   var h='';
   h+='<div class="comp-lb">Valor</div>'+
@@ -1715,7 +1731,8 @@ function checarComp(){
   var msg='', bloqueia=false;
   var ja=acharLancado(compAtual.imp);
   if(ja){ msg='<div class="comp-aviso erro">Esse comprovante já foi lançado na semana '+esc(ja.data)+'. Não vou lançar de novo.</div>'; bloqueia=true; }
-  else if(!(valor>0)){ msg='<div class="comp-aviso erro">Não consegui ler o valor. Digite o valor acima.</div>'; }
+  else if(!(valor>0)){ msg='<div class="comp-aviso erro">Não consegui ler o valor. Digite o valor acima.</div>'
+      +'<details class="comp-raw"><summary>ver o texto que chegou do comprovante</summary><pre>'+esc(String(compAtual.raw||'').slice(0,1500)||'(chegou vazio)')+'</pre></details>'; }
   else {
     var par=acharParecido(valor,data,fav);
     if(par) msg='<div class="comp-aviso">Atenção: já tem uma despesa de '+fmtBRL(valor)+' no dia '+isoParaCurto(data)+' na semana '+esc(par.data)+'. Confira se não é a mesma antes de lançar.</div>';

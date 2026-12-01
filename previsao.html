@@ -240,7 +240,7 @@ function cena(c,lt,ultima){
     if(ci.sub) texto(ci.sub,nx,ny+14,na,'500 10px Oswald','rgba(255,255,255,.8)');
     const [mx,my,ma,ms]=ci.mm; const mm=c.v[k];
     if(mm<SECO){ const sx=ma==='left'?mx+9:ma==='right'?mx-9:mx; sol(sx,my-5,5.5,pin*pout); }
-    else{ const val=Math.round(mm*pnum); texto((c.tend?'~':'')+val+' mm',mx,my,ma,'500 '+ms+'px Oswald','#FFD54F',pin); }
+    else{ const val=Math.round(mm*pnum); texto(val+' mm',mx,my,ma,'500 '+ms+'px Oswald','#FFD54F',pin); }
   });
   /* Imperatriz: só referência, sem número */
   ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(206,260,4,0,Math.PI*2);ctx.stroke();ctx.restore();

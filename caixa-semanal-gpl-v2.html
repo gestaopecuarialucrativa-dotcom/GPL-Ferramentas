@@ -1568,6 +1568,8 @@ function abrirMenuSemana(e,id){
 // ══════════════════════════════════════════════════
 function lerComprovante(txt){
   txt = String(txt||'').replace(/\r/g,'');
+  // leitura da foto às vezes troca o "$" de "R$" por "&", "S" ou "§"
+  txt = txt.replace(/\bR\s*[&S§]\s*(?=\d)/g, 'R$ ');
   // Caixa repete títulos colados ("RecebedorRecebedor...") — desfaz a repetição
   txt = txt.replace(/([A-Za-zÀ-ú ]{4,40}?)\1+/g, '$1');
   var linhas = txt.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
@@ -1643,10 +1645,17 @@ function _decodificarComp(s){
   return s;
 }
 function abrirComprovanteDaURL(){
-  var fonte=(location.hash||'')+'&'+(location.search||'');
-  var m=fonte.match(/[#?&]comp=([^&]*)/);
-  if(!m) return;
-  var txt=m[1];
+  // pega TUDO depois de "comp=" (não para no "&", que pode vir no meio do texto do comprovante)
+  var txt=null;
+  var h=location.hash||'';
+  var i=h.indexOf('comp=');
+  if(i>=0){ txt=h.slice(i+5); }
+  else{
+    var s=location.search||'';
+    var j=s.indexOf('comp=');
+    if(j>=0) txt=s.slice(j+5);
+  }
+  if(txt===null) return;
   txt=_decodificarComp(txt);
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
   abrirComprovante(txt);

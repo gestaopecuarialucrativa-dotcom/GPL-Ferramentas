@@ -83,6 +83,13 @@ td.t{font-weight:800;color:var(--vm)}
  <div class="tb" id="tab"></div>
 </div>
 <button class="btn o" id="bAtu">↻ Atualizar previsão</button>
+
+<div class="sec">
+ <div class="h">Se perguntarem de onde vêm os dados</div>
+ <div class="hint">Resposta pronta pra colar no Instagram ou WhatsApp.</div>
+ <div id="msgDados" style="font-size:13px;line-height:1.5;background:var(--bg);border-radius:10px;padding:10px 12px">Os números vêm do modelo de previsão europeu (ECMWF), um dos mais usados pelos meteorologistas no mundo. Eu puxo a previsão de cada cidade e monto o mapa só com a nossa região. Os 3 primeiros dias costumam acertar mais; do 5º em diante é tendência e pode mudar, por isso atualizo toda semana.</div>
+ <button class="btn" id="bCopiar" style="width:100%;margin:10px 0 0">Copiar mensagem</button>
+</div>
 <div class="foot">Dados: Open-Meteo · modelo europeu ECMWF (CC BY 4.0)</div>
 
 <script>
@@ -97,6 +104,7 @@ const CID=[
  {n:'Açailândia',lat:-4.95,lon:-47.50,x:204,y:201,nm:[212,197,'left'],mm:[212,214,'left',15]},
  {n:'Amarante',lat:-5.57,lon:-46.75,x:280,y:264,nm:[280,232,'center'],mm:[280,250,'center',15]},
  {n:'Grajaú',lat:-5.82,lon:-46.14,x:342,y:289,nm:[342,308,'center'],mm:[342,325,'center',15]},
+ {n:'Arame',lat:-4.88,lon:-46.00,x:357,y:194,nm:[349,192,'right'],mm:[349,209,'right',15]},
  {n:'Sítio Novo',lat:-5.88,lon:-46.70,x:285,y:296,nm:[282,315,'center'],mm:[282,332,'center',15]},
  {n:'Augustinópolis',lat:-5.47,lon:-47.89,x:164,y:254,nm:[164,228,'center'],mm:[164,244,'center',15]},
  {n:'Araguatins',lat:-5.65,lon:-48.12,x:140,y:272,nm:[132,287,'right'],mm:[132,303,'right',15]},
@@ -336,6 +344,9 @@ $('bRec').onclick=async()=>{
   $('prog').style.display='none'; $('recInfo').style.display='none'; $('bRec').disabled=$('bPlay').disabled=false; rodando=false;
 };
 $('bAtu').onclick=buscar;
+$('bCopiar').onclick=async()=>{const t=$('msgDados').textContent;
+  try{await navigator.clipboard.writeText(t);}catch(e){const r=document.createRange();r.selectNodeContents($('msgDados'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand('copy');sel.removeAllRanges();}
+  $('bCopiar').textContent='Copiado ✓';setTimeout(()=>$('bCopiar').textContent='Copiar mensagem',2000);};
 
 prontoFontes().then(()=>{desenhar(0);buscar();checarMusica();});
 </script>

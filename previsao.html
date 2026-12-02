@@ -106,6 +106,7 @@ const CID=[
  {n:'Grajaú',lat:-5.82,lon:-46.14,x:342,y:289,nm:[342,308,'center'],mm:[342,325,'center',15]},
  {n:'Arame',lat:-4.88,lon:-46.00,x:357,y:194,nm:[349,192,'right'],mm:[349,209,'right',15]},
  {n:'Sítio Novo',lat:-5.88,lon:-46.70,x:285,y:296,nm:[282,315,'center'],mm:[282,332,'center',15]},
+ {n:'Imperatriz',lat:-5.53,lon:-47.48,x:206,y:260,nm:[214,265,'left',12],mm:[214,281,'left',15]},
  {n:'Augustinópolis',lat:-5.47,lon:-47.89,x:164,y:254,nm:[164,228,'center'],mm:[164,244,'center',15]},
  {n:'Araguatins',lat:-5.65,lon:-48.12,x:140,y:272,nm:[132,287,'right'],mm:[132,303,'right',15]},
  {n:'Ananás',lat:-6.36,lon:-48.07,x:145,y:345,r:5,nm:[150,368,'center',13],mm:[150,386,'center',15]},
@@ -251,20 +252,27 @@ function cena(c,lt,ultima){
     if(mm<SECO){ const sx=ma==='left'?mx+9:ma==='right'?mx-9:mx; sol(sx,my-5,5.5,pin*pout); }
     else{ const val=Math.round(mm*pnum); texto(val+' mm',mx,my,ma,'500 '+ms+'px Oswald','#FFD54F',pin); }
   });
-  /* Imperatriz: só referência, sem número */
-  ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(206,260,4,0,Math.PI*2);ctx.stroke();ctx.restore();
-  texto('Imperatriz',214,265,'left','500 11px Oswald','rgba(255,255,255,.75)');
-  /* títulos */
-  texto('Vai chover na nossa região?',24,58,'left','700 34px Caveat','#fff',1,332);
-  const sx=24-(1-ease(lt/0.35))*30;
-  texto(c.tit,sx,96,'left','700 30px Caveat','#FFD54F',ease(lt/0.35),332);
-  ctx.save();ctx.globalAlpha=ease(lt/0.35);ctx.font='700 30px Caveat';
-  const w=Math.min(ctx.measureText(c.tit).width,332);ctx.strokeStyle='#FFD54F';ctx.lineWidth=2.5;
-  ctx.beginPath();ctx.moveTo(sx,104);ctx.bezierCurveTo(sx+w*.3,100,sx+w*.6,106,sx+w,101);ctx.stroke();ctx.restore();
-  if(c.tend) texto('tendência, pode mudar',24,128,'left','600 20px Caveat','rgba(255,255,255,.75)',ease(lt/0.35));
-  /* rodapé */
-  c.frase.split('\n').forEach((l,n)=>texto(l,24,540+n*26,'left','600 '+(c.fim?24:22)+'px Caveat','#fff',ease((lt-0.2)/0.4),250));
-  ctx.save();ctx.globalAlpha=0.7;ctx.font='500 11px Oswald';ctx.fillStyle='#fff';ctx.fillText('mm de chuva previstos',24,605);ctx.restore();
+  /* títulos — letra de legenda (Inter), não manuscrita */
+  const ain=ease(lt/0.35);
+  texto('VAI CHOVER NA NOSSA REGIÃO?',24,56,'left','800 23px Inter','#fff',1,332);
+  const sx=24-(1-ain)*30, tit=c.tit.toUpperCase();
+  ctx.save();ctx.font='800 17px Inter';let tw=ctx.measureText(tit).width, tf=17; if(tw>316){tf=17*316/tw;tw=316;}
+  ctx.globalAlpha=ain;ctx.fillStyle='#FFD54F';ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(sx,72,tw+16,28,6);else ctx.rect(sx,72,tw+16,28);ctx.fill();
+  ctx.font='800 '+tf.toFixed(1)+'px Inter';ctx.fillStyle='#0f2416';ctx.textBaseline='middle';ctx.fillText(tit,sx+8,86.5);ctx.restore();
+  if(c.tend) texto('TENDÊNCIA, PODE MUDAR',24,124,'left','800 12px Inter','rgba(255,255,255,.8)',ain);
+  /* rodapé — onde mais chove (até 3) + frase */
+  const ar=ease((lt-0.2)/0.4);
+  const top=CID.map((ci,k)=>({n:ci.n,mm:c.v[k]})).filter(o=>o.mm>=SECO).sort((a,b)=>b.mm-a.mm).slice(0,3);
+  let fy=530;
+  if(top.length){
+    texto('ONDE MAIS CHOVE',24,520,'left','800 12px Inter','#FFD54F',ar);
+    top.forEach((o,n)=>{const y=540+n*19;
+      texto((n+1)+'. '+o.n,24,y,'left','500 14px Inter','#fff',ar,170);
+      texto(Math.round(o.mm)+' mm',250,y,'right','800 14px Inter','#fff',ar);});
+    fy=540+top.length*19+8;
+  }
+  c.frase.split('\n').forEach((l,n)=>texto(l,24,fy+n*18,'left','700 '+(top.length?14:18)+'px Inter','rgba(255,255,255,.9)',ar,250));
   ctx.save();ctx.globalAlpha=0.45;ctx.font='500 9px Oswald';ctx.fillStyle='#fff';ctx.fillText('fonte: Open-Meteo · modelo europeu ECMWF',24,645);ctx.restore();
   if(logo.complete&&logo.naturalWidth){const lw=c.fim?84+10*ease(lt/0.8):72, lh=lw*logo.naturalHeight/logo.naturalWidth; ctx.drawImage(logo,356-lw,656-lh,lw,lh);}
 }
@@ -281,7 +289,7 @@ function tocar(onFrame){
       if(t<TOTAL) requestAnimationFrame(f); else res();})();});
 }
 $('bPlay').onclick=async()=>{if(rodando)return;rodando=true;await prontoFontes();await tocar();rodando=false;};
-async function prontoFontes(){try{await Promise.all([document.fonts.load('700 34px Caveat'),document.fonts.load('600 20px Caveat'),document.fonts.load('500 13px Oswald')]);}catch(e){}}
+async function prontoFontes(){try{await Promise.all([document.fonts.load('800 23px Inter'),document.fonts.load('500 14px Inter'),document.fonts.load('700 14px Inter'),document.fonts.load('500 13px Oswald')]);}catch(e){}}
 
 /* ---------- música ---------- */
 let musBuf=null, musArq=null;

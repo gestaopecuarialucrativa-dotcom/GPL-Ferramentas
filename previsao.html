@@ -154,10 +154,34 @@ async function buscar(){
     $('st').textContent='Atualizada hoje às '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0')+' · modelo europeu';
     tabela(); montarCenas(); desenhar(0);
     $('bPlay').disabled=$('bRec').disabled=false;
+    buscarChance();
   }catch(e){
     $('st').textContent='Sem previsão';
     aviso('Não consegui buscar a previsão agora ('+e.message+'). Confira a internet e toque em "Atualizar previsão".');
   }
+}
+
+/* chance de chuva: mesmo modelo europeu rodado 51 vezes (conjunto); chance = quantas rodadas dão ≥1 mm.
+   Se não vier, o vídeo sai normal, só sem a %. */
+let ENS=null;
+async function buscarChance(){
+  try{
+    const url='https://ensemble-api.open-meteo.com/v1/ensemble?latitude='+CID.map(c=>c.lat).join(',')+'&longitude='+CID.map(c=>c.lon).join(',')+
+      '&daily=precipitation_sum&models=ecmwf_ifs025&timezone=America%2FFortaleza&forecast_days=7';
+    const r=await fetch(url,{cache:'no-store'}); if(!r.ok) throw new Error(r.status);
+    let j=await r.json(); if(!Array.isArray(j)) j=[j];
+    ENS=j.map(x=>{const d=x.daily||{}; return Object.keys(d).filter(k=>/^precipitation_sum/.test(k))
+      .map(k=>(d[k]||[]).map(v=>v==null?0:Math.max(0,v)));});
+    if(!ENS.length||!ENS[0].length) throw new Error('vazio');
+    montarCenas(); desenhar(0);
+    $('st').textContent+=' · chance de chuva ok';
+  }catch(e){ ENS=null; $('st').textContent+=' · sem chance de chuva agora'; }
+}
+function chance(k,a,b){
+  if(!ENS||!ENS[k]||!ENS[k].length) return null;
+  const mem=ENS[k]; let n=0;
+  mem.forEach(m=>{let s=0;for(let d=a;d<=b;d++)s+=(m[d]||0); if(s>=1) n++;});
+  return Math.round(n*100/mem.length);
 }
 
 function tabela(){
@@ -190,10 +214,10 @@ function montarCenas(){
     let frase;
     if(!chuva) frase = v.every(x=>x<SECO)?'sol na região toda':'pouca chuva, só pancada isolada';
     else frase = comChuva>=10?'chuva em quase toda a região':'chuva em parte da região';
-    return {tit:rotulo(a,b),v,tend:a>=TEND,frase,dur:chuva?3.0:2.6};
+    return {tit:rotulo(a,b),v,p:CID.map((c,k)=>chance(k,a,b)),tend:a>=TEND,frase,dur:chuva?3.0:2.6};
   });
   const sem=CID.map((c,k)=>MM[k].reduce((x,y)=>x+y,0));
-  CENAS.push({tit:'na semana toda',v:sem,tend:false,frase:'previsão muda,\nconfere de novo na quinta',dur:4.6,fim:true});
+  CENAS.push({tit:'na semana toda',v:sem,p:CID.map((c,k)=>chance(k,0,DIAS.length-1)),tend:false,frase:'previsão muda,\nconfere de novo na quinta',dur:4.6,fim:true});
   let t=0; CENAS.forEach(c=>{c.ini=t;t+=c.dur;}); TOTAL=t;
   $('dur').textContent=Math.round(TOTAL)+' s · '+CENAS.length+' quadros';
 }
@@ -263,13 +287,16 @@ function cena(c,lt,ultima){
   if(c.tend) texto('TENDÊNCIA, PODE MUDAR',24,124,'left','800 12px Inter','rgba(255,255,255,.8)',ain);
   /* rodapé — onde mais chove (até 3) + frase */
   const ar=ease((lt-0.2)/0.4);
-  const top=CID.map((ci,k)=>({n:ci.n,mm:c.v[k]})).filter(o=>o.mm>=SECO).sort((a,b)=>b.mm-a.mm).slice(0,3);
+  const top=CID.map((ci,k)=>({n:ci.n,mm:c.v[k],p:c.p?c.p[k]:null})).filter(o=>o.mm>=SECO).sort((a,b)=>b.mm-a.mm).slice(0,3);
   let fy=530;
   if(top.length){
     texto('ONDE MAIS CHOVE',24,520,'left','800 12px Inter','#FFD54F',ar);
+    if(top[0].p!=null) texto('CHANCE',250,520,'right','800 10px Inter','#9FE1CB',ar);
     top.forEach((o,n)=>{const y=540+n*19;
-      texto((n+1)+'. '+o.n,24,y,'left','500 14px Inter','#fff',ar,170);
-      texto(Math.round(o.mm)+' mm',250,y,'right','800 14px Inter','#fff',ar);});
+      const temP=(o.p!=null);
+      texto((n+1)+'. '+o.n,24,y,'left','500 14px Inter','#fff',ar,temP?140:170);
+      texto(Math.round(o.mm)+' mm',temP?206:250,y,'right','800 14px Inter','#fff',ar);
+      if(temP) texto(o.p+'%',250,y,'right','800 13px Inter','#9FE1CB',ar);});
     fy=540+top.length*19+8;
   }
   c.frase.split('\n').forEach((l,n)=>texto(l,24,fy+n*18,'left','700 '+(top.length?14:18)+'px Inter','rgba(255,255,255,.9)',ar,250));

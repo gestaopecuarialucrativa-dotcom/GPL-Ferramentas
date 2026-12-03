@@ -317,7 +317,7 @@ function render(){
   var app=$("app");
   if(!L.url||!L.senha){ app.innerHTML=telaEntrar(); $("btAtualizar").style.display="none"; $("topAbas").innerHTML=""; return; }
   $("btAtualizar").style.display="";
-  var abasT=[["hoje","Hoje"],["rotina","Rotina"],["plano","Plano"],["sistemas","Sistemas"],["ajustes","Ajustes"]];
+  var abasT=[["hoje","Hoje"],["rotina","Rotina"],["responder","Responder"],["plano","Plano"],["sistemas","Sistemas"],["ajustes","Ajustes"]];
   var marcada=function(k){ return ABA===k||(k==="rotina"&&(ABA==="reuniao"||ABA==="campo"))||(k==="hoje"&&(ABA==="agenda"||ABA==="vaqueiro")); };
   var h='<div class="abas">'+abasT.map(function(a){ return '<div class="aba'+(marcada(a[0])?' on':'')+'" onclick="irAba(\''+a[0]+'\')">'+a[1]+'</div>'; }).join("")+'</div>';
   $("topAbas").innerHTML=abasT.map(function(a){ return '<span class="'+(marcada(a[0])?'on':'')+'" onclick="irAba(\''+a[0]+'\')">'+a[1]+'</span>'; }).join("");
@@ -326,9 +326,100 @@ function render(){
   if(D.erros.length) h+='<div class="erro">'+D.erros.map(esc).join("<br>")+'</div>';
   if(ABA==="campo"){ app.innerHTML=telaCampo(); return; }
   if(ABA==="reuniao"){ app.innerHTML=telaReuniao(); return; }
-  if(ABA==="hoje") h+=telaHojeGPL(); else if(ABA==="rotina") h+=telaRotina(); else if(ABA==="plano") h+=telaPlano(); else if(ABA==="agenda") h+=telaAgenda();
+  if(ABA==="hoje") h+=telaHojeGPL(); else if(ABA==="rotina") h+=telaRotina(); else if(ABA==="plano") h+=telaPlano(); else if(ABA==="responder") h+=telaResponder(); else if(ABA==="agenda") h+=telaAgenda();
   else if(ABA==="sistemas") h+=telaSistemas(); else if(ABA==="vaqueiro") h+=telaVaqueiro(); else h+=telaAjustes()+telaVaqAjustes();
   app.innerHTML=h;
+}
+/* =====================================================================
+   RESPONDER — ajudante de respostas a leads (sem IA, só o método do Treino Comercial)
+   Cola o que o cliente escreveu → mostra o tipo, o cuidado e perguntas prontas.
+   Também confere o rascunho da resposta (uma pergunta só, sem entregar solução).
+   ===================================================================== */
+var RSP={txt:"",x:"",tipo:"auto",rasc:"",sug:[]};
+var RSP_T={
+  dor:{n:"Dor / problema aberto",c:"Ele abriu uma porta. Não explique nem resolva: escolha UMA coisa que ele disse e pergunte.",
+    q:["E {x} te custa quanto no lote no fim do ano?","Como {x} aparece no dia a dia aí?","Me conta mais: quando você percebeu {x}?"]},
+  curta:{n:"Resposta curta",c:"Resposta curta não é desinteresse. Não preencha o silêncio com solução.",
+    q:["Boa. E o que mais tem te dado dor de cabeça hoje?","Como assim, no dia a dia?","O que mudou de uns meses pra cá?"]},
+  tecnica:{n:"Pergunta técnica (cuidado)",c:"Aqui dá vontade de responder tudo. Segure: devolva a pergunta e deixe ele pensar.",
+    q:["Boa pergunta. O que você já tentou aí?","Na sua cabeça, o que seria o certo pra {x}?","O que você tá vendo aí que te fez pensar nisso?"]},
+  preco:{n:"Preço / caro",c:"Não justifique nem baixe o preço. Compare com a dor dele, e faça ele mesmo calcular.",
+    q:["Caro comparado com o quê?","Quanto você acha que {x} custa por mês hoje?","O que precisaria acontecer pra isso valer a pena pra você?"]},
+  pensar:{n:"Vou pensar / depois eu falo",c:"Quase sempre tem uma dúvida que ele ainda não disse. Ofereça espaço, sem pressionar.",
+    q:["Claro, é decisão importante. O que ficou pesando mais?","Combinado. Posso te dar um alô na semana que vem?","Ficou alguma dúvida que eu não expliquei bem?"]},
+  consultor:{n:"Já tenho consultor",c:"Não ataque nem se defenda. Curiosidade: o que ele valoriza e o que falta.",
+    q:["Que bom, é importante ter alguém junto. O que ele faz que mais te ajuda hoje?","Tem alguma coisa que você gostaria que ele fizesse e hoje não faz?","Como você acompanha o resultado do lote durante a safra, e não só no final?"]},
+  convite:{n:"Convite / visita",c:"Ele está abrindo a porta pra você ir. Combine data, não deixe em 'qualquer dia'.",
+    q:["Fica melhor amanhã de manhã ou à tarde?","O que você gostaria de ver comigo lá?","Já deixo marcado, qual dia a semana que vem dá certo pra você?"]},
+  positivo:{n:"Boa notícia / deu certo",c:"Momento de ouvir, não de dar conselho. Quem explica o que deu certo, aprende junto.",
+    q:["Boa! E o que você acha que fez dar certo?","Isso foi sorte ou dá pra repetir nas outras?","Como você vai medir pra saber se segue assim?"]}
+};
+function rspNorm(s){ var t=(s||"").toLowerCase(); try{ t=t.normalize("NFD").replace(/[̀-ͯ]/g,""); }catch(e){} return t; }
+function rspDetecta(t){
+  var n=rspNorm(t), w=n.replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean);
+  if(!n.trim()) return "";
+  if(/ja tenho (um |uma )?(consultor|assessor|tecnico|zootecnista|veterinario)|tenho (um |uma )?(consultor|assessoria)/.test(n)) return "consultor";
+  if(/(vai dar certo|da certo|pode|consegue|quando) (de )?(vc|voce|tu|vir|vim)|(vc|voce|tu) (vem|vai vir|vir)|passa(r)? aqui|visita/.test(n)) return "convite";
+  if(/caro|preco|valor|quanto (custa|e|fica|cobra)|orcamento|desconto/.test(n)) return "preco";
+  if(/vou pensar|depois (eu )?(te )?(falo|chamo|aviso|ligo)|vou ver|deixa eu ver|te aviso/.test(n)) return "pensar";
+  if(/consegui|funcionou|deu certo|melhorou|subiu|ficou bom|otimo|gostei|aprovei/.test(n)) return "positivo";
+  if(/pouco|quase nao|nao (esta|ta|tava|vai|foi|consegue)|problema|dificil|dificuldade|falta|alto|baixo|passou|perdi|morreu|doente|seco|caindo|nao veio|sem energia/.test(n)) return "dor";
+  if(/\?|como (faz|faco|fazer)|qual |quais |o que (uso|usar|faco|fazer)|posso|devo|melhor/.test(n)) return "tecnica";
+  if(w.length<=4) return "curta";
+  return "dor";
+}
+function rspFill(q){ var x=(RSP.x||"").trim()||"isso"; var r=q.replace(/\{x\}/g,x); return r.charAt(0).toUpperCase()+r.slice(1); }
+function rspChecar(t){
+  var n=rspNorm(t), ok=[], av=[];
+  if(!t.trim()) return {ok:ok,av:av};
+  var q=(t.match(/\?/g)||[]).length;
+  if(q===0) av.push("Sem pergunta. Termine com UMA pergunta que devolva a conversa pra ele.");
+  if(q>1) av.push("Mais de uma pergunta ("+q+"). Deixe só uma, a que mais importa.");
+  if(/tem que|precisa|deve |devia|deveria|o ideal|recomendo|sugiro|faz assim|faca |faça |use |usa |coloca|coloque|aumenta|diminui|troca |rocar|roça|entra com|o certo e/.test(n)) av.push("Parece que está entregando a solução. Troque o conselho por uma pergunta.");
+  if(/sem pressa/.test(n)) av.push("\"Sem pressa\" soa como cobrança. Troque por um elogio verdadeiro.");
+  if(/numero|telefone|contato d(o|a)|whats d(o|a)/.test(n)) av.push("Pedir número ou contato é invasivo. Proponha uma conversa de uns 20 min.");
+  if(/gestao pecuaria lucrativa|pecuaria lucrativa|gpl/.test(n)) av.push("Ao se apresentar, não use o nome da marca. Diga de onde é e o que faz pela dor dele.");
+  if(t.length>260) av.push("Mensagem longa ("+t.length+" caracteres). Corte: elogio curto + uma pergunta.");
+  if(!av.length) ok.push("Boa: uma pergunta, curta e sem entregar solução.");
+  return {ok:ok,av:av};
+}
+function rspCopiar(i){
+  var t=RSP.sug[i]||""; var ok=function(){ var b=document.getElementById("rspC"+i); if(b){ b.textContent="Copiado"; setTimeout(function(){ b.textContent="Copiar"; },1500); } };
+  try{ navigator.clipboard.writeText(t).then(ok,function(){ rspSel(i); }); }catch(e){ rspSel(i); }
+}
+function rspSel(i){ var el=document.getElementById("rspQ"+i); if(el){ var r=document.createRange(); r.selectNodeContents(el); var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); } }
+function rspAtualiza(){
+  var el=document.getElementById("rspOut"); if(!el) return;
+  var tipo=RSP.tipo==="auto"?rspDetecta(RSP.txt):RSP.tipo, h="";
+  var chips='<div class="abas" style="flex-wrap:wrap;overflow:visible">'+["auto"].concat(Object.keys(RSP_T)).map(function(k){
+    var nome=k==="auto"?"Automático":RSP_T[k].n.split(" /")[0].split(" (")[0];
+    return '<div class="aba'+(RSP.tipo===k?' on':'')+'" style="flex:0 0 auto;padding:8px 10px" onclick="RSP.tipo=\''+k+'\';rspAtualiza()">'+esc(nome)+'</div>'; }).join("")+'</div>';
+  if(tipo && RSP_T[tipo]){
+    var T=RSP_T[tipo]; RSP.sug=T.q.map(rspFill);
+    h+=chips+'<div class="card aviso"><div class="ch">'+esc(T.n)+(RSP.tipo==="auto"?'<span>detectado</span>':'')+'</div><div class="it2" style="padding:2px 0 12px">'+esc(T.c)+'</div></div>';
+    h+='<div class="sec">Perguntas pra escolher (mande só uma)</div><div class="card">'+RSP.sug.map(function(q,i){
+      return '<div class="item"><div style="flex:1;min-width:0"><div class="it1" id="rspQ'+i+'" style="font-weight:600">'+esc(q)+'</div></div><div class="acts"><button class="b p" id="rspC'+i+'" onclick="rspCopiar('+i+')">Copiar</button></div></div>'; }).join("")+'</div>';
+    h+='<div class="mini" style="margin:-4px 2px 10px">Dica: abra com um elogio curto e verdadeiro ao que ele falou, depois a pergunta. Nada de explicar.</div>';
+  } else { h+=chips; }
+  el.innerHTML=h;
+  var ck=document.getElementById("rspChk"); if(ck){
+    var r=rspChecar(RSP.rasc), x="";
+    r.ok.forEach(function(m){ x+='<div class="item"><div class="ico ok">'+ICO.check+'</div><div class="it1" style="font-weight:600">'+esc(m)+'</div></div>'; });
+    r.av.forEach(function(m){ x+='<div class="item"><div class="ico warn">'+ICO.circulo+'</div><div class="it1" style="font-weight:600">'+esc(m)+'</div></div>'; });
+    ck.innerHTML=x?'<div class="card aviso">'+x+'</div>':"";
+  }
+}
+function telaResponder(){
+  setTimeout(rspAtualiza,0);
+  return '<div class="sec">O que o cliente escreveu</div><div class="card" style="padding-bottom:14px">'
+    +'<textarea id="rspTxt" rows="4" placeholder="Cole aqui a mensagem dele" oninput="RSP.txt=this.value;rspAtualiza()">'+esc(RSP.txt)+'</textarea>'
+    +'<div class="lbl">Do que ele falou (1 a 3 palavras, opcional)</div>'
+    +'<input id="rspX" placeholder="ex.: o capim alto" value="'+esc(RSP.x)+'" oninput="RSP.x=this.value;rspAtualiza()"></div>'
+    +'<div id="rspOut"></div>'
+    +'<div class="sec">Conferir minha resposta</div><div class="card" style="padding-bottom:14px">'
+    +'<textarea id="rspRasc" rows="4" placeholder="Escreva o que você ia mandar" oninput="RSP.rasc=this.value;rspAtualiza()">'+esc(RSP.rasc)+'</textarea></div>'
+    +'<div id="rspChk"></div>'
+    +'<div style="margin:6px 2px"><button class="b g" onclick="RSP.txt=\'\';RSP.x=\'\';RSP.rasc=\'\';RSP.tipo=\'auto\';render()">Limpar tudo</button></div>';
 }
 function item(a){
   return '<div class="item"><div class="ico '+(a.cls||"")+'">'+ICO[a.ico]+'</div><div style="flex:1;min-width:0"><div class="it1">'+esc(a.t1)+'</div><div class="it2">'+esc(a.t2)+'</div></div>'

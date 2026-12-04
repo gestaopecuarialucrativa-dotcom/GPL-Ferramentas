@@ -195,7 +195,7 @@ function RX_n(v){
 }
 function RX_isVz(v){ return v===''||v===null||v===undefined; }
 function RX_sum(a){ var s=0; (a||[]).forEach(function(v){ s+=RX_n(v); }); return s; }
-function RX_avg(a){ a=(a||[]).filter(function(v){return v!==''&&v!==null&&v!==undefined;}); return a.length?RX_sum(a)/a.length:0; }
+function RX_avg(a){ a=(a||[]).filter(function(v){return v!==''&&v!==null&&v!==undefined&&String(v).trim()!=='';}); return a.length?RX_sum(a)/a.length:0; } // mês em branco NÃO entra na média (antes virava 0 e puxava a média pra baixo)
 function RX_div(a,b){ return (b&&isFinite(a/b))?a/b:null; }
 function RX_irr(cf){
   // TIR mensal por bisseção (mesma ideia do TIR() do Excel)
@@ -207,7 +207,7 @@ function RX_irr(cf){
 }
 function RX_calc(d){
   var R={}, A=d.areas||{}, dias=RX_n(d.dias)||365, meses=dias*12/365;
-  var area = RX_avg((A.pasto||[]).map(RX_n));              // área média de pasto (TABELA DE ÁREAS!O9)
+  var area = RX_avg(A.pasto||[]);              // área média de pasto (TABELA DE ÁREAS!O9)
   R.area=area;
   var cab=RX_n(d.rebanhoMedioCab), ua=RX_n(d.rebanhoMedioUA);
   R.rebMedCab=cab; R.rebMedUA=ua;
@@ -247,7 +247,7 @@ function RX_calc(d){
   R.agio = R.valorVenda? ((comp.rs+te.rs)/(comp.ar+te.ar)-R.valorVenda)/R.valorVenda : null;
   R.reposicao=RX_div(comp.q,vab.q);
   // ---- mortalidade (estoque médio mensal) ----
-  var M=d.mortes||{}, mj=RX_sum(M.mj), ma=RX_sum(M.ma), ej=RX_avg((M.jov||[]).map(RX_n)), ea=RX_avg((M.adu||[]).map(RX_n));
+  var M=d.mortes||{}, mj=RX_sum(M.mj), ma=RX_sum(M.ma), ej=RX_avg(M.jov||[]), ea=RX_avg(M.adu||[]);
   R.mortJov=RX_div(mj,ej); R.mortAdu=RX_div(ma,ea); R.mortGeral=RX_div(mj+ma,ej+ea);
   // ---- financeiro ----
   var CC=d.cc||{}, IV=d.invest||{};

@@ -169,7 +169,7 @@ input.alvo{outline:3px solid var(--v5);outline-offset:1px}
  <div class="sec"><div class="two"><div><label>Sistema</label><select id="bm-sis" onchange="renderBM()"></select></div><div><label>Safra do benchmark</label><input id="bm-safra" onchange="renderBM()"></div></div>
   <p class="hint" style="margin-top:8px">Digite os valores do folheto Inttegra do ano. Campo vazio = sem referência. "Fonte" aparece embaixo do indicador no resultado.</p>
   <p class="hint" style="margin-top:6px"><b>Top indicadores</b> = o melhor valor de cada indicador, olhado separado (em custo, o menor). Por isso o resultado por ha pode ser igual ao do Top rentáveis e o desembolso por ha bem menor que a média.</p>
-  <label>Fonte</label><textarea id="bm-fonte" rows="3" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,.15);resize:vertical"></textarea></div>
+  <label>Fonte</label><textarea id="bm-fonte" rows="4" oninput="altAuto(this)" style="width:100%;box-sizing:border-box;font:inherit;line-height:1.4;padding:8px 8px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.15);resize:vertical;overflow:hidden"></textarea></div>
  <div class="sec plain" id="bm-form"></div>
  <button class="btn" onclick="salvarBM()">Salvar benchmark</button>
 </div>
@@ -932,7 +932,7 @@ function abrirBM(){
 }
 function renderBM(){
   var k=$('bm-sis').value+'|'+$('bm-safra').value, b=BMS[k]||{fonte:'',v:{}};
-  $('bm-fonte').value=b.fonte||'';
+  $('bm-fonte').value=b.fonte||''; setTimeout(function(){ altAuto($('bm-fonte')); },0);
   var sisB=$('bm-sis').value;
   var NB=['Média','Top rentáveis','Top indicadores'];
   $('bm-form').innerHTML=IND.filter(function(it){return (sisB!=='RE'||(it[5]!=='rep'&&it[5]!=='abate'))&&!(sisB==='CR'&&/^abmac/.test(it[0]));}).map(function(it){
@@ -941,6 +941,8 @@ function renderBM(){
     return '<div class="invc"><div class="invt">'+it[1]+sc+'</div><div class="g3">'+[0,1,2].map(function(j){var x=v[j]; if(x!==''&&x!=null&&it[4]==='pct') x=+(x*100).toFixed(2); return '<div><label>'+NB[j]+'</label><input inputmode="decimal" data-i="'+it[0]+'" data-j="'+j+'" placeholder="sem ref." value="'+(x===''||x==null?'':String(x).replace('.',','))+'"></div>';}).join('')+'</div></div>';
   }).join('');
 }
+// caixa de texto cresce até caber o texto todo (sem cortar a primeira nem a última linha)
+function altAuto(el){ if(!el) return; el.style.height='auto'; el.style.height=(el.scrollHeight+4)+'px'; }
 function salvarBM(){
   if(!confirm('Salvar o benchmark '+$('bm-sis').value+' · '+$('bm-safra').value.trim()+'?\n\nIsso troca os valores de referência usados em TODOS os Raio-X desse sistema e safra. Só confirme se você mudou de propósito.')) return;
   var k=$('bm-sis').value+'|'+$('bm-safra').value.trim(), b={fonte:$('bm-fonte').value,v:{}};
@@ -1045,10 +1047,14 @@ function pdfAbrir(tit,html){ $('pdf-tit').textContent=tit; $('pdf-ov').style.dis
     var st0=d.createElement('style'); st0.textContent='html{-webkit-text-size-adjust:100%;text-size-adjust:100%}'; d.head.appendChild(st0);
     d.querySelectorAll('.pg').forEach(function(p){ var cx=p.querySelector('.cx'), rod=p.querySelector('.rod'); if(!cx||!rod) return;
       var disp=rod.offsetTop-cx.offsetTop-14, alt=cx.scrollHeight;
-      if(disp>50 && alt>disp) cx.style.zoom=(disp/alt).toFixed(3); });
+      if(disp>50 && alt>disp){ var k=disp/alt; cx.style.transformOrigin='top left'; cx.style.transform='scale('+k.toFixed(3)+')'; cx.style.width=(100/k).toFixed(2)+'%'; } });
   }catch(e){} },10);
-  setTimeout(function(){ try{ var pg=d.querySelector('.pg'); if(!pg) return; var wpg=pg.offsetWidth, wfr=f.clientWidth-16;
-    if(wpg>wfr&&wfr>0){ var s=d.createElement('style'); s.textContent='@media screen{.pg{zoom:'+(wfr/wpg).toFixed(3)+';margin:8px auto}}'; d.head.appendChild(s); } }catch(e){} },30); }
+  // celular: a folha é desenhada no tamanho A4 (igual ao notebook) e só depois ENCOLHIDA como miniatura.
+  // (antes usava "zoom", que no iPhone refaz a página com letra maior e o conteúdo invadia o rodapé)
+  setTimeout(function(){ try{ var pg=d.querySelector('.pg'); if(!pg) return; var wpg=pg.offsetWidth, hpg=pg.offsetHeight, wfr=f.clientWidth-16;
+    if(wpg>wfr&&wfr>0){ var k=wfr/wpg, s=d.createElement('style');
+      s.textContent='@media screen{html,body{overflow-x:hidden}.pg{transform:scale('+k.toFixed(4)+');transform-origin:top left;margin:8px 0 '+(8-hpg*(1-k)).toFixed(1)+'px 8px}}';
+      d.head.appendChild(s); } }catch(e){} },30); }
 function pdfFechar(){ $('pdf-ov').style.display='none'; document.body.style.overflow=''; }
 function pdfSalvar(){ var f=$('pdf-fr'); if(f&&f.contentWindow){ f.contentWindow.focus(); f.contentWindow.print(); } }
 function logoSrc(){ var i=document.querySelector('.top .lg'); return i?i.src:''; }
@@ -1056,7 +1062,7 @@ function hoje(){ var d=new Date(); return ('0'+d.getDate()).slice(-2)+'/'+('0'+(
 var ASSIN='Rogério · Consultor GPL', CONTATO='(63) 99108-2453 · @gestaopecuarialucrativa';
 function pdfCss(paisagem){
   var W=paisagem?'297mm':'210mm', H=paisagem?'210mm':'297mm';
-  return '@page{size:A4 '+(paisagem?'landscape':'portrait')+';margin:0}*{box-sizing:border-box;margin:0;padding:0}html,body{background:#7d857e}body{font-family:Arial,Helvetica,sans-serif;color:#16261a;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+  return '@page{size:A4 '+(paisagem?'landscape':'portrait')+';margin:0}*{box-sizing:border-box;margin:0;padding:0}html,body{background:#7d857e}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-family:Arial,Helvetica,sans-serif;color:#16261a;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
   '.pg{width:'+W+';height:'+H+';background:#fff;margin:12px auto;position:relative;overflow:hidden;page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}'+
   '@media print{html,body{background:#fff}.pg{margin:0}}'+
   '.cap{background:#123d1d;color:#fff;padding:20mm 22mm}.cap img{height:15mm;filter:brightness(0) invert(1)}.cap .k{font-size:11pt;letter-spacing:3px;color:#9fc79f;margin-top:38mm;font-weight:700}.cap h1{font-size:44pt;font-weight:800;letter-spacing:-1px;margin-top:3mm}.cap .s{font-size:15pt;color:#d6e8d6;margin-top:3mm}.cap .ln{width:24mm;height:1.4mm;background:#8BC34A;margin:9mm 0}.cap .ft{position:absolute;left:22mm;right:22mm;bottom:15mm;display:flex;justify-content:space-between;font-size:10.5pt;color:#b9d3b9;border-top:1px solid #2f5f39;padding-top:5mm}'+

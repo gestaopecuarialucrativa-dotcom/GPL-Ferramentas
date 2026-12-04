@@ -49,6 +49,9 @@ table.g td.c{font-size:11.5px;font-weight:600;color:var(--tx);white-space:nowrap
 .invt{font-size:13px;font-weight:700;margin:0 0 6px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .g2w{grid-column:1/-1}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.g3 label{display:block;font-size:10.5px;color:var(--mu);font-weight:700;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g3 input{width:100%;box-sizing:border-box;padding:7px 6px;font-size:13px;border-radius:8px}
 .del{background:none;border:none;color:var(--er);cursor:pointer;padding:4px}
 .tot{font-size:12px;color:var(--vm);font-weight:700;margin-top:8px}
 .top.tb{padding-bottom:0}
@@ -628,7 +631,9 @@ function RX_casas(v){
   var r=Number(x.toFixed(dec));
   return String(r).replace('.',',');
 }
-function inp(p,ph,num){ var v=RX_casas(getP(p)); if(typeof v==='number') v=String(v).replace('.',','); return '<input '+(num===false?'':'inputmode="decimal"')+' value="'+esc(v==null?'':v)+'" placeholder="'+esc(ph||'')+'" oninput="mud(\''+p+'\',this.value)">'; }
+function inp(p,ph,num){ var v=getP(p);
+  if(/^inv\.\d+\.p(Ini|Fim|Med)$/.test(p) && v!=='' && v!=null){ var xr=(typeof v==='number')?v:RX_n(v); v=isFinite(xr)?xr.toFixed(2).replace('.',','):v; } // R$/@ sempre com 2 casas (249,90)
+  else v=RX_casas(v); if(typeof v==='number') v=String(v).replace('.',','); return '<input '+(num===false?'':'inputmode="decimal"')+' value="'+esc(v==null?'':v)+'" placeholder="'+esc(ph||'')+'" oninput="mud(\''+p+'\',this.value)">'; }
 function mud(p,v){ setP(p,v); agendar(); atualizaTot(); }
 function sec(tit,sub,body,hint){ return '<div class="sec"><div class="h">'+tit+(sub?' <span>'+sub+'</span>':'')+'</div>'+(hint?'<p class="hint">'+hint+'</p>':'')+body+'</div>'; }
 function campo(l,p,ph,num){ return '<div><label>'+l+'</label>'+inp(p,ph,num)+'</div>'; }
@@ -929,10 +934,12 @@ function renderBM(){
   var k=$('bm-sis').value+'|'+$('bm-safra').value, b=BMS[k]||{fonte:'',v:{}};
   $('bm-fonte').value=b.fonte||'';
   var sisB=$('bm-sis').value;
-  $('bm-form').innerHTML='<div class="scroll"><table class="g"><tr><th>Indicador</th><th>Média</th><th>Top rentáveis</th><th>Top indicadores</th></tr>'+IND.filter(function(it){return (sisB!=='RE'||(it[5]!=='rep'&&it[5]!=='abate'))&&!(sisB==='CR'&&/^abmac/.test(it[0]));}).map(function(it){
+  var NB=['Média','Top rentáveis','Top indicadores'];
+  $('bm-form').innerHTML=IND.filter(function(it){return (sisB!=='RE'||(it[5]!=='rep'&&it[5]!=='abate'))&&!(sisB==='CR'&&/^abmac/.test(it[0]));}).map(function(it){
     var v=(b.v||{})[it[0]]||['','',''], sc=it[4]==='pct'?' (%)':'';
-    return '<tr><td class="c" style="white-space:normal;min-width:130px">'+it[1]+sc+'</td>'+[0,1,2].map(function(j){var x=v[j]; if(x!==''&&x!=null&&it[4]==='pct') x=+(x*100).toFixed(2); return '<td style="min-width:76px"><input inputmode="decimal" data-i="'+it[0]+'" data-j="'+j+'" placeholder="sem ref." value="'+(x===''||x==null?'':String(x).replace('.',','))+'"></td>';}).join('')+'</tr>';
-  }).join('')+'</table></div>';
+    // v: cartão por indicador, 3 campos lado a lado (sem rolagem no celular)
+    return '<div class="invc"><div class="invt">'+it[1]+sc+'</div><div class="g3">'+[0,1,2].map(function(j){var x=v[j]; if(x!==''&&x!=null&&it[4]==='pct') x=+(x*100).toFixed(2); return '<div><label>'+NB[j]+'</label><input inputmode="decimal" data-i="'+it[0]+'" data-j="'+j+'" placeholder="sem ref." value="'+(x===''||x==null?'':String(x).replace('.',','))+'"></div>';}).join('')+'</div></div>';
+  }).join('');
 }
 function salvarBM(){
   if(!confirm('Salvar o benchmark '+$('bm-sis').value+' · '+$('bm-safra').value.trim()+'?\n\nIsso troca os valores de referência usados em TODOS os Raio-X desse sistema e safra. Só confirme se você mudou de propósito.')) return;
@@ -1059,7 +1066,7 @@ function pdfCss(paisagem){
   '.tb{width:100%;border-collapse:collapse;font-size:9pt}.tb td{padding:1.6mm 1mm;border-bottom:1px solid #eef1ed}.tb td:last-child,.tb td:nth-child(2){text-align:right}'+
   '.lst{padding:0 13mm}.it{display:flex;gap:3mm;padding:2.6mm 0;border-top:1px solid #e3e8e2;font-size:9.8pt;line-height:1.45}.it .bx{width:4mm;height:4mm;border:1.4px solid #1f6b33;border-radius:.8mm;flex:none;margin-top:.6mm}.it i{font-style:normal;color:#7a8a7e;font-size:8.5pt}'+
   '.g{font-size:8.5pt;font-weight:800;color:#1f6b33;letter-spacing:1.5px;margin:5mm 0 .5mm;text-transform:uppercase}.pl{font-size:7pt;font-weight:800;padding:.5mm 2mm;border-radius:2.5mm;margin-left:1.5mm}'+
-  '.rod{position:absolute;bottom:6mm;left:13mm;right:13mm;display:flex;justify-content:space-between;gap:4mm;font-size:7.5pt;color:#8a978d}.rod span:first-child{flex:1;min-width:0;white-space:normal}.rod span:last-child{white-space:nowrap}';
+  '.rod{position:absolute;bottom:6mm;left:13mm;right:13mm;display:flex;justify-content:space-between;gap:4mm;font-size:7.5pt;color:#8a978d}.rod{align-items:flex-end}.rod span:first-child{flex:1;min-width:0;white-space:normal;font-size:6.5pt;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rod span:last-child{white-space:nowrap}';
 }
 function pdfDoc(tit,paisagem,pags){
   var tot=pags.length; pags=pags.map(function(p,i){ return p.replace('__PG__',(i+1)+'/'+tot); });
@@ -1131,6 +1138,7 @@ function pdfRelatorio(){
   if(metas.length) c3+='<div class="tx" style="margin-top:6mm"><div class="g">Metas para a próxima safra</div><table class="tb">'+metas.map(function(it){return '<tr><td>'+esc(it[1])+'</td><td>hoje: '+(RX_status(D,it[0]).sem?'sem dado':vfmt(it,R[it[0]]))+'</td><td><b>meta: '+esc(D.metas[it[0]])+'</b></td></tr>';}).join('')+'</table></div>';
   var recs=Object.keys(RX_BLOCOS).filter(function(k){return semDado(k)!=='ok';});
   if(recs.length) c3+='<div class="tx" style="margin-top:4mm"><div class="g">Recomendações de gestão · dados para organizar</div>'+recs.map(function(k){var b=RX_BLOCOS[k], ob=(D.obsSem||{})[k]; return '<div class="rec"><b>'+esc(b.nome)+' <span class="pl '+(semDado(k)==='sem'?'er':'rf')+'">'+(semDado(k)==='sem'?'não tem':'estimado')+'</span></b>'+(ob?'<span style="color:#7a8a7e">Situação: '+esc(ob)+'</span><br>':'')+esc(b.rec)+'</div>';}).join('')+'</div>';
+  if(fonte) c3+='<p style="font-size:7.5pt;color:#8a978d;margin-top:4mm;line-height:1.35">'+fonte.replace(/\n/g,'<br>')+'</p>'; // fonte completa uma vez; no rodapé vai resumida (2 linhas)
   P.push(pdfPag(cab,'O que deveria ser','Potencial e próximos passos',c3,fonte));
   pdfAbrir('Relatório Raio-X · '+D.fazenda, pdfDoc('Raio-X '+D.fazenda+' '+D.safra,true,P));
 }

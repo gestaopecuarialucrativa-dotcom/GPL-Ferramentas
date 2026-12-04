@@ -24,7 +24,9 @@ input:focus,select:focus{outline:none;border-color:var(--vm)}
 .btn.o{background:#fff;color:var(--vm);border:1.5px solid var(--vm)}.btn.sm{width:auto;margin:6px 0;padding:9px 12px;font-size:12.5px}
 .pill{display:inline-block;font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:20px;white-space:nowrap}
 .ok{background:var(--okb);color:var(--ok)}.wa{background:var(--wab);color:var(--wa)}.er{background:var(--erb);color:var(--er)}.ne{background:var(--neb);color:var(--ne)}.rf{background:var(--rfb);color:var(--rf)}
-.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--ln);cursor:pointer}.item:first-of-type{border-top:none}
+.item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--ln);cursor:pointer}
+.delrow{flex-basis:100%;border-top:1px dashed var(--ln);padding-top:8px;margin-top:2px}
+.del2{display:inline-flex;align-items:center;gap:5px;background:#FFF3CD;color:#7a5a00;border:none;border-radius:8px;padding:6px 12px;font:700 12px Inter,Arial;cursor:pointer}.del2 .ico{width:14px;height:14px;margin:0}.item:first-of-type{border-top:none}
 .item b{font-size:14px}.item .s{font-size:11.5px;color:var(--mu);margin-top:2px}
 .sis{display:grid;gap:8px;margin-top:6px}
 .sis button{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:1.5px solid var(--ln);border-radius:14px;padding:12px;cursor:pointer;font:600 13.5px Inter,Arial;color:var(--tx)}
@@ -40,6 +42,13 @@ table.g td{padding:3px}
 table.g input{padding:7px 6px;font-size:13px;border-radius:8px}
 table.g td.c{font-size:11.5px;font-weight:600;color:var(--tx);white-space:nowrap;padding-right:6px}
 .scroll{overflow-x:auto}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.g4 label,.g2 label{display:block;font-size:10.5px;color:var(--mu);font-weight:700;margin:0 0 2px}
+.g4 input,.g2 input{width:100%;box-sizing:border-box;padding:7px 6px;font-size:13px;border-radius:8px}
+.invc{border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:8px 10px;margin:0 0 8px}
+.invt{font-size:13px;font-weight:700;margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.g2w{grid-column:1/-1}
 .del{background:none;border:none;color:var(--er);cursor:pointer;padding:4px}
 .tot{font-size:12px;color:var(--vm);font-weight:700;margin-top:8px}
 .top.tb{padding-bottom:0}
@@ -65,7 +74,7 @@ table.g td.c{font-size:11.5px;font-weight:600;color:var(--tx);white-space:nowrap
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16261a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;display:none;z-index:60;max-width:90%}
 .off{margin:12px 14px;background:var(--erb);color:var(--er);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:600;display:none}
 .empty{color:var(--mu);font-size:12.5px;padding:8px 0}
-.pdfov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:90;flex-direction:column}.pdfbar{background:var(--vd);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font:800 13px Inter,Arial}.pdfbar button{background:#fff;color:var(--vm);border:none;border-radius:8px;padding:8px 14px;font:800 12px Inter,Arial;cursor:pointer;margin-left:6px}.pdfbar button.x{background:#B71C1C;color:#fff}.pdfov iframe{flex:1;width:100%;border:none;background:#7d857e}
+.pdfov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:90;flex-direction:column}.pdfbar{background:var(--vd);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font:800 13px Inter,Arial}.pdfbar button{background:#fff;color:var(--vm);border:none;border-radius:8px;padding:8px 14px;font:800 12px Inter,Arial;cursor:pointer;margin-left:6px}.pdfbar button.x{background:#FFF3CD;color:#7a5a00}.pdfov iframe{flex:1;width:100%;border:none;background:#7d857e}
 .pdfs{display:flex;gap:8px;margin:12px 14px 0}.pdfs .btn{margin:0}
 .mt{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;color:var(--vm);font-weight:700}.mt input{padding:6px 8px;font-size:12px;max-width:150px}
 .prog{height:10px;border-radius:10px;background:var(--ln);overflow:hidden;margin:6px 0 4px}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--vm),var(--v5))}
@@ -114,12 +123,13 @@ input.alvo{outline:3px solid var(--v5);outline-offset:1px}
   <button class="bk" onclick="ir('lista')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>Voltar</button></div>
  <div class="sec">
   <label>Nome da fazenda</label><input id="nv-faz" placeholder="ex.: Fazenda Estrela">
-  <label>Safra</label><div class="chips" id="nv-safras"></div><input id="nv-safra" placeholder="ex.: 2023/2024" style="display:none;margin-top:6px">
+  <label>Safra</label><div class="chips" id="nv-safras"></div><input id="nv-safra" placeholder="ex.: 2023/2024" style="display:none;margin-top:6px"><p class="hint" style="margin-top:4px">Se a safra não estiver nos botões, toque em <b>outra</b>: abre um campo embaixo para digitar (ex.: 2023/2024).</p>
   <label>Município / UF</label><input id="nv-mun" placeholder="Ananás – TO">
   <label>Sistema de produção</label>
   <div class="sis" id="nv-sis"></div>
   <p class="hint" style="margin-top:8px">O sistema define os campos de coleta e o benchmark de comparação.</p>
  </div>
+ <p class="hint" style="margin:0 0 8px">Ao tocar em <b>Começar coleta</b>, o Raio-X é criado e salvo na planilha, e abre a primeira etapa (fazenda e áreas). Você preenche etapa por etapa, no seu tempo; tudo salva sozinho e dá para voltar depois pela lista.</p>
  <button class="btn" onclick="criar()">Começar coleta</button>
 </div>
 
@@ -140,7 +150,7 @@ input.alvo{outline:3px solid var(--v5);outline-offset:1px}
  <div class="sec"><div class="h">Falta coletar <span id="fal-n"></span></div><div class="prog"><i id="fal-bar" style="width:0"></i></div><p class="hint" id="fal-p"></p><div id="fal"></div></div>
  <div class="sec"><div class="h">O que conferir <span id="chk-n"></span></div><div id="chk"></div></div>
  <div class="sec"><div class="h">Dúvidas para o produtor <span>uma por linha</span></div><textarea id="duv" placeholder="ex.: A compra de 28 cabeças em novembro foi transferência da outra fazenda?" oninput="D.duvidas=this.value;agendar()"></textarea><p class="hint">Entram no PDF de pendências.</p></div>
- <div class="sec"><div class="h">Documentos do cliente <span id="doc-n"></span></div><p class="hint">Marque o que você pediu e o que já chegou. O que foi pedido e não chegou entra nas pendências.</p><div id="docs"></div></div>
+ <div class="sec"><div class="h">Documentos do cliente <span id="doc-n"></span></div><p class="hint">Lista de apoio para conferir os números com o cliente. Não é arquivo para enviar aqui, é só marcar o que você pediu e o que já chegou. <b>O relatório não depende desses documentos</b>: ele sai com os dados digitados nas etapas. O que foi pedido e ainda não chegou aparece no PDF de pendências só como lembrete.</p><div id="docs"></div></div>
 </div>
 
 <!-- RESULTADO -->
@@ -155,7 +165,8 @@ input.alvo{outline:3px solid var(--v5);outline-offset:1px}
   <button class="bk" onclick="ir('lista')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>Voltar</button></div>
  <div class="sec"><div class="two"><div><label>Sistema</label><select id="bm-sis" onchange="renderBM()"></select></div><div><label>Safra do benchmark</label><input id="bm-safra" onchange="renderBM()"></div></div>
   <p class="hint" style="margin-top:8px">Digite os valores do folheto Inttegra do ano. Campo vazio = sem referência. "Fonte" aparece embaixo do indicador no resultado.</p>
-  <label>Fonte</label><input id="bm-fonte"></div>
+  <p class="hint" style="margin-top:6px"><b>Top indicadores</b> = o melhor valor de cada indicador, olhado separado (em custo, o menor). Por isso o resultado por ha pode ser igual ao do Top rentáveis e o desembolso por ha bem menor que a média.</p>
+  <label>Fonte</label><textarea id="bm-fonte" rows="3" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,.15);resize:vertical"></textarea></div>
  <div class="sec plain" id="bm-form"></div>
  <button class="btn" onclick="salvarBM()">Salvar benchmark</button>
 </div>
@@ -398,6 +409,10 @@ function RX_check(d,R){
     if((RX_n(c.ci)||RX_n(c.cf)) && !RX_n(c.pMed)) add('erro','Falta o R$/@ médio da safra em "'+c.cat+'".','precos');
   });
   if(R.gmd!==null && (R.gmd<0.1||R.gmd>1.5)) add('alerta','GMD de '+R.gmd.toFixed(3)+' kg/dia — confira inventário e rebanho médio.','pesagem');
+  // mortalidade fora do padrão: vale a taxa GERAL (por categoria distorce quando o estoque da categoria é pequeno)
+  var pc=function(x){return (x*100).toFixed(1).replace('.',',')+'%';};
+  var nMortes=RX_sum((d.mortes||{}).mj)+RX_sum((d.mortes||{}).ma);
+  if(R.mortGeral!==null && R.mortGeral>0.02) add('alerta','Mortalidade geral de '+pc(R.mortGeral)+' ('+Math.round(nMortes)+' cabeças mortas na safra), acima de 2%. Confira as mortes e o estoque mensal.','mortes');
   if(R.mensalTot){
     var dif=function(a,b){return Math.abs(a-b)>1;};
     if(dif(R.mensalTot.custeio+R.mensalTot.invest, R.desembolso)) add('alerta','Fluxo mensal (custeio + investimento = R$ '+Math.round(R.mensalTot.custeio+R.mensalTot.invest).toLocaleString('pt-BR')+') não bate com o desembolso por centro de custo (R$ '+Math.round(R.desembolso).toLocaleString('pt-BR')+').');
@@ -483,8 +498,9 @@ function ir(p){
 function entrar(){
   PIN=$('pin').value.trim(); $('login-msg').textContent='Conferindo…';
   api('login',{},function(r){
-    if(!r.ok){ $('login-msg').textContent=r.erro==='PIN inválido'?'PIN incorreto.':'Sem conexão com a planilha ('+(r.erro||'')+').'; return; }
+    if(!r.ok){ if(r.erro==='PIN inválido'){ try{sessionStorage.removeItem('rx_s');}catch(e){} } $('pin').value=''; $('login-msg').textContent=r.erro==='PIN inválido'?'PIN incorreto.':'Sem conexão com a planilha ('+(r.erro||'')+').'; return; }
     $('pin').value='';
+    try{ sessionStorage.setItem('rx_s',PIN); }catch(e){}   // mantém a sessão ao recarregar a página; some quando fecha a aba
     carregarBM(function(){ ir('lista'); });
   });
 }
@@ -495,7 +511,8 @@ function listar(){
     $('off').style.display='none'; LISTA=r.lista||[];
     $('lst-n').textContent=LISTA.length+' registro(s)';
     $('lst').innerHTML=LISTA.length?LISTA.map(function(x){
-      return '<div class="item" onclick="abrir(\''+esc(x.id)+'\')"><div><b>'+esc(x.fazenda)+'</b><div class="s">Safra '+esc(x.safra)+' · '+esc((SIS[x.sistema]||{}).n||x.sistema)+(x.atualizado?' · salvo '+new Date(x.atualizado).toLocaleDateString('pt-BR'):'')+'</div></div><span style="display:flex;gap:6px;align-items:center"><span class="pill ok">Abrir</span><button class="del" title="Excluir" onclick="event.stopPropagation();excluir(\''+esc(x.id)+'\')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></span></div>';
+      return '<div class="item" onclick="abrir(\''+esc(x.id)+'\')"><div><b>'+esc(x.fazenda)+'</b><div class="s">Safra '+esc(x.safra)+' · '+esc((SIS[x.sistema]||{}).n||x.sistema)+(x.atualizado?' · salvo '+new Date(x.atualizado).toLocaleDateString('pt-BR'):'')+'</div></div><span class="pill ok" style="font-size:12.5px;padding:7px 16px">Abrir</span>'+
+        '<div class="delrow"><button class="del2" title="Excluir" onclick="event.stopPropagation();excluir(\''+esc(x.id)+'\')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Excluir</button></div></div>';
     }).join(''):'<div class="empty">Nenhum Raio-X ainda. Toque em "Novo Raio-X".</div>';
   });
 }
@@ -599,7 +616,19 @@ function renderSteps(){
 // campos ligados por caminho "a.b.0"
 function getP(p){ var o=D; p.split('.').forEach(function(k){ o=o==null?undefined:o[k]; }); return o; }
 function setP(p,v){ var ks=p.split('.'), o=D; for(var i=0;i<ks.length-1;i++) o=o[ks[i]]; o[ks[ks.length-1]]=v; }
-function inp(p,ph,num){ var v=getP(p); if(typeof v==='number') v=String(v).replace('.',','); return '<input '+(num===false?'':'inputmode="decimal"')+' value="'+esc(v==null?'':v)+'" placeholder="'+esc(ph||'')+'" oninput="mud(\''+p+'\',this.value)">'; }
+/* só para MOSTRAR no campo: corta casas decimais sobrando (valor guardado não muda até a pessoa editar) */
+function RX_casas(v){
+  var x=null;
+  if(typeof v==='number'&&isFinite(v)) x=v;
+  else if(typeof v==='string'){ var t=v.trim();
+    if(/,\d{3,}$/.test(t) && /^-?[\d.]*,\d+$/.test(t)) x=RX_n(t);          // 355,268 · 47.275,885
+    else if(/^-?\d+\.\d{4,}$/.test(t)) x=parseFloat(t); }                  // 21.3333333 (vindo de importação)
+  if(x===null) return v;
+  var dec=Math.abs(x)>=1?2:3;                                              // < 1 (ex.: GMD 0,382) mantém 3
+  var r=Number(x.toFixed(dec));
+  return String(r).replace('.',',');
+}
+function inp(p,ph,num){ var v=RX_casas(getP(p)); if(typeof v==='number') v=String(v).replace('.',','); return '<input '+(num===false?'':'inputmode="decimal"')+' value="'+esc(v==null?'':v)+'" placeholder="'+esc(ph||'')+'" oninput="mud(\''+p+'\',this.value)">'; }
 function mud(p,v){ setP(p,v); agendar(); atualizaTot(); }
 function sec(tit,sub,body,hint){ return '<div class="sec"><div class="h">'+tit+(sub?' <span>'+sub+'</span>':'')+'</div>'+(hint?'<p class="hint">'+hint+'</p>':'')+body+'</div>'; }
 function campo(l,p,ph,num){ return '<div><label>'+l+'</label>'+inp(p,ph,num)+'</div>'; }
@@ -639,14 +668,16 @@ function renderEd(){
     h+=sec('Identificação','', campo('Fazenda','fazenda','',false)+'<label>Safra</label><div class="chips">'+chipsSafra(D.safra,'escSafraEd')+'</div>'+
       '<label>Sistema</label><div class="chips">'+Object.keys(SIS).map(function(k){return '<button class="'+(D.sistema===k?'on':'')+'" onclick="escSisEd(\''+k+'\')">'+SIS[k].n+'</button>';}).join('')+'</div>'+
       '<div class="two">'+campo('Município','municipio','',false)+campo('UF','uf','',false)+'</div><div class="two">'+campo('Dias da safra','dias','365')+'<div></div></div>');
-    h+=sec('Área de pastagem por mês','ha','<div class="scroll"><table class="g"><tr>'+MESES.map(function(m){return '<th>'+m+'</th>';}).join('')+'</tr><tr>'+MESES.map(function(m,i){return '<td style="min-width:58px">'+inp('areas.pasto.'+i,'')+'</td>';}).join('')+'</tr></table></div><div class="tot" id="t-area"></div>','Pasto efetivamente em uso em cada mês. A média vira a área de todos os indicadores por hectare.');
+    h+=sec('Área de pastagem por mês','ha','<div class="g4">'+MESES.map(function(m,i){return '<div><label>'+m+'</label>'+inp('areas.pasto.'+i,'')+'</div>';}).join('')+'</div><div class="tot" id="t-area"></div>','Pasto efetivamente em uso em cada mês. A média vira a área de todos os indicadores por hectare.');
     h+=sec('Distribuição de áreas','ha','<div class="two">'+campo('Reserva legal + APP','areas.reservaApp','')+campo('Benfeitorias e infra','areas.benfeitorias','')+'</div>'+campo('Área total da fazenda','areas.total',''));
     h+=sec('Rebanho médio da safra','do sistema Inttegra','<div class="two">'+campo('Cabeças','rebanhoMedioCab','ex.: 355,27')+campo('UA','rebanhoMedioUA','ex.: 210,92')+'</div>','Use o rebanho médio calculado pelo sistema (dia a dia). Ele é a base do GMD, da lotação e de todo indicador por cabeça/mês.');
   }
   if(ETAPA===1){
-    var t='<div class="scroll"><table class="g"><tr><th>Categoria</th><th>Cab. início</th><th>Peso kg</th><th>Cab. fim</th><th>Peso kg</th><th>R$/@ médio safra</th><th>R$/@ início</th><th>R$/@ fim</th></tr>';
-    D.inv.forEach(function(c,i){ t+='<tr><td class="c">'+esc(c.cat)+'</td>'+['ci','pi','cf','pf','pMed','pIni','pFim'].map(function(k){return '<td style="min-width:70px">'+inp('inv.'+i+'.'+k,'')+'</td>';}).join('')+'</tr>'; });
-    t+='</table></div><div class="tot" id="t-inv"></div>';
+    var ROT={ci:'Cab. início',pi:'Peso início (kg)',cf:'Cab. fim',pf:'Peso fim (kg)',pIni:'R$/@ início',pFim:'R$/@ fim',pMed:'R$/@ médio da safra'};
+    var t='';
+    D.inv.forEach(function(c,i){ t+='<div class="invc"><div class="invt">'+esc(c.cat)+'</div><div class="g2">'+['ci','pi','cf','pf','pIni','pFim'].map(function(k){return '<div><label>'+ROT[k]+'</label>'+inp('inv.'+i+'.'+k,'')+'</div>';}).join('')+
+      '<div class="g2w"><label>'+ROT.pMed+'</label>'+inp('inv.'+i+'.pMed','')+'</div></div></div>'; });
+    t+='<div class="tot" id="t-inv"></div>';
     h+=sec('Inventário do rebanho','início e fim da safra',t,'@ = kg vivo ÷ 30. "R$/@ médio da safra" é o valor fixo usado no resultado sem efeito de mercado; início e fim entram na análise com efeito de mercado.');
   }
   if(ETAPA===2){
@@ -786,7 +817,7 @@ function renderDocs(){
   var S=D.docs||{}, ped=0, rec=0, tot=0, h='';
   DOCS(D.sistema).forEach(function(g){ h+='<div class="eg">'+g[0]+'</div>'+g[1].map(function(d){ var s=S[d[0]]||''; tot++; if(s==='pedido') ped++; if(s==='recebido') rec++;
     return '<div class="dc"><span>'+d[1]+'</span><span class="chips"><button class="'+(s==='pedido'?'on':'')+'" onclick="setDoc(\''+d[0]+'\',\'pedido\')">Pedido</button><button class="'+(s==='recebido'?'on':'')+'" onclick="setDoc(\''+d[0]+'\',\'recebido\')">Recebido</button></span></div>'; }).join(''); });
-  $('docs').innerHTML=h; $('doc-n').textContent=rec+' de '+tot+' recebidos'+(ped?' · '+ped+' aguardando':'');
+  $('docs').innerHTML=h; $('doc-n').textContent='apoio · '+rec+' de '+tot+' recebidos'+(ped?' · '+ped+' aguardando':'');
 }
 function renderChk(){
   if(!D) return; var R=RX_calc(D), P=RX_check(D,R);
@@ -900,10 +931,11 @@ function renderBM(){
   var sisB=$('bm-sis').value;
   $('bm-form').innerHTML='<div class="scroll"><table class="g"><tr><th>Indicador</th><th>Média</th><th>Top rentáveis</th><th>Top indicadores</th></tr>'+IND.filter(function(it){return (sisB!=='RE'||(it[5]!=='rep'&&it[5]!=='abate'))&&!(sisB==='CR'&&/^abmac/.test(it[0]));}).map(function(it){
     var v=(b.v||{})[it[0]]||['','',''], sc=it[4]==='pct'?' (%)':'';
-    return '<tr><td class="c" style="white-space:normal;min-width:130px">'+it[1]+sc+'</td>'+[0,1,2].map(function(j){var x=v[j]; if(x!==''&&x!=null&&it[4]==='pct') x=+(x*100).toFixed(2); return '<td style="min-width:76px"><input inputmode="decimal" data-i="'+it[0]+'" data-j="'+j+'" value="'+(x===''||x==null?'':String(x).replace('.',','))+'"></td>';}).join('')+'</tr>';
+    return '<tr><td class="c" style="white-space:normal;min-width:130px">'+it[1]+sc+'</td>'+[0,1,2].map(function(j){var x=v[j]; if(x!==''&&x!=null&&it[4]==='pct') x=+(x*100).toFixed(2); return '<td style="min-width:76px"><input inputmode="decimal" data-i="'+it[0]+'" data-j="'+j+'" placeholder="sem ref." value="'+(x===''||x==null?'':String(x).replace('.',','))+'"></td>';}).join('')+'</tr>';
   }).join('')+'</table></div>';
 }
 function salvarBM(){
+  if(!confirm('Salvar o benchmark '+$('bm-sis').value+' · '+$('bm-safra').value.trim()+'?\n\nIsso troca os valores de referência usados em TODOS os Raio-X desse sistema e safra. Só confirme se você mudou de propósito.')) return;
   var k=$('bm-sis').value+'|'+$('bm-safra').value.trim(), b={fonte:$('bm-fonte').value,v:{}};
   document.querySelectorAll('#bm-form input').forEach(function(e){
     var id=e.getAttribute('data-i'), j=+e.getAttribute('data-j'), it=IND.filter(function(x){return x[0]===id;})[0];
@@ -915,6 +947,8 @@ function salvarBM(){
 
 // ---------- resultado ----------
 function vfmt(it,v){ if(it[4]==='pct') return pct(v,it[3]); if(it[4]==='rs') return fmt(v,it[3],'R$ ')+(it[2]?'':''); return fmt(v,it[3],'',it[2]?' '+it[2]:''); }
+// a régua tem colunas Top (Brasil a pasto/folheto)? Então coluna vazia aparece como "sem referência", não some
+function bmTemTop(bm){ if(!bm||!bm.v) return false; for(var k in bm.v){ var r=bm.v[k]; if(r&&((r[1]!==''&&r[1]!=null)||(r[2]!==''&&r[2]!=null))) return true; } return false; }
 function cartao(it,R,bm){
   var st=RX_status(D,it[0]), titulo='<span>'+it[1]+(it[2]&&it[4]!=='num'?' <span style="color:var(--mu);font-weight:500">· '+it[2]+'</span>':'')+'</span>';
   if(st.sem) return '<div class="ind"><div class="t">'+titulo+'<span class="pill er">sem dado</span></div><div class="sem">Falta: '+st.sem.join(' · ')+'</div></div>';
@@ -924,10 +958,10 @@ function cartao(it,R,bm){
   var w=function(v){return v===null||!isFinite(v)||!mx?0:Math.max(3,Math.round(Math.abs(v)/mx*100));};
   var tag='';
   if(me!==null&&ref[0]!==''&&ref[0]!=null&&it[6]!=='ref'){ var bom=it[6]==='maior'?me>=+ref[0]:me<=+ref[0]; tag='<span class="pill '+(bom?'ok':'wa')+'">'+(bom?'ponto forte':'alavanca')+'</span>'; }
-  var nomes=[D.fazenda,'Média','Top rentáveis','Top indicadores'], cl=['f0','f1','f2','f3'], h='';
-  vals.forEach(function(v,i){ if(i>0&&v===null) return; h+='<div class="r"><span>'+(i===1&&ref[1]===''&&ref[2]===''?'Referência':nomes[i])+'</span><div class="bar"><i class="'+cl[i]+'" style="width:'+w(v)+'%"></i></div><b>'+vfmt(it,v)+'</b></div>'; });
+  var nomes=[D.fazenda,'Média','Top rentáveis','Top indicadores'], cl=['f0','f1','f2','f3'], h='', tops=bmTemTop(bm);
+  vals.forEach(function(v,i){ if(i>0&&v===null){ if(tops&&i>1) h+='<div class="r"><span>'+nomes[i]+'</span><div></div><b style="color:var(--mu);font-weight:500">sem referência</b></div>'; return; } h+='<div class="r"><span>'+(i===1&&!tops&&ref[1]===''&&ref[2]===''?'Referência':nomes[i])+'</span><div class="bar"><i class="'+cl[i]+'" style="width:'+w(v)+'%"></i></div><b>'+vfmt(it,v)+'</b></div>'; });
   if(st==='est') tag='<span class="pill rf">estimado</span>'+tag;
-  var mt=it[6]==='ref'?'':'<div class="mt">Meta próxima safra <input value="'+esc((D.metas||{})[it[0]]||'')+'" placeholder="ex.: '+vfmt(it,ref[0]!==''&&ref[0]!=null?+ref[0]:me)+'" oninput="setMeta(\''+it[0]+'\',this.value)"></div>';
+  var mt=it[6]==='ref'?'':'<div class="mt" title="Opcional: se preencher, a meta sai no relatório; vazio não atrapalha nada.">Meta próxima safra <span style="color:var(--mu);font-weight:500">(opcional)</span> <input value="'+esc((D.metas||{})[it[0]]||'')+'" placeholder="ex.: '+vfmt(it,ref[0]!==''&&ref[0]!=null?+ref[0]:me)+'" oninput="setMeta(\''+it[0]+'\',this.value)"></div>';
   return '<div class="ind"><div class="t">'+titulo+'<span style="display:flex;gap:4px">'+tag+'</span></div><div class="rows">'+h+'</div>'+mt+'</div>';
 }
 function renderRes(){
@@ -991,13 +1025,16 @@ function matrizHTML(R,pdf){
     2:base+' Sobra margem, mas pouco do gasto vai para pasto e nutrição. Há espaço para investir no que produz arroba.',
     3:base+' O dinheiro vai para pasto e nutrição, mas a arroba produzida não pagou o gasto. Vale conferir o uso dos insumos e a lotação.',
     4:base+' Gasta muito e a maior parte fora da produção.'}[q]||'';
-  if(maior&&(q===4||q===2)) txt+=' Maior centro de custo: <b>'+esc(maior.n)+'</b> ('+pct(maior.pct)+' do desembolso).';
+  if(maior&&(q===4||q===2)) txt+=' Maior centro de custo: <b>'+esc(maior.n)+'</b> ('+pct(maior.pct)+' do desembolso; no perfil de desembolso o número é outro porque lá a conta é sobre o faturamento produtivo).';
   var semInv=RX_div(R.custeio,R.fatProd);
   if(R.invFazenda>0&&semInv!==null) txt+='<br><b>Sem os investimentos:</b> o custeio fica em <b>'+pct(semInv)+'</b> da @ produzida, '+(semInv<0.7?'abaixo':'acima')+' do corte de 70%.';
   return g+'<div style="font-size:'+(pdf?'9pt':'12px')+';line-height:1.5;margin-top:'+(pdf?'3mm':'10px')+';background:#f3f6f2;border-radius:8px;padding:'+(pdf?'3mm':'9px 11px')+'"><b>Quadrante '+q+':</b> '+txt+'</div>';
 }
 // ---------- PDFs (prévia na tela + Imprimir/Salvar como PDF) ----------
-function pdfAbrir(tit,html){ $('pdf-tit').textContent=tit; $('pdf-ov').style.display='flex'; var f=$('pdf-fr'), d=f.contentDocument||f.contentWindow.document; d.open(); d.write(html); d.close(); document.body.style.overflow='hidden'; }
+function pdfAbrir(tit,html){ $('pdf-tit').textContent=tit; $('pdf-ov').style.display='flex'; var f=$('pdf-fr'), d=f.contentDocument||f.contentWindow.document; d.open(); d.write(html); d.close(); document.body.style.overflow='hidden';
+  // celular: encolhe a prévia para caber na largura da tela (só na tela; a impressão/PDF continua em A4)
+  setTimeout(function(){ try{ var pg=d.querySelector('.pg'); if(!pg) return; var wpg=pg.offsetWidth, wfr=f.clientWidth-16;
+    if(wpg>wfr&&wfr>0){ var s=d.createElement('style'); s.textContent='@media screen{.pg{zoom:'+(wfr/wpg).toFixed(3)+';margin:8px auto}}'; d.head.appendChild(s); } }catch(e){} },30); }
 function pdfFechar(){ $('pdf-ov').style.display='none'; document.body.style.overflow=''; }
 function pdfSalvar(){ var f=$('pdf-fr'); if(f&&f.contentWindow){ f.contentWindow.focus(); f.contentWindow.print(); } }
 function logoSrc(){ var i=document.querySelector('.top .lg'); return i?i.src:''; }
@@ -1022,7 +1059,7 @@ function pdfCss(paisagem){
   '.tb{width:100%;border-collapse:collapse;font-size:9pt}.tb td{padding:1.6mm 1mm;border-bottom:1px solid #eef1ed}.tb td:last-child,.tb td:nth-child(2){text-align:right}'+
   '.lst{padding:0 13mm}.it{display:flex;gap:3mm;padding:2.6mm 0;border-top:1px solid #e3e8e2;font-size:9.8pt;line-height:1.45}.it .bx{width:4mm;height:4mm;border:1.4px solid #1f6b33;border-radius:.8mm;flex:none;margin-top:.6mm}.it i{font-style:normal;color:#7a8a7e;font-size:8.5pt}'+
   '.g{font-size:8.5pt;font-weight:800;color:#1f6b33;letter-spacing:1.5px;margin:5mm 0 .5mm;text-transform:uppercase}.pl{font-size:7pt;font-weight:800;padding:.5mm 2mm;border-radius:2.5mm;margin-left:1.5mm}'+
-  '.rod{position:absolute;bottom:6mm;left:13mm;right:13mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#8a978d}';
+  '.rod{position:absolute;bottom:6mm;left:13mm;right:13mm;display:flex;justify-content:space-between;gap:4mm;font-size:7.5pt;color:#8a978d}.rod span:first-child{flex:1;min-width:0;white-space:normal}.rod span:last-child{white-space:nowrap}';
 }
 function pdfDoc(tit,paisagem,pags){
   var tot=pags.length; pags=pags.map(function(p,i){ return p.replace('__PG__',(i+1)+'/'+tot); });
@@ -1041,8 +1078,8 @@ function pdfInd(it,R,bm){
   var tag='';
   if(me!==null&&me!==undefined&&ref[0]!==''&&ref[0]!=null&&it[6]!=='ref'){ var bom=it[6]==='maior'?me>=+ref[0]:me<=+ref[0]; tag='<span class="tag '+(bom?'ok':'wa')+'">'+(bom?'ponto forte':'alavanca')+'</span>'; }
   if(st==='est') tag='<span class="tag rf">estimado</span> '+tag;
-  var nomes=[D.fazenda,'Média','Top rentáveis','Top indicadores'], h='';
-  vals.forEach(function(v,i){ if(i>0&&v===null) return; h+='<div class="r"><span>'+esc(i===1&&ref[1]===''&&ref[2]===''?'Referência':nomes[i])+'</span><div class="bar"><i class="f'+i+'" style="width:'+w(v)+'%"></i></div><b>'+vfmt(it,v)+'</b></div>'; });
+  var nomes=[D.fazenda,'Média','Top rentáveis','Top indicadores'], h='', tops=bmTemTop(bm);
+  vals.forEach(function(v,i){ if(i>0&&v===null){ if(tops&&i>1) h+='<div class="r"><span>'+nomes[i]+'</span><div></div><b style="color:#8a978d;font-weight:500">sem referência</b></div>'; return; } h+='<div class="r"><span>'+esc(i===1&&!tops&&ref[1]===''&&ref[2]===''?'Referência':nomes[i])+'</span><div class="bar"><i class="f'+i+'" style="width:'+w(v)+'%"></i></div><b>'+vfmt(it,v)+'</b></div>'; });
   var mt=((D.metas||{})[it[0]]||'').trim();
   return '<div class="ind"><div class="t"><span>'+esc(it[1])+un+'</span><span>'+tag+'</span></div>'+h+(mt?'<div class="meta">Meta próxima safra: '+esc(mt)+'</div>':'')+'</div>';
 }
@@ -1114,7 +1151,7 @@ function pdfPendencias(){
   var docs=[]; DOCS(D.sistema).forEach(function(g){ g[1].forEach(function(d){ if(S[d[0]]==='pedido') docs.push(d[1]); }); });
   var probs=P.filter(function(p){return p.tipo!=='aviso';}), duv=String(D.duvidas||'').split('\n').map(function(s){return s.trim();}).filter(function(s){return s;});
   var blocos=[];
-  if(docs.length) blocos.push('<div class="g">Documentos aguardando</div>'+docs.map(function(t){return it(esc(t));}).join(''));
+  if(docs.length) blocos.push('<div class="g">Documentos pedidos e ainda não recebidos (lembrete — não impedem o relatório)</div>'+docs.map(function(t){return it(esc(t));}).join(''));
   if(FC.itens.length) blocos.push('<div class="g">Dados que faltam</div>'+FC.itens.map(function(x){return it(esc(x.t));}).join(''));
   if(probs.length) blocos.push('<div class="g">O que não bate</div>'+probs.map(function(p){return it(esc(p.msg)+'<span class="pl '+(p.tipo==='erro'?'er':'wa')+'">'+(p.tipo==='erro'?'corrigir':'conferir')+'</span>');}).join(''));
   if(duv.length) blocos.push('<div class="g">Dúvidas</div>'+duv.map(function(t){return it(esc(t));}).join(''));
@@ -1129,6 +1166,10 @@ function pdfPendencias(){
 function setMeta(k,v){ if(!D.metas) D.metas={}; D.metas[k]=v; agendar(); }
 
 // ---------- início ----------
-(function(){ try{localStorage.removeItem('rx_pin');}catch(e){} $('pin').value=''; setTimeout(function(){$('pin').value='';},300); })();
+(function(){ try{localStorage.removeItem('rx_pin');}catch(e){} $('pin').value=''; setTimeout(function(){$('pin').value='';},300);
+  // recarregou a página com a aba aberta: entra direto, sem pedir o PIN de novo
+  var s=''; try{ s=sessionStorage.getItem('rx_s')||''; }catch(e){}
+  if(s){ setTimeout(function(){ $('pin').value=s; entrar(); },350); }
+})();
 </script>
 </body></html>

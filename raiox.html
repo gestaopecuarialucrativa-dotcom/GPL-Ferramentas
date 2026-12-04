@@ -1040,6 +1040,13 @@ function matrizHTML(R,pdf){
 // ---------- PDFs (prévia na tela + Imprimir/Salvar como PDF) ----------
 function pdfAbrir(tit,html){ $('pdf-tit').textContent=tit; $('pdf-ov').style.display='flex'; var f=$('pdf-fr'), d=f.contentDocument||f.contentWindow.document; d.open(); d.write(html); d.close(); document.body.style.overflow='hidden';
   // celular: encolhe a prévia para caber na largura da tela (só na tela; a impressão/PDF continua em A4)
+  // conteúdo maior que a página: encolhe só aquele conteúdo para parar antes do rodapé (vale na tela e no PDF salvo)
+  setTimeout(function(){ try{
+    var st0=d.createElement('style'); st0.textContent='html{-webkit-text-size-adjust:100%;text-size-adjust:100%}'; d.head.appendChild(st0);
+    d.querySelectorAll('.pg').forEach(function(p){ var cx=p.querySelector('.cx'), rod=p.querySelector('.rod'); if(!cx||!rod) return;
+      var disp=rod.offsetTop-cx.offsetTop-14, alt=cx.scrollHeight;
+      if(disp>50 && alt>disp) cx.style.zoom=(disp/alt).toFixed(3); });
+  }catch(e){} },10);
   setTimeout(function(){ try{ var pg=d.querySelector('.pg'); if(!pg) return; var wpg=pg.offsetWidth, wfr=f.clientWidth-16;
     if(wpg>wfr&&wfr>0){ var s=d.createElement('style'); s.textContent='@media screen{.pg{zoom:'+(wfr/wpg).toFixed(3)+';margin:8px auto}}'; d.head.appendChild(s); } }catch(e){} },30); }
 function pdfFechar(){ $('pdf-ov').style.display='none'; document.body.style.overflow=''; }
@@ -1073,7 +1080,7 @@ function pdfDoc(tit,paisagem,pags){
   return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+esc(tit)+'</title><style>'+pdfCss(paisagem)+'</style></head><body>'+pags.join('')+'</body></html>';
 }
 function pdfPag(cab,ey,tt,corpo,rodE){
-  return '<div class="pg"><div class="hd"><img src="'+logoSrc()+'"><span>'+esc(cab)+'</span></div>'+(ey?'<div class="ey">'+esc(ey)+'</div>':'')+(tt?'<div class="tt">'+esc(tt)+'</div>':'')+corpo+
+  return '<div class="pg"><div class="hd"><img src="'+logoSrc()+'"><span>'+esc(cab)+'</span></div>'+(ey?'<div class="ey">'+esc(ey)+'</div>':'')+(tt?'<div class="tt">'+esc(tt)+'</div>':'')+'<div class="cx">'+corpo+'</div>'+
     '<div class="rod"><span>'+(rodE||'')+'</span><span>'+ASSIN+' · __PG__</span></div></div>';
 }
 function pdfInd(it,R,bm){

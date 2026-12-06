@@ -52,6 +52,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 .p32{background:#E8F5E9;color:#2E7D32}.p50{background:#E3EEF9;color:#185FA5}.pfr{background:var(--wab);color:var(--wa)}.pna{background:var(--neb);color:var(--ne)}
 .op{padding:9px 0;border-top:1px solid var(--ln);font-size:13px;line-height:1.45}.op:first-child{border-top:none}
 .op .bt{margin-top:6px}
+.cbtn{padding:18px 8px;font-size:15px}.cbtn.rec{background:#c98a00;border-color:#c98a00;color:#fff}
 .modo{margin-bottom:8px;padding:9px 12px;border-radius:10px;background:var(--wab);color:var(--wa);font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style>
 </head>
@@ -97,6 +98,20 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
   <div class="toque oculto" id="toque"></div>
 </div>
 
+<div class="sec oculto" id="secCampo">
+  <div class="h">Marcar no campo <span id="gpsInfo">GPS desligado</span></div>
+  <div class="two">
+    <button class="btn cbtn" id="bGravar" onclick="alternarGravar()">Gravar caminho</button>
+    <button class="btn cbtn o" onclick="marcarPonto()">Marcar ponto</button>
+  </div>
+  <p class="hint" style="margin-top:8px">Funciona sem internet. Deixe a tela ligada enquanto grava (se a tela apagar, a gravação pausa). Espere o GPS ficar perto de 5 m antes de marcar.</p>
+  <div id="campoLista"></div>
+  <div class="two">
+    <button class="btn o" onclick="gerarKmzCampo(true)">KMZ de hoje</button>
+    <button class="btn o" onclick="gerarKmzCampo(false)">KMZ de tudo</button>
+  </div>
+</div>
+
 <div class="sec oculto" id="secRes">
   <div class="h">4. Resultado <span>muda na hora</span></div>
   <div class="resumo" id="resumo"></div>
@@ -116,7 +131,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'relevo-agua v2.0';
+var APP_VER = 'relevo-agua v2.1';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -535,6 +550,7 @@ function desenhar(){
     usados.push([e[0] - w / 2, e[1] - h / 2, e[0] + w / 2, e[1] + h / 2]);
     rotulo(ctx, o.t, e[0], e[1], tam);
   });
+  try { desenharCampo(ctx); } catch (e) {}
   if (TOQUE && !SEL) {
     var t = proj(TOQUE[0], TOQUE[1]);
     ctx.lineWidth = 2.5 * dpr; ctx.strokeStyle = '#123d1d'; ctx.beginPath(); ctx.arc(t[0], t[1], 7 * dpr, 0, 7); ctx.stroke();
@@ -663,11 +679,12 @@ function prepararVista(bb, arq){
   V = { bb: bb, zmin: zmin, zmax: zmax, passo: passoCurva(zmax - zmin) };
   $('lgMin').textContent = fmt(zmin) + ' m'; $('lgMax').textContent = fmt(zmax) + ' m';
   $('lgBar').style.background = 'linear-gradient(90deg,' + RAMPA.map(function(r){ return 'rgb(' + r[1].join(',') + ') ' + (r[0] * 100) + '%'; }).join(',') + ')';
-  ['secDados', 'secMapa', 'secRes', 'secOp', 'secBtn'].forEach(function(s){ $(s).classList.remove('oculto'); });
+  ['secDados', 'secMapa', 'secCampo', 'secRes', 'secOp', 'secBtn'].forEach(function(s){ $(s).classList.remove('oculto'); });
   desenharBase();
   var salvo = null; try { salvo = JSON.parse(localStorage.getItem('gplAgua:' + arq) || 'null'); } catch (e) {}
   if (salvo && salvo.pts) PRJ = salvo; else projetoDoArquivo(arq);
   preencherDados(); SEL = null; TOQUE = null; $('toque').classList.add('oculto');
+  campoCarregar(); ligarGPS();
   atualizar();
   return !!salvo;
 }
@@ -691,6 +708,110 @@ $('iArq').addEventListener('change', function(){
   }).catch(function(e){ msg(el, 'Não deu certo: ' + esc(e && e.message || e) + '.', 'wa'); });
 });
 var _rz, _rw = window.innerWidth; window.addEventListener('resize', function(){ clearTimeout(_rz); _rz = setTimeout(function(){ if (V && window.innerWidth !== _rw) { _rw = window.innerWidth; desenharBase(); atualizar(); } }, 250); });
+
+
+/* ---------- MARCAR NO CAMPO (funciona sem internet) ---------- */
+var CAMPO = { trilhas: [], pontos: [] }, GPS = null, GRAV = null, _wid = null, _wake = null;
+function campoKey(){ return 'gplCampo:' + (PRJ ? PRJ.arq : ''); }
+function campoCarregar(){ try { CAMPO = JSON.parse(localStorage.getItem(campoKey()) || 'null') || { trilhas: [], pontos: [] }; } catch (e) { CAMPO = { trilhas: [], pontos: [] }; } GRAV = null; campoLista(); }
+function campoSalvar(){ try { localStorage.setItem(campoKey(), JSON.stringify(CAMPO)); } catch (e) { alert('Memória do celular cheia: gere o KMZ e me mande.'); } }
+function hojeISO(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function horaTxt(t){ var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function ligarGPS(){
+  if (_wid !== null || !navigator.geolocation) { if (!navigator.geolocation) $('gpsInfo').textContent = 'celular sem GPS'; return; }
+  _wid = navigator.geolocation.watchPosition(function(p){
+    GPS = { lon: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy, t: Date.now() };
+    var a = Math.round(GPS.acc), el = $('gpsInfo');
+    el.textContent = 'GPS ' + (a <= 6 ? 'bom' : a <= 15 ? 'médio' : 'fraco') + ' (' + a + ' m)';
+    el.style.color = a <= 6 ? 'var(--ok)' : 'var(--wa)';
+    if (GRAV && GPS.acc <= 25) {
+      var tr = CAMPO.trilhas[GRAV.i], u = tr.pts[tr.pts.length - 1];
+      if (!u || distM({ lon: u[0], lat: u[1] }, GPS) >= 3) { tr.pts.push([GPS.lon, GPS.lat, GPS.t, a]); campoSalvar(); campoLista(); }
+    }
+    if (V && BASE) desenhar();
+  }, function(err){ $('gpsInfo').textContent = err.code === 1 ? 'GPS sem permissão (libere a localização)' : 'procurando GPS…'; },
+  { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+}
+function alternarGravar(){
+  var b = $('bGravar');
+  if (GRAV) {
+    var tr = CAMPO.trilhas[GRAV.i]; GRAV = null; b.textContent = 'Gravar caminho'; b.classList.remove('rec');
+    if (tr && tr.pts.length < 2) CAMPO.trilhas.splice(CAMPO.trilhas.indexOf(tr), 1);
+    campoSalvar(); campoLista(); try { if (_wake) { _wake.release(); _wake = null; } } catch (e) {}
+    if (V && BASE) desenhar(); return;
+  }
+  var nome = prompt('Nome do caminho (ex.: cerca pasto 2 e 3):', 'Caminho ' + (CAMPO.trilhas.length + 1));
+  if (nome === null) return;
+  CAMPO.trilhas.push({ nome: nome || ('Caminho ' + (CAMPO.trilhas.length + 1)), dia: hojeISO(), ini: Date.now(), pts: [] });
+  GRAV = { i: CAMPO.trilhas.length - 1 };
+  if (GPS && GPS.acc <= 25) CAMPO.trilhas[GRAV.i].pts.push([GPS.lon, GPS.lat, Date.now(), Math.round(GPS.acc)]);
+  b.textContent = 'Gravando… toque para parar'; b.classList.add('rec');
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ _wake = w; }).catch(function(){}); } catch (e) {}
+  campoSalvar(); campoLista();
+}
+function marcarPonto(){
+  if (!GPS) { alert('Ainda sem GPS. Espere aparecer a precisão lá em cima.'); return; }
+  if (GPS.acc > 15 && !confirm('O GPS está fraco (' + Math.round(GPS.acc) + ' m). Marcar mesmo assim?')) return;
+  var nome = prompt('Nome do ponto (ex.: começo da cerca, divisa, porteira):', 'Ponto ' + (CAMPO.pontos.length + 1));
+  if (nome === null) return;
+  var p = { nome: nome || ('Ponto ' + (CAMPO.pontos.length + 1)), lon: GPS.lon, lat: GPS.lat, acc: Math.round(GPS.acc), t: Date.now(), dia: hojeISO() };
+  CAMPO.pontos.push(p); campoSalvar();
+  var tp = tipoPeloNome(p.nome);
+  if (tp !== 'ref' && PRJ) { if (tp === 'res') pontos('res').forEach(function(o){ o.tipo = 'ref'; }); PRJ.pts.push({ id: novoId(), tipo: tp, nome: p.nome, lon: p.lon, lat: p.lat, cab: null, sug: false }); }
+  campoLista(); if (V && BASE) atualizar();
+}
+function compTrilha(tr){ var L = 0; for (var i = 1; i < tr.pts.length; i++) L += distM({ lon: tr.pts[i - 1][0], lat: tr.pts[i - 1][1] }, { lon: tr.pts[i][0], lat: tr.pts[i][1] }); return L; }
+function campoLista(){
+  var el = $('campoLista'); if (!el) return;
+  var hoje = hojeISO(), itens = [];
+  CAMPO.trilhas.forEach(function(t, i){ itens.push({ t: t.ini, h: '<b>' + esc(t.nome) + '</b><br><small style="color:var(--mu)">caminho · ' + fmt(compTrilha(t)) + ' m · ' + horaTxt(t.ini) + (t.dia !== hoje ? ' · ' + t.dia.split('-').reverse().join('/') : '') + (GRAV && GRAV.i === i ? ' · gravando' : '') + '</small>', del: 'tirarTrilha(' + i + ')' }); });
+  CAMPO.pontos.forEach(function(p, i){ itens.push({ t: p.t, h: '<b>' + esc(p.nome) + '</b><br><small style="color:var(--mu)">ponto · ' + horaTxt(p.t) + ' · GPS ' + p.acc + ' m' + (p.dia !== hoje ? ' · ' + p.dia.split('-').reverse().join('/') : '') + '</small>', del: 'tirarPonto(' + i + ')' }); });
+  itens.sort(function(a, b){ return b.t - a.t; });
+  el.innerHTML = itens.length ? '<div style="margin-top:10px">' + itens.map(function(x){ return '<div class="linha"><div class="t"><div>' + x.h + '</div><button class="mini" onclick="' + x.del + '">Tirar</button></div></div>'; }).join('') + '</div>' : '<p class="hint" style="margin-top:10px">Nada marcado ainda.</p>';
+}
+function tirarTrilha(i){ if (GRAV) { alert('Pare a gravação primeiro.'); return; } if (confirm('Tirar o caminho "' + CAMPO.trilhas[i].nome + '"?')) { CAMPO.trilhas.splice(i, 1); campoSalvar(); campoLista(); if (V && BASE) desenhar(); } }
+function tirarPonto(i){ if (confirm('Tirar o ponto "' + CAMPO.pontos[i].nome + '"?')) { CAMPO.pontos.splice(i, 1); campoSalvar(); campoLista(); if (V && BASE) desenhar(); } }
+function desenharCampo(ctx){
+  var dpr = V.dpr;
+  CAMPO.trilhas.forEach(function(t){
+    if (t.pts.length < 2) return;
+    ctx.beginPath(); t.pts.forEach(function(q, i){ var a = proj(q[0], q[1]); if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); });
+    ctx.lineWidth = 6 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke(); ctx.lineWidth = 3.2 * dpr; ctx.strokeStyle = '#e08a00'; ctx.stroke();
+  });
+  CAMPO.pontos.forEach(function(p){
+    var a = proj(p.lon, p.lat), r = 6 * dpr;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1] - r); ctx.lineTo(a[0] + r, a[1]); ctx.lineTo(a[0], a[1] + r); ctx.lineTo(a[0] - r, a[1]); ctx.closePath();
+    ctx.fillStyle = '#123d1d'; ctx.fill(); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#fff'; ctx.stroke();
+    if (!(PRJ && PRJ.pts.some(function(q){ return q.nome === p.nome && Math.abs(q.lon - p.lon) < 1e-6 && Math.abs(q.lat - p.lat) < 1e-6; }))) rotulo(ctx, p.nome, a[0], a[1] - 14 * dpr, 10.5 * dpr, '#123d1d');
+  });
+  if (GPS) {
+    var g = proj(GPS.lon, GPS.lat);
+    if (g[0] > -50 && g[1] > -50 && g[0] < V.w + 50 && g[1] < V.h + 50) {
+      var mpp = (mx(V.bb[2], GPS.lat) - mx(V.bb[0], GPS.lat)) / V.w, rr = Math.max(8 * dpr, GPS.acc / mpp);
+      ctx.beginPath(); ctx.arc(g[0], g[1], rr, 0, 7); ctx.fillStyle = 'rgba(55,138,221,.18)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(g[0], g[1], 7 * dpr, 0, 7); ctx.fillStyle = '#378ADD'; ctx.fill(); ctx.lineWidth = 3 * dpr; ctx.strokeStyle = '#fff'; ctx.stroke();
+    }
+  }
+}
+function xmlEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function gerarKmzCampo(soHoje){
+  var hoje = hojeISO(), fz = (PRJ && PRJ.faz) || 'Fazenda';
+  var tr = CAMPO.trilhas.filter(function(t){ return !soHoje || t.dia === hoje; }), pt = CAMPO.pontos.filter(function(p){ return !soHoje || p.dia === hoje; });
+  if (!tr.length && !pt.length) { alert(soHoje ? 'Nada marcado hoje.' : 'Nada marcado ainda.'); return; }
+  var k = '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>' + xmlEsc(fz + ' · marcações ' + (soHoje ? hoje.split('-').reverse().join('/') : 'todas')) + '</name>' +
+    '<Style id="cam"><LineStyle><color>ff008ae0</color><width>4</width></LineStyle></Style>';
+  tr.forEach(function(t){ k += '<Placemark><name>' + xmlEsc(t.nome) + '</name><description>' + xmlEsc(t.dia + ' ' + horaTxt(t.ini) + ' · ' + Math.round(compTrilha(t)) + ' m') + '</description><styleUrl>#cam</styleUrl><LineString><tessellate>1</tessellate><coordinates>' + t.pts.map(function(q){ return q[0].toFixed(7) + ',' + q[1].toFixed(7) + ',0'; }).join(' ') + '</coordinates></LineString></Placemark>'; });
+  pt.forEach(function(p){ k += '<Placemark><name>' + xmlEsc(p.nome) + '</name><description>' + xmlEsc(p.dia + ' ' + horaTxt(p.t) + ' · GPS ' + p.acc + ' m · ' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6)) + '</description><Point><coordinates>' + p.lon.toFixed(7) + ',' + p.lat.toFixed(7) + ',0</coordinates></Point></Placemark>'; });
+  k += '</Document></kml>';
+  var nome = ('Marcacoes ' + fz + ' ' + (soHoje ? hoje : 'todas')).replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_') + '.kmz';
+  var zip = new JSZip(); zip.file('doc.kml', k);
+  zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.google-earth.kmz' }).then(function(blob){
+    var file = null; try { file = new File([blob], nome, { type: 'application/vnd.google-earth.kmz' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: nome }).catch(function(){}); return; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  });
+}
+try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw-relevo.js', { scope: './relevo-agua' }).catch(function(){}); } catch (e) {}
 
 /* ---------- PDF ---------- */
 function dataHoje(){ var d = new Date(); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }

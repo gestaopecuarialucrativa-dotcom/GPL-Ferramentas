@@ -212,12 +212,14 @@ function montarCenas(){
     const chuva=max.slice(a,b+1).some(m=>m>=DIA_CHUVA);
     const comChuva=v.filter(x=>x>=5).length;
     let frase;
-    if(!chuva) frase = v.every(x=>x<SECO)?'sol na região toda':'pouca chuva, só pancada isolada';
+    if(!chuva) frase = v.every(x=>x<SECO)?'sol na região toda':'pouca chuva por dia, só pancada isolada';
     else frase = comChuva>=10?'chuva em quase toda a região':'chuva em parte da região';
-    return {tit:rotulo(a,b),v,p:CID.map((c,k)=>chance(k,a,b)),tend:a>=TEND,frase,dur:chuva?3.0:2.6};
+    return {nd:b-a+1,tit:rotulo(a,b),v,p:CID.map((c,k)=>chance(k,a,b)),tend:a>=TEND,frase,dur:chuva?3.0:2.6};
   });
   const sem=CID.map((c,k)=>MM[k].reduce((x,y)=>x+y,0));
-  CENAS.push({tit:'na semana toda',v:sem,p:CID.map((c,k)=>chance(k,0,DIAS.length-1)),tend:false,frase:'previsão muda,\nconfere de novo na quinta',dur:4.6,fim:true});
+  CENAS.push({tit:'na semana toda',v:sem,p:CID.map((c,k)=>chance(k,0,DIAS.length-1)),tend:false,frase:'previsão muda,\nconfere de novo na quinta',dur:3.2,fim:true});
+  CENAS.unshift({capa:true,dur:2.0});
+  CENAS.push({lista:true,v:sem,dc:CID.map((c,k)=>MM[k].filter(x=>x>=SECO).length),dur:5.0});
   let t=0; CENAS.forEach(c=>{c.ini=t;t+=c.dur;}); TOTAL=t;
   $('dur').textContent=Math.round(TOTAL)+' s · '+CENAS.length+' quadros';
 }
@@ -270,11 +272,11 @@ function cena(c,lt,ultima){
   /* pontos, nomes e números */
   CID.forEach((ci,k)=>{
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ci.x,ci.y,ci.r||4,0,Math.PI*2);ctx.fill();
-    const [nx,ny,na,ns]=ci.nm; texto(ci.n,nx,ny,na,'500 '+(ns||12)+'px Oswald','#fff');
+    const [nx,ny,na,ns]=ci.nm; texto(ci.n,nx,ny,na,'500 '+((ns||12)+2)+'px Oswald','#fff');
     if(ci.sub) texto(ci.sub,nx,ny+14,na,'500 10px Oswald','rgba(255,255,255,.8)');
     const [mx,my,ma,ms]=ci.mm; const mm=c.v[k];
     if(mm<SECO){ const sx=ma==='left'?mx+9:ma==='right'?mx-9:mx; sol(sx,my-5,5.5,pin*pout); }
-    else{ const val=Math.round(mm*pnum); texto(val+' mm',mx,my,ma,'500 '+ms+'px Oswald','#FFD54F',pin); }
+    else{ const val=Math.round(mm*pnum); texto(val+' mm',mx,my,ma,'500 '+(ms+2)+'px Oswald','#FFD54F',pin); }
   });
   /* títulos — letra de legenda (Inter), não manuscrita */
   const ain=ease(lt/0.35);
@@ -284,7 +286,7 @@ function cena(c,lt,ultima){
   ctx.globalAlpha=ain;ctx.fillStyle='#FFD54F';ctx.beginPath();
   if(ctx.roundRect)ctx.roundRect(sx,72,tw+16,28,6);else ctx.rect(sx,72,tw+16,28);ctx.fill();
   ctx.font='800 '+tf.toFixed(1)+'px Inter';ctx.fillStyle='#0f2416';ctx.textBaseline='middle';ctx.fillText(tit,sx+8,86.5);ctx.restore();
-  if(c.tend) texto('TENDÊNCIA, PODE MUDAR',24,124,'left','800 12px Inter','rgba(255,255,255,.8)',ain);
+  {const ex=[(c.nd>1)?'SOMANDO OS '+c.nd+' DIAS':null,c.tend?'TENDÊNCIA, PODE MUDAR':null].filter(Boolean).join(' · '); if(ex) texto(ex,24,124,'left','800 12px Inter','rgba(255,255,255,.85)',ain);}
   /* rodapé — onde mais chove (até 3) + frase */
   const ar=ease((lt-0.2)/0.4);
   const top=CID.map((ci,k)=>({n:ci.n,mm:c.v[k],p:c.p?c.p[k]:null})).filter(o=>o.mm>=SECO).sort((a,b)=>b.mm-a.mm).slice(0,3);
@@ -300,13 +302,57 @@ function cena(c,lt,ultima){
     fy=540+top.length*19+8;
   }
   c.frase.split('\n').forEach((l,n)=>texto(l,24,fy+n*18,'left','700 '+(top.length?14:18)+'px Inter','rgba(255,255,255,.9)',ar,250));
-  ctx.save();ctx.globalAlpha=0.45;ctx.font='500 9px Oswald';ctx.fillStyle='#fff';ctx.fillText('fonte: Open-Meteo · modelo europeu ECMWF',24,645);ctx.restore();
+  ctx.save();ctx.globalAlpha=0.45;ctx.font='500 9px Oswald';ctx.fillStyle='#fff';ctx.fillText('fonte: Open-Meteo · modelo europeu ECMWF',24,660);ctx.restore(); texto('@gestaopecuarialucrativa',24,645,'left','800 12px Inter','#fff',0.95);
   if(logo.complete&&logo.naturalWidth){const lw=c.fim?84+10*ease(lt/0.8):72, lh=lw*logo.naturalHeight/logo.naturalWidth; ctx.drawImage(logo,356-lw,656-lh,lw,lh);}
 }
 function desenhar(t){
   fundo(); if(!CENAS.length){mapaLinhas();return;}
   let i=CENAS.length-1; for(let k=0;k<CENAS.length;k++){if(t<CENAS[k].ini+CENAS[k].dur){i=k;break;}}
-  const c=CENAS[i]; cena(c,Math.min(t-c.ini,c.dur),i===CENAS.length-1);
+  const c=CENAS[i], lt=Math.min(t-c.ini,c.dur);
+  if(c.capa) capaQuadro(lt); else if(c.lista) listaQuadro(c,lt); else cena(c,lt,i===CENAS.length-1);
+}
+function periodoTxt(){const a=dt(DIAS[0]),b=dt(DIAS[DIAS.length-1]);
+  return (a.getMonth()===b.getMonth()? dd(a)+' A '+dd(b)+'/'+MES[b.getMonth()] : dd(a)+'/'+MES[a.getMonth()]+' A '+dd(b)+'/'+MES[b.getMonth()]).toUpperCase();}
+function pilula(txt,x,y,fs,a){ctx.save();ctx.globalAlpha=a;ctx.font='800 '+fs+'px Inter';const w=ctx.measureText(txt).width;ctx.fillStyle='#FFD54F';ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(x,y,w+18,fs+13,7);else ctx.rect(x,y,w+18,fs+13);ctx.fill();ctx.fillStyle='#0f2416';ctx.textBaseline='middle';ctx.fillText(txt,x+9,y+(fs+13)/2+1);ctx.restore();}
+function logoEm(lw,x,yb){if(logo.complete&&logo.naturalWidth){const lh=lw*logo.naturalHeight/logo.naturalWidth;ctx.drawImage(logo,x,yb-lh,lw,lh);}}
+/* capa: 2 s, mapa apagado no fundo, texto entrando */
+function capaQuadro(lt){
+  mapaLinhas();
+  CID.forEach(ci=>{ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(ci.x,ci.y,3,0,Math.PI*2);ctx.fill();});
+  ctx.save();ctx.fillStyle='rgba(15,36,22,.55)';ctx.fillRect(0,150,380,345);ctx.restore();
+  const a1=ease(lt/0.3), a2=ease((lt-0.15)/0.3), a3=ease((lt-0.35)/0.3), off=n=>(1-n)*24;
+  texto('VEJA COMO ESTÁ',24-off(a1),62,'left','800 22px Inter','#fff',a1,332);
+  texto('A PREVISÃO DE CHUVA',24-off(a1),90,'left','800 26px Inter','#fff',a1,332);
+  texto('NA SUA REGIÃO',24-off(a2),120,'left','800 26px Inter','#FFD54F',a2,332);
+  ['MARANHÃO','TOCANTINS','PARÁ'].forEach((e,n)=>{const an=ease((lt-0.3-n*0.15)/0.3); texto(e,190,290+n*32,'center','800 22px Inter','#fff',an);});
+  pilula(periodoTxt(),24,520,18,a3);
+  texto(CID.length+' cidades · chuva dia a dia',24,580,'left','600 14px Inter','rgba(255,255,255,.85)',a3);
+  texto('@gestaopecuarialucrativa',24,645,'left','800 12px Inter','#fff',.95);
+  logoEm(80,276,656);
+}
+/* lista final: cidades por estado, mm da semana e dias com chuva */
+const LISTA_EST={'MARANHÃO':['Açailândia','Amarante','Arame','Carolina','Estreito','Grajaú','Imperatriz','Sítio Novo'],'TOCANTINS':['Ananás','Araguaína','Araguatins','Augustinópolis','Tocantinópolis','Xambioá'],'PARÁ':['Marabá','Rondon do Pará']};
+function listaQuadro(c,lt){
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0f2416';ctx.fillRect(0,0,1080,1920);ctx.setTransform(K,0,0,K,0,0);
+  const a0=ease(lt/0.35);
+  texto('CHUVA NA SEMANA',24,52,'left','800 23px Inter','#fff',a0,332);
+  pilula(periodoTxt(),24,64,16,a0);
+  let y=130, n=0;
+  texto('mm',250,y,'right','800 11px Inter','#FFD54F',a0); texto('DIAS COM CHUVA',356,y,'right','800 11px Inter','#9FE1CB',a0); y+=6;
+  for(const est in LISTA_EST){
+    y+=22; texto(est,24,y,'left','800 12px Inter','#FFD54F',a0);
+    ctx.save();ctx.globalAlpha=a0;ctx.strokeStyle='rgba(255,213,79,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(24,y+5);ctx.lineTo(356,y+5);ctx.stroke();ctx.restore();
+    LISTA_EST[est].forEach(nome=>{const k=CID.findIndex(ci=>ci.n===nome); if(k<0) return; y+=23; n++;
+      const ar=ease((lt-0.1-n*0.04)/0.3);
+      texto(nome+(CID[k].sub?' / '+CID[k].sub:''),24,y,'left','500 15px Inter','#fff',ar,190);
+      texto(Math.round(c.v[k])+' mm',250,y,'right','800 15px Inter','#fff',ar);
+      texto(c.dc[k]+' de '+DIAS.length,356,y,'right','800 14px Inter','#9FE1CB',ar);});
+  }
+  texto('previsão muda, confere de novo na quinta',24,y+32,'left','600 13px Inter','rgba(255,255,255,.85)',ease((lt-0.8)/0.4),250);
+  texto('@gestaopecuarialucrativa',24,645,'left','800 12px Inter','#fff',.95);
+  ctx.save();ctx.globalAlpha=.45;ctx.font='500 9px Oswald';ctx.fillStyle='#fff';ctx.fillText('fonte: Open-Meteo · modelo europeu ECMWF',24,660);ctx.restore();
+  logoEm(72,284,656);
 }
 
 /* ---------- prévia ---------- */

@@ -199,8 +199,8 @@ function telaVer(){
     +(n.texto?'<div style="font-size:15px;line-height:1.5;white-space:pre-wrap;margin-bottom:10px">'+esc(n.texto)+'</div>':'')
     +n.fotos.map(function(b){ return '<img src="'+urlDe(b)+'" alt="">'; }).join("")
     +n.audios.map(function(a){ return '<div class="au"><audio controls src="'+urlDe(a.blob)+'"></audio><span class="mini">'+seg(a.dur)+'</span></div>'; }).join("")
-    +(n.mandada?'<div class="mini" style="margin-top:8px;background:#e4eefb;color:#1d4f91;border-radius:8px;padding:7px 9px">Mandada pra '+esc(n.mandada.para||"")+' em '+dataHora(n.mandada.quando)+(n.mandada.prazo?' · prazo '+n.mandada.prazo.split("-").reverse().slice(0,2).join("/"):'')+(n.planoOk?' · está no Plano da Central ✓':' · vai pro Plano da Central quando tiver internet')+'</div>':'')
-    +'<button class="btn" style="background:#25D366;margin-top:12px" onclick="mdAbrir(\''+n.id+'\')">'+(n.mandada?'Mandar de novo no WhatsApp':'Mandar no WhatsApp')+'</button>'
+    +(n.mandada?'<div class="mini" style="margin-top:8px;background:#e4eefb;color:#1d4f91;border-radius:8px;padding:7px 9px">Mandada pra '+esc(n.mandada.para||"")+' em '+dataHora(n.mandada.quando)+(n.mandada.prazo?' · prazo '+n.mandada.prazo.split("-").reverse().slice(0,2).join("/"):'')+(n.planoOk?' · está no Plano da Central ✓':' · vai pro Plano da Central quando tiver internet')+stPlano(n)+'</div>':'')
+    +'<button class="btn" style="margin-top:12px" onclick="mdAbrir(\''+n.id+'\')">'+(n.mandada?'Mandar de novo':'Mandar tarefa')+'</button>'
     +'<div style="display:flex;gap:14px;margin-top:12px"><button class="lk" style="color:var(--v1);font-weight:800" onclick="EDN=\''+n.id+'\';render()">Editar</button><button class="lk" onclick="apagar(\''+n.id+'\')">Apagar esta anotação</button></div></div>';
   if(EDN===n.id) h='<div class="c"><button class="lk" onclick="EDN=null;render()">‹ cancelar</button><div class="lbl" style="margin-top:8px">Fazenda</div><select id="ednF">'+fazendas().map(function(f){ return '<option'+(f===n.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select>'
     +'<div class="lbl" style="margin-top:10px">Texto</div><textarea id="ednT">'+esc(n.texto||"")+'</textarea>'
@@ -227,7 +227,7 @@ function mdDest(){ var n=notaAtual(), f=fazCfg(n.fazenda), d=destinos(f).filter(
 function notaAtual(){ return NOTAS.filter(function(x){ return x.id===(MD?MD.id:VER); })[0]; }
 function saud(){ var h=new Date().getHours(); return h<12?"Bom dia":(h<18?"Boa tarde":"Boa noite"); }
 function mdAbrir(id){ var n=NOTAS.filter(function(x){ return x.id===id; })[0]; if(!n) return; sincronizar(); var f=fazCfg(n.fazenda), DS=destinos(f);
-  MD={ id:id, dest:DS[0].k, nome:"", tel:"", prazo:"", msg:"", assina:true, carregando:false, erro:"" };
+  MD={ id:id, dest:DS[0].k, nome:"", tel:"", prazo:"", msg:"", assina:true, carregando:false, erro:"", tarefa:n.texto||"", zap:false };
   var nm=DS[0].k==="outro"?"":String(DS[0].nome).split(" ")[0]; MD.msg=saud()+(nm?", "+nm:"")+"!\n"+(n.texto||"")+(n.loc?"\n\nToque pra ver o local no mapa:\n"+linkPara(n,DS[0]):"");
   render(); window.scrollTo(0,0); }
 function mdTexto(){ var m=(($("mdMsg")||{}).value||MD.msg).trim(); if(m && MD.assina && !/rog[ée]rio\s*$/i.test(m)) m+="\n— Rogério"; return m; }
@@ -270,6 +270,7 @@ async function mdEnviar(soCopiar){
 }
 function telaMandar(){
   var n=notaAtual(); if(!n){ MD=null; return telaLista(); } var f=fazCfg(n.fazenda), DS=destinos(f); if(!DS.some(function(x){ return x.k===MD.dest; })) MD.dest=DS[0].k;
+  var dd=DS.filter(function(x){ return x.k===MD.dest; })[0]; if(dd&&dd.token&&!MD.zap) return telaMandarApp(n,dd,DS);
   var lb='<div class="lbl" style="margin-top:12px">', fs=arquivosNota(n);
   var h='<div class="c"><button class="lk" onclick="MD=null;render()">‹ voltar</button><div style="font-size:17px;font-weight:800;margin:4px 0 2px">Mandar no WhatsApp</div><div class="mini">'+esc(n.fazenda)+' · '+(n.fotos.length?n.fotos.length+' foto'+(n.fotos.length>1?'s':''):'sem foto')+(n.audios.length?' · áudio vai como link':'')+' vão junto</div>';
   if(n.fotos.length) h+='<div class="thumbs">'+n.fotos.map(function(b){ return '<div class="th"><img src="'+urlDe(b)+'" alt=""></div>'; }).join("")+'</div>';
@@ -286,6 +287,28 @@ function telaMandar(){
     +'<div class="mini" style="margin-top:8px">'+(fs.length?'No compartilhar, escolha o WhatsApp e depois a pessoa. O texto já fica copiado: na foto, toque na legenda e cole. ':'')+'Sem sinal, o WhatsApp guarda e manda sozinho quando pegar rede. A tarefa entra no Plano da Central quando tiver internet.</div></div>';
   return h;
 }
+/* ---------- Mandar tarefa pro app do vaqueiro (sem WhatsApp): vai pro Plano e aparece em "Minhas tarefas" dele ---------- */
+function diaISO(k){ var q=new Date(Date.now()+k*864e5); return q.getFullYear()+"-"+pad2(q.getMonth()+1)+"-"+pad2(q.getDate()); }
+function mdPrazo(v){ MD.prazo=v; render(); }
+function telaMandarApp(n,d,DS){
+  var lb='<div class="lbl" style="margin-top:12px">', nm=String(d.nome||"").split(" ")[0], pz=MD.prazo||"";
+  function chipP(t,v){ var on=pz===v; return '<button class="aba'+(on?' on':'')+'" style="flex:none;padding:8px 12px;border-radius:999px" onclick="mdPrazo(\''+v+'\')">'+t+'</button>'; }
+  var h='<div class="c"><button class="lk" onclick="MD=null;render()">‹ voltar</button><div style="font-size:17px;font-weight:800;margin:4px 0 2px">Mandar tarefa</div><div class="mini">'+esc(n.fazenda)+'</div>';
+  h+=lb+'Pra quem</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+DS.map(function(x){ var on=x.k===MD.dest; return '<button class="aba'+(on?' on':'')+'" style="flex:none;padding:8px 12px;border-radius:999px" onclick="mdTrocaDest(\''+x.k+'\')">'+esc(x.k==="outro"?"outro número":(x.k==="agenda"?"escolher no WhatsApp":x.nome+" · "+x.papel))+'</button>'; }).join("")+'</div>';
+  h+=lb+'Tarefa</div><textarea id="mdTar" rows="4" oninput="MD.tarefa=this.value">'+esc(MD.tarefa)+'</textarea>';
+  h+=lb+'Prazo</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+chipP("Hoje",diaISO(0))+chipP("Amanhã",diaISO(1))+chipP("Sem prazo","")+'<input type="date" value="'+esc(pz)+'" onchange="mdPrazo(this.value)" style="max-width:170px"></div>';
+  h+='<div class="mini" style="margin-top:10px;background:#e7f6ea;border-radius:8px;padding:7px 9px">'+(n.loc?'📍 O local vai junto: '+esc(nm)+' vê o botão "Ir até o local" no app dele.':'Esta anotação não tem local, a tarefa vai sem mapa.')+'</div>';
+  if(MD.erro) h+='<div class="msg" style="color:var(--danger);text-align:left">'+esc(MD.erro)+'</div>';
+  h+='<button class="btn" style="margin-top:14px" onclick="mdEnviarApp()">Mandar pro app do '+esc(nm)+'</button>'
+    +'<button class="lk" style="margin-top:10px" onclick="MD.zap=true;render()">ou mandar no WhatsApp</button>'
+    +'<div class="mini" style="margin-top:8px">Sem WhatsApp: '+esc(nm)+' recebe em "Minhas tarefas". A tarefa entra no Plano da Central quando tiver internet. Foto e áudio da anotação ficam guardados na planilha e não vão na tarefa.</div></div>';
+  return h; }
+async function mdEnviarApp(){
+  var n=notaAtual(), d=mdDest(), t=String(MD.tarefa||"").trim();
+  if(!t){ MD.erro="Escreva a tarefa."; render(); return; }
+  n.status="mandada"; n.mandada={ para:d.nome||"", tel:waTel(d.tel), quando:new Date().toISOString(), prazo:MD.prazo||"", msg:t, como:"app" }; n.planoOk=false;
+  await salvarNota(n); MD=null; VER=n.id; await carregar(); render(); sincronizar();
+}
 /* ---------- a tarefa vai pro Plano da Central (quando tiver internet) ---------- */
 var SINC=false;
 async function sincronizar(){
@@ -294,8 +317,8 @@ async function sincronizar(){
   if(!pend.length && !pendNuvem().length && !filaApagar().length) return;
   SINC=true;
   try{ for(var i=0;i<pend.length;i++){ var n=pend[i], md=n.mandada||{}, q=new Date(md.quando||n.criado), hm=pad2(q.getDate())+"/"+pad2(q.getMonth()+1)+" "+pad2(q.getHours())+":"+pad2(q.getMinutes());
-      var tit=String(n.texto||md.msg||"Anotação do campo").replace(/\s+/g," ").trim(); if(tit.length>110) tit=tit.slice(0,107)+"…";
-      var it={ id:"n"+n.id, fazenda:n.fazenda, acao:tit, resp:md.para||"", prazo:md.prazo||"", situacao:"aberto", origem:"Anotação do campo · WhatsApp "+hm+(md.tel?" · "+md.tel:""), obs:(md.msg||"")+(n.loc&&String(md.msg||"").indexOf("destination=")<0?"\n📍 "+linkIr(n.loc):""), criado:(n.criado||"").slice(0,10) };
+      var tit=String(md.como==="app"?md.msg:(n.texto||md.msg||"Anotação do campo")).replace(/\s+/g," ").trim(); if(tit.length>110) tit=tit.slice(0,107)+"…";
+      var it={ id:"n"+n.id, fazenda:n.fazenda, acao:tit, resp:md.para||"", prazo:md.prazo||"", situacao:"aberto", origem:(md.como==="app"?"Anotar · app do vaqueiro "+hm:"Anotação do campo · WhatsApp "+hm+(md.tel?" · "+md.tel:"")), obs:(md.msg||"")+(n.loc&&String(md.msg||"").indexOf("destination=")<0?"\n📍 "+linkIr(n.loc):""), criado:(n.criado||"").slice(0,10) };
       var r=await fetch(c.url||URL_CENTRAL,{method:"POST",body:JSON.stringify({action:"tabela_salvar",data:{tabela:"Plano",itens:[it],senha:c.senha}}),credentials:"omit"});
       var j=null; try{ j=JSON.parse(await r.text()); }catch(e){}
       if(j&&j.ok){ n.planoOk=true; await salvarNota(n); } }
@@ -332,7 +355,7 @@ async function subirNuvem(c){
     if(urlsA.length){ if(pubTodos) n.audPub=true; else PUB_TENTOU[n.id]=true; }
     var md=n.mandada||{};
     var q=new Date(n.criado), it={ id:n.id, fazenda:n.fazenda, criado:q.getFullYear()+"-"+pad2(q.getMonth()+1)+"-"+pad2(q.getDate())+" "+pad2(q.getHours())+":"+pad2(q.getMinutes()), texto:n.texto||"", fotos:urlsF.join("\n"), audios:urlsA.join("\n"),
-      situacao:n.status==="mandada"?"mandada no WhatsApp":"só anotada", para:md.para||"" };
+      situacao:n.status==="mandada"?((n.mandada&&n.mandada.como==="app")?"mandada pro app":"mandada no WhatsApp"):"só anotada", para:md.para||"" };
     var r=await postCentral(c,"tabela_salvar",{ tabela:"Anotacoes", itens:[it] });
     if(!r.ok){ NUVEM_ERRO=r.msg||"não salvou na planilha"; return; }
     n.nuvemOk=true; n.nuvemSit=n.status; await salvarNota(n); }
@@ -377,7 +400,12 @@ async function carregarRemotas(){ var c=centralL(); if(!c.senha||!navigator.onLi
   }catch(e){ return; }
   try{ var rv=await fetch(u+(u.indexOf("?")>-1?"&":"?")+"acao=tabela_ler&tabela=Vaqueiro&senha="+encodeURIComponent(c.senha)+"&t="+Date.now(),{credentials:"omit"});
     var jv=JSON.parse(await rv.text()); if(jv&&jv.ok){ VAQENT=(jv.itens||[]).filter(function(it){ return it.id; }).map(vaqItem); try{ localStorage.setItem("gpl_campo_vaqent",JSON.stringify(VAQENT)); }catch(e){} } }catch(e){}
+  try{ var rp=await fetch(u+(u.indexOf("?")>-1?"&":"?")+"acao=tabela_ler&tabela=Plano&senha="+encodeURIComponent(c.senha)+"&t="+Date.now(),{credentials:"omit"});
+    var jp=JSON.parse(await rp.text()); if(jp&&jp.ok){ PLANOST={}; (jp.itens||[]).forEach(function(it){ if(/^n/.test(String(it.id||""))) PLANOST[it.id]={sit:it.situacao,obs:it.obs}; }); try{ localStorage.setItem("gpl_campo_planost",JSON.stringify(PLANOST)); }catch(e){} } }catch(e){}
   if(ABA==="lista" && !MD) render(); else statusTopo(); }
+var PLANOST=(function(){ try{ return JSON.parse(localStorage.getItem("gpl_campo_planost")||"{}")||{}; }catch(e){ return {}; } })();
+function stPlano(n){ var p=PLANOST["n"+n.id]; if(!p||!n.planoOk) return ""; var vis=/\[Visto pelo vaqueiro/.test(p.obs||""), nm=String((n.mandada&&n.mandada.para)||"").split(" ")[0]||"Ele";
+  return " · "+(p.sit==="feito"?nm+" fez · conferido ✓":(p.sit==="conferir"?nm+" fez ✓ (falta você conferir na Central)":(vis?nm+" viu, ainda não fez":nm+" ainda não viu"))); }
 /* ---------- Entrada: o que o vaqueiro mandou (vem da aba "Vaqueiro" da planilha) ---------- */
 var VAQENT=(function(){ try{ return JSON.parse(localStorage.getItem("gpl_campo_vaqent")||"[]")||[]; }catch(e){ return []; } })();
 function vaqItem(it){ var sp=function(x){ return String(x||"").split(/\s+/).filter(Boolean); }, m=/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/.exec(String(it.local||""));
@@ -451,7 +479,7 @@ function linkPara(n,d){ var B="https://gestaopecuarialucrativa.com.br/vaqueiro.h
   if(d&&d.token) return B+"?v="+d.token+"&ir=n"+n.id;
   return B+"?local="+n.loc.lat.toFixed(6)+","+n.loc.lon.toFixed(6)+"&f="+encodeURIComponent(n.fazenda||"")+"&t="+encodeURIComponent(String(n.texto||"Serviço").replace(/\s+/g," ").slice(0,60)); }
 function trocarLink(m,n,d){ if(!n||!n.loc) return m; return String(m).replace(/https:\/\/(www\.google\.com\/maps\/dir|gestaopecuarialucrativa\.com\.br\/vaqueiro\.html)\S*/g,linkPara(n,d)); }
-function mdTrocaDest(k){ MD.msg=($("mdMsg")||{}).value||MD.msg; MD.dest=k; var n=notaAtual(); if(n){ var d=mdDest(), nm=d.k==="outro"||d.k==="agenda"?"":String(d.nome||"").split(" ")[0]; MD.msg=trocarLink(MD.msg,n,d).replace(/^(Bom dia|Boa tarde|Boa noite)(, [^!\n]*)?!/,function(x,g){ return g+(nm?", "+nm:"")+"!"; }); } render(); }
+function mdTrocaDest(k){ MD.msg=($("mdMsg")||{}).value||MD.msg; MD.dest=k; MD.zap=false; var n=notaAtual(); if(n){ var d=mdDest(), nm=d.k==="outro"||d.k==="agenda"?"":String(d.nome||"").split(" ")[0]; MD.msg=trocarLink(MD.msg,n,d).replace(/^(Bom dia|Boa tarde|Boa noite)(, [^!\n]*)?!/,function(x,g){ return g+(nm?", "+nm:"")+"!"; }); } render(); }
 function linkIr(l){ return "https://www.google.com/maps/dir/?api=1&destination="+l.lat.toFixed(6)+","+l.lon.toFixed(6); }
 function pegarLocal(ms){ return new Promise(function(res){ if(!navigator.geolocation){ res(); return; } var t0=Date.now(); ligarGPS();
   (function esp(){ if((GPS && Date.now()-GPS.t<120000) || GPS_ERR===1 || Date.now()-t0>ms){ res(); return; } setTimeout(esp,400); })(); }); }

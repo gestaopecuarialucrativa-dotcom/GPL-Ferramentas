@@ -1,0 +1,13 @@
+{
+  "appId": "br.com.gestaopecuarialucrativa.vaqueiro",
+  "appName": "GPL Vaqueiro",
+  "webDir": "www",
+  "server": {
+    "url": "https://gestaopecuarialucrativa.com.br/vaqueiro.html",
+    "cleartext": false,
+    "allowNavigation": ["gestaopecuarialucrativa.com.br", "script.google.com", "script.googleusercontent.com"]
+  },
+  "android": {
+    "useLegacyBridge": true
+  }
+}

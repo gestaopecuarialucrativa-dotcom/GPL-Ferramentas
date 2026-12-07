@@ -5,9 +5,14 @@
   "server": {
     "url": "https://gestaopecuarialucrativa.com.br/vaqueiro.html",
     "cleartext": false,
-    "allowNavigation": ["gestaopecuarialucrativa.com.br", "script.google.com", "script.googleusercontent.com"]
+    "allowNavigation": [
+      "gestaopecuarialucrativa.com.br",
+      "script.google.com",
+      "script.googleusercontent.com"
+    ]
   },
   "android": {
-    "useLegacyBridge": true
+    "useLegacyBridge": true,
+    "adjustMarginsForEdgeToEdge": "force"
   }
 }

@@ -99,7 +99,8 @@ function apagarNota(id){ return tx("readwrite",function(s){ s.delete(id); }); }
 /* ---------- fazendas e contatos: os mesmos da Central (mesmo site, mesmo aparelho) ---------- */
 var URL_CENTRAL="https://script.google.com/macros/s/AKfycbzTIa9TZj69T5GtLuouKI3C5R8Hb3ceCUvjwHF7zuxp7pWJ10R9rBtGzhyn3FBsa7hh/exec";
 function centralL(){ try{ return JSON.parse(localStorage.getItem("gpl_central_v1")||"null")||{}; }catch(e){ return {}; } }
-function fazCfg(nome){ var c=centralL(); return ((c.config&&c.config.fazendas)||[]).filter(function(f){ return f.nome===nome; })[0]||{}; }
+function fazCfg(nome){ var c=centralL(); return ((c.config&&c.config.fazendas)||[]).filter(function(f){ return f.nome===nome; })[0]||{nome:nome}; }
+function vaqsL(){ try{ return JSON.parse(localStorage.getItem("gpl_campo_vaqs")||"[]")||[]; }catch(e){ return []; } }
 function fazendas(){ var L=[], c=centralL();
   if(c.config&&c.config.fazendas) L=c.config.fazendas.map(function(f){ return f.nome; }).filter(Boolean);
   if(!L.length) L=["Fazenda Estrela"];
@@ -207,13 +208,15 @@ function telaVer(){
 var MD=null;   // { id, dest, nome, tel, prazo, msg, assina, carregando, erro }
 function pad2(n){ return String(n).padStart(2,"0"); }
 function waTel(t){ var d=String(t||"").replace(/\D/g,""); if(!d) return ""; if(d.length<=11) d="55"+d; return d; }
-function destinos(f){ var L=[]; if(f.vaqTel) L.push({k:"vaq",nome:f.vaqNome||"Vaqueiro",papel:"vaqueiro",tel:f.vaqTel}); if(f.donoTel) L.push({k:"dono",nome:f.donoNome||"Dono",papel:"dono",tel:f.donoTel}); L.push({k:"agenda",nome:"",papel:"escolher no WhatsApp",tel:""}); L.push({k:"outro",nome:"",papel:"outro número",tel:""}); return L; }
+function destinos(f){ var L=[]; if(f.vaqTel) L.push({k:"vaq",nome:f.vaqNome||"Vaqueiro",papel:"vaqueiro",tel:f.vaqTel}); if(f.donoTel) L.push({k:"dono",nome:f.donoNome||"Dono",papel:"dono",tel:f.donoTel});
+  var nf=normF(f.nome); vaqsL().forEach(function(v,i){ if(v.ativo===false||normF(v.fazenda)!==nf) return; var ja=L.filter(function(x){ return x.papel==="vaqueiro" && normF(x.nome).split(" ")[0]===normF(v.nome).split(" ")[0]; })[0];
+    if(ja){ ja.token=v.token; if(!ja.tel) ja.tel=v.tel; } else L.unshift({k:"vq"+i,nome:v.nome,papel:"vaqueiro",tel:v.tel||"",token:v.token}); }); L.push({k:"agenda",nome:"",papel:"escolher no WhatsApp",tel:""}); L.push({k:"outro",nome:"",papel:"outro número",tel:""}); return L; }
 function mdDest(){ var n=notaAtual(), f=fazCfg(n.fazenda), d=destinos(f).filter(function(x){ return x.k===MD.dest; })[0]||destinos(f)[0]; return d.k==="outro"?{k:"outro",nome:MD.nome,tel:MD.tel,papel:""}:d; }
 function notaAtual(){ return NOTAS.filter(function(x){ return x.id===(MD?MD.id:VER); })[0]; }
 function saud(){ var h=new Date().getHours(); return h<12?"Bom dia":(h<18?"Boa tarde":"Boa noite"); }
 function mdAbrir(id){ var n=NOTAS.filter(function(x){ return x.id===id; })[0]; if(!n) return; sincronizar(); var f=fazCfg(n.fazenda), DS=destinos(f);
   MD={ id:id, dest:DS[0].k, nome:"", tel:"", prazo:"", msg:"", assina:true, carregando:false, erro:"" };
-  var nm=DS[0].k==="outro"?"":String(DS[0].nome).split(" ")[0]; MD.msg=saud()+(nm?", "+nm:"")+"!\n"+(n.texto||"")+(n.loc?"\n\n📍 Toque pra ir até o local:\n"+linkIr(n.loc):"");
+  var nm=DS[0].k==="outro"?"":String(DS[0].nome).split(" ")[0]; MD.msg=saud()+(nm?", "+nm:"")+"!\n"+(n.texto||"")+(n.loc?"\n\nToque pra ver o local no mapa:\n"+linkPara(n,DS[0]):"");
   render(); window.scrollTo(0,0); }
 function mdTexto(){ var m=(($("mdMsg")||{}).value||MD.msg).trim(); if(m && MD.assina && !/rog[ée]rio\s*$/i.test(m)) m+="\n— Rogério"; return m; }
 async function mdArrumar(){
@@ -240,13 +243,13 @@ async function mdEnviar(soCopiar){
   var n=notaAtual(), d=mdDest(), m=mdTexto(), tel=waTel(d.tel); MD.msg=($("mdMsg")||{}).value||MD.msg;
   if(!m){ MD.erro="A mensagem está vazia."; render(); return; }
   var foi="", aviso="";
-  m=comAudio(n,m); if((n.audios||[]).length && !linksAudio(n).length) aviso="O áudio não foi: ele ainda não subiu pra planilha (precisa de sinal). Mande de novo depois. ";
+  m=trocarLink(m,n,d); m=comAudio(n,m); if((n.audios||[]).length && !linksAudio(n).length) aviso="O áudio não foi: ele ainda não subiu pra planilha (precisa de sinal). Mande de novo depois. ";
   if(soCopiar){ try{ await navigator.clipboard.writeText(m); foi="copiado"; }catch(e){ MD.erro="Não consegui copiar."; render(); return; } }
   else {
     var fs=arquivosNota(n).filter(function(f){ return /^image\//.test(f.type); }), ok=function(L){ try{ return !!(navigator.canShare&&navigator.canShare({files:L})); }catch(e){ return false; } };
     if(fs.length && !ok(fs)){ var soFotos=fs.filter(function(f){ return /^image\//.test(f.type); }); if(soFotos.length<fs.length) aviso="O áudio não pôde ir junto (formato). "; fs=ok(soFotos)?soFotos:[]; }
     if(fs.length && navigator.share){ try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(m).catch(function(){}); } await navigator.share({ files:fs }); foi="compartilhado"; }catch(e){ if(e&&e.name==="AbortError") return; } } /* iPhone: o WhatsApp recusa foto + texto juntos (bug do Safari 251500); a foto vai sozinha e o texto fica copiado para colar na legenda */
-    if(!foi){ if(!tel && d.k!=="agenda"){ MD.erro="Falta o número. Cadastre o vaqueiro e o dono nos Ajustes da Central, ou use 'outro número'."; render(); return; }
+    if(!foi){ if(!tel && d.k!=="agenda" && !d.token){ MD.erro="Falta o número. Cadastre o vaqueiro e o dono nos Ajustes da Central, ou use 'outro número'."; render(); return; }
       location.href="https://wa.me/"+tel+"?text="+encodeURIComponent(m); foi="whatsapp"; if((n.fotos||[]).length) aviso+="Só o texto foi (este celular não deixou compartilhar a foto). "; }
   }
   n.status="mandada"; n.mandada={ para:d.nome||(d.k==="agenda"?"escolhido no WhatsApp":""), tel:tel, quando:new Date().toISOString(), prazo:MD.prazo||"", msg:m, como:foi }; n.planoOk=false;
@@ -258,8 +261,8 @@ function telaMandar(){
   var lb='<div class="lbl" style="margin-top:12px">', fs=arquivosNota(n);
   var h='<div class="c"><button class="lk" onclick="MD=null;render()">‹ voltar</button><div style="font-size:17px;font-weight:800;margin:4px 0 2px">Mandar no WhatsApp</div><div class="mini">'+esc(n.fazenda)+' · '+(n.fotos.length?n.fotos.length+' foto'+(n.fotos.length>1?'s':''):'sem foto')+(n.audios.length?' · áudio vai como link':'')+' vão junto</div>';
   if(n.fotos.length) h+='<div class="thumbs">'+n.fotos.map(function(b){ return '<div class="th"><img src="'+urlDe(b)+'" alt=""></div>'; }).join("")+'</div>';
-  h+=lb+'Pra quem</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+DS.map(function(d){ var on=d.k===MD.dest; return '<button class="aba'+(on?' on':'')+'" style="flex:none;padding:8px 12px;border-radius:999px" onclick="MD.dest=\''+d.k+'\';render()">'+esc(d.k==="outro"?"outro número":(d.k==="agenda"?"escolher no WhatsApp":d.nome+" · "+d.papel))+'</button>'; }).join("")+'</div>';
-  if(DS.length<=2) h+='<div class="mini" style="margin-top:5px">Cadastre o vaqueiro e o dono nos Ajustes da Central (com internet) e abra a Central uma vez neste celular.</div>';
+  h+=lb+'Pra quem</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+DS.map(function(d){ var on=d.k===MD.dest; return '<button class="aba'+(on?' on':'')+'" style="flex:none;padding:8px 12px;border-radius:999px" onclick="mdTrocaDest(\''+d.k+'\')">'+esc(d.k==="outro"?"outro número":(d.k==="agenda"?"escolher no WhatsApp":d.nome+" · "+d.papel))+'</button>'; }).join("")+'</div>';
+  if(DS.length<=2) h+='<div class="mini" style="margin-top:5px">Pra aparecer o vaqueiro aqui: digite a senha da Central na aba Anotações (uma vez, com internet). O dono vem dos Ajustes da Central.</div>';
   if(MD.dest==="outro") h+='<div style="display:flex;gap:6px;margin-top:8px"><input placeholder="Nome" value="'+esc(MD.nome)+'" oninput="MD.nome=this.value"><input placeholder="WhatsApp (63) 9…" inputmode="tel" value="'+esc(MD.tel)+'" oninput="MD.tel=this.value"></div>';
   h+=lb+'Prazo</div><input type="date" value="'+esc(MD.prazo)+'" onchange="MD.prazo=this.value" style="max-width:200px">';
   h+=lb+'Mensagem <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">· dá pra editar</span></div><textarea id="mdMsg" rows="6" oninput="MD.msg=this.value" style="background:#e7f6ea;border-color:#c6e6cc">'+esc(MD.msg)+'</textarea>'
@@ -404,6 +407,11 @@ function locBox(){ if(GPS_ERR===1) return '<span style="font-size:14px;font-weig
   if(!GPS||Date.now()-GPS.t>120000) return '<span style="font-size:14px;color:var(--muted)">Pegando o local…</span>';
   var a=GPS.acc; return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px;font-weight:700;color:'+(a<=15?'var(--v1)':'var(--warn)')+'">Pego aqui · GPS '+(a<=6?'bom':a<=15?'médio':'fraco')+' ('+a+' m)</span><button class="lk" style="color:#1d4f91;font-weight:800" onclick="GPS=null;locBox2();ligarGPS()">pegar de novo</button></div>'; }
 function locBox2(){ var e=$("locBox"); if(e) e.innerHTML=locBox(); }
+function linkPara(n,d){ var B="https://gestaopecuarialucrativa.com.br/vaqueiro.html";
+  if(d&&d.token) return B+"?v="+d.token+"&ir=n"+n.id;
+  return B+"?local="+n.loc.lat.toFixed(6)+","+n.loc.lon.toFixed(6)+"&f="+encodeURIComponent(n.fazenda||"")+"&t="+encodeURIComponent(String(n.texto||"Serviço").replace(/\s+/g," ").slice(0,60)); }
+function trocarLink(m,n,d){ if(!n||!n.loc) return m; return String(m).replace(/https:\/\/(www\.google\.com\/maps\/dir|gestaopecuarialucrativa\.com\.br\/vaqueiro\.html)\S*/g,linkPara(n,d)); }
+function mdTrocaDest(k){ MD.msg=($("mdMsg")||{}).value||MD.msg; MD.dest=k; var n=notaAtual(); if(n){ var d=mdDest(), nm=d.k==="outro"||d.k==="agenda"?"":String(d.nome||"").split(" ")[0]; MD.msg=trocarLink(MD.msg,n,d).replace(/^(Bom dia|Boa tarde|Boa noite)(, [^!\n]*)?!/,function(x,g){ return g+(nm?", "+nm:"")+"!"; }); } render(); }
 function linkIr(l){ return "https://www.google.com/maps/dir/?api=1&destination="+l.lat.toFixed(6)+","+l.lon.toFixed(6); }
 function pegarLocal(ms){ return new Promise(function(res){ if(!navigator.geolocation){ res(); return; } var t0=Date.now(); ligarGPS();
   (function esp(){ if((GPS && Date.now()-GPS.t<120000) || GPS_ERR===1 || Date.now()-t0>ms){ res(); return; } setTimeout(esp,400); })(); }); }
@@ -520,6 +528,7 @@ function mapaFaz(nome){ var k=normF(nome), C=mapasCache(), p=fazPend().filter(fu
   return r; }
 async function carregarMapas(){ var c=centralL(); if(!c.senha||!navigator.onLine) return; var u=c.url||URL_CENTRAL, sep=(u.indexOf("?")>-1?"&":"?");
   try{ var j=await jsonp(u+sep+"acao=config_ler&senha="+encodeURIComponent(c.senha),20000); if(j&&j.ok&&j.config&&j.config.fazendas){ var c2=centralL(); c2.config=j.config; localStorage.setItem("gpl_central_v1",JSON.stringify(c2)); } }catch(e){}
+  try{ var jv=await jsonp(u+sep+"acao=vaqueiros_ler&senha="+encodeURIComponent(c.senha),20000); if(jv&&jv.ok) localStorage.setItem("gpl_campo_vaqs",JSON.stringify((jv.itens||[]).map(function(v){ return {nome:v.nome,fazenda:v.fazenda,tel:v.tel,token:v.token,ativo:v.ativo}; }))); }catch(e){}
   try{ var r=await fetch(u+sep+"acao=tabela_ler&tabela=Mapas&senha="+encodeURIComponent(c.senha)+"&t="+Date.now(),{credentials:"omit"}); var k=JSON.parse(await r.text());
     if(k&&k.ok){ var M={}; (k.itens||[]).forEach(function(it){ var f=normF(it.fazenda); if(!f) return; M[f]=M[f]||{pastos:[],sede:null};
         var cs=String(it.coords||"").split(";").map(function(p){ var a=p.split(","); return [+a[0],+a[1]]; }).filter(function(p){ return isFinite(p[0])&&isFinite(p[1])&&p[0]; });

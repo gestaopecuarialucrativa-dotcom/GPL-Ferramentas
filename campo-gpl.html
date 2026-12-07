@@ -175,6 +175,8 @@ function telaAnotar(){
   NOVA.audios.forEach(function(a,i){ h+='<div class="au"><audio controls src="'+urlDe(a.blob)+'"></audio><span class="mini">'+seg(a.dur)+'</span><button onclick="NOVA.audios.splice('+i+',1);render()">apagar</button></div>'; });
   h+='</div>';
   h+='<div class="c"><div class="lbl">Texto <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">· pode ditar no microfone do teclado</span></div><textarea id="tx" placeholder="ex.: bebedouro m2p4 vazando, boia quebrada" oninput="NOVA.texto=this.value">'+esc(NOVA.texto)+'</textarea></div>';
+  h+='<div class="c" style="border-left-color:#1d4f91"><div class="lbl" style="color:#1d4f91">📍 Local do serviço</div><div id="locBox">'+locBox()+'</div><div class="mini" style="margin-top:4px">Fique em cima do lugar do serviço. Quem for fazer recebe o mapa até aqui.</div></div>';
+  if(!(navigator.geolocation)) {} else ligarGPS();
   h+='<button class="btn" onclick="guardar()">Guardar anotação</button><div class="mini" style="text-align:center;margin-top:6px">fica guardada neste celular · funciona sem sinal · salva o local</div><div class="msg" id="msg"></div>';
   return h;
 }
@@ -278,7 +280,7 @@ async function sincronizar(){
   SINC=true;
   try{ for(var i=0;i<pend.length;i++){ var n=pend[i], md=n.mandada||{}, q=new Date(md.quando||n.criado), hm=pad2(q.getDate())+"/"+pad2(q.getMonth()+1)+" "+pad2(q.getHours())+":"+pad2(q.getMinutes());
       var tit=String(n.texto||md.msg||"Anotação do campo").replace(/\s+/g," ").trim(); if(tit.length>110) tit=tit.slice(0,107)+"…";
-      var it={ id:"n"+n.id, fazenda:n.fazenda, acao:tit, resp:md.para||"", prazo:md.prazo||"", situacao:"aberto", origem:"Anotação do campo · WhatsApp "+hm+(md.tel?" · "+md.tel:""), obs:md.msg||"", criado:(n.criado||"").slice(0,10) };
+      var it={ id:"n"+n.id, fazenda:n.fazenda, acao:tit, resp:md.para||"", prazo:md.prazo||"", situacao:"aberto", origem:"Anotação do campo · WhatsApp "+hm+(md.tel?" · "+md.tel:""), obs:(md.msg||"")+(n.loc&&String(md.msg||"").indexOf("destination=")<0?"\n📍 "+linkIr(n.loc):""), criado:(n.criado||"").slice(0,10) };
       var r=await fetch(c.url||URL_CENTRAL,{method:"POST",body:JSON.stringify({action:"tabela_salvar",data:{tabela:"Plano",itens:[it],senha:c.senha}}),credentials:"omit"});
       var j=null; try{ j=JSON.parse(await r.text()); }catch(e){}
       if(j&&j.ok){ n.planoOk=true; await salvarNota(n); } }
@@ -342,7 +344,7 @@ async function apagar(id){ if(!confirm("Apagar esta anotação do celular e da p
   await apagarNota(id); REMOTAS=REMOTAS.filter(function(x){ return x.id!==id; }); VER=null; await carregar(); render(); sincronizar(); }
 /* apagadas no celular que ainda faltam sair da planilha (sai quando tiver sinal) */
 function filaApagar(){ try{ return JSON.parse(localStorage.getItem("gpl_campo_apagar")||"[]")||[]; }catch(e){ return []; } }
-function aba(a){ ABA=a; VER=null; MD=null; $("abA").className="aba"+(a==="anotar"?" on":""); $("abL").className="aba"+(a==="lista"?" on":""); $("abV").className="aba"+(a==="visita"?" on":""); if(a==="visita") ligarGPS(); render(); window.scrollTo(0,0);  if(a==="lista") carregarRemotas(); }
+function aba(a){ ABA=a; VER=null; MD=null; $("abA").className="aba"+(a==="anotar"?" on":""); $("abL").className="aba"+(a==="lista"?" on":""); $("abV").className="aba"+(a==="visita"?" on":""); if(a==="visita") ligarGPS(); else if(a!=="anotar" && !visAtiva()) desligarGPS(); render(); window.scrollTo(0,0);  if(a==="lista") carregarRemotas(); }
 function statusTopo(){ var e=$("st"), pend=NOTAS.filter(function(n){ return n.status!=="mandada"; }).length, on=navigator.onLine;
   e.className="st"+(on?"":" off"); e.textContent=(on?"com sinal":"sem sinal")+(pend?" · "+pend+" pra mandar":"");
   var tot=listaTodas().length; $("nL").textContent=tot?"("+tot+")":""; }
@@ -395,9 +397,13 @@ function ligarGPS(){
     var v=visAtiva();
     if(v && GPS.acc<=30){ var L=visitas(), w=L.filter(function(x){ return x.id===v.id; })[0], u=w.pts[w.pts.length-1], q=[GPS.lon,GPS.lat,GPS.t,GPS.acc];
       if(!u || distM(u,q)>=4){ w.pts.push(q); salvarVisitas(L); } }
-    if(ABA==="visita") atualizarVisitaTela();
-  },function(e){ GPS_ERR=e.code||2; if(ABA==="visita") render(); },{ enableHighAccuracy:true, maximumAge:0, timeout:30000 });
+    if(ABA==="visita") atualizarVisitaTela(); else if(ABA==="anotar") locBox2();
+  },function(e){ GPS_ERR=e.code||2; if(ABA==="visita") render(); else if(ABA==="anotar") locBox2(); },{ enableHighAccuracy:true, maximumAge:0, timeout:30000 });
 }
+function locBox(){ if(GPS_ERR===1) return '<span style="font-size:14px;font-weight:700;color:var(--warn)">O iPhone bloqueou a localização (Ajustes → Privacidade → Serviços de Localização → Safari).</span>';
+  if(!GPS||Date.now()-GPS.t>120000) return '<span style="font-size:14px;color:var(--muted)">Pegando o local…</span>';
+  var a=GPS.acc; return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px;font-weight:700;color:'+(a<=15?'var(--v1)':'var(--warn)')+'">Pego aqui · GPS '+(a<=6?'bom':a<=15?'médio':'fraco')+' ('+a+' m)</span><button class="lk" style="color:#1d4f91;font-weight:800" onclick="GPS=null;locBox2();ligarGPS()">pegar de novo</button></div>'; }
+function locBox2(){ var e=$("locBox"); if(e) e.innerHTML=locBox(); }
 function linkIr(l){ return "https://www.google.com/maps/dir/?api=1&destination="+l.lat.toFixed(6)+","+l.lon.toFixed(6); }
 function pegarLocal(ms){ return new Promise(function(res){ if(!navigator.geolocation){ res(); return; } var t0=Date.now(); ligarGPS();
   (function esp(){ if((GPS && Date.now()-GPS.t<120000) || GPS_ERR===1 || Date.now()-t0>ms){ res(); return; } setTimeout(esp,400); })(); }); }
@@ -615,12 +621,25 @@ async function nfSalvar(){ var nome=NF.alvo==="__nova"?String(NF.nome||"").trim(
   await subirFazPend(); render(); }
 
 if(visAtiva()){ ligarGPS(); telaAcordada(true); }
+/* ver por onde o vaqueiro foi (aberto pela Central: campo-gpl.html?rota=ID) */
+async function verRota(id){ var c=centralL(), app=$("app"); try{ statusTopo(); }catch(e){}
+  app.innerHTML='<div class="c"><div class="vazio">Buscando o caminho…</div></div>';
+  if(!c.senha){ app.innerHTML='<div class="c">Abra a Central neste aparelho primeiro (precisa da senha).</div>'; return; }
+  try{ var u=c.url||URL_CENTRAL, r=await fetch(u+(u.indexOf("?")>-1?"&":"?")+"acao=tabela_ler&tabela=Rotas&id="+encodeURIComponent(id)+"&senha="+encodeURIComponent(c.senha)+"&t="+Date.now(),{credentials:"omit"}), j=JSON.parse(await r.text());
+    var it=(j&&j.ok&&j.itens||[])[0]; if(!it){ app.innerHTML='<div class="c">Não achei esse caminho na planilha.</div>'; return; }
+    var pts=String(it.coords||"").split(";").map(function(q){ var a=q.split(","); return [+a[0],+a[1]]; }).filter(function(q){ return isFinite(q[0])&&q[0]; });
+    var v={ fazenda:it.fazenda, pts:pts };
+    app.innerHTML='<div class="c"><div class="lbl">Por onde '+esc(String(it.vaqueiro||"").split(" ")[0])+' foi</div><div style="font-size:16px;font-weight:800;margin-bottom:4px">'+esc(it.tarefa||"")+'</div>'
+      +'<div class="mini" style="margin-bottom:10px">'+esc(it.fazenda)+' · '+esc(it.km||"")+' km · '+esc(it.min||"?")+' min</div><div style="margin:0 -10px">'+mapaSVG(v,[],520,null)+'</div>'
+      +'<div class="mini" style="margin-top:6px">Verde = onde começou · laranja = o caminho que ele fez.</div></div>';
+  }catch(e){ app.innerHTML='<div class="c">Sem conexão com a Central. Tente com sinal.</div>'; } }
 setInterval(function(){ if(ABA==="visita" && visAtiva()) atualizarVisitaTela(); },30000);
 
 window.addEventListener("online",function(){ carregarRemotas(); carregarMapas(); statusTopo(); sincronizar(); if(MD) render(); }); window.addEventListener("offline",function(){ statusTopo(); if(MD) render(); });
 (async function(){
   try{ await abrirDB(); await carregar(); }catch(e){ $("app").innerHTML='<div class="c">Este navegador não deixou guardar dados no celular: '+esc(e.message||e)+'</div>'; return; }
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}   // pede pro Chrome não apagar as anotações
+  var _rt=new URLSearchParams(location.search).get("rota"); if(_rt){ verRota(_rt); return; }
   render(); sincronizar(); carregarRemotas(); carregarMapas();
   if("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw-campo.js",{scope:"./campo-gpl"}).catch(function(){});
 })();

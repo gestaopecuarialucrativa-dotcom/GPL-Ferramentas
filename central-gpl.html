@@ -1838,7 +1838,7 @@ function vqConferir(){ return D.plano.filter(function(p){ return p.situacao==="c
 function rotuloVaq(){ var n=vqNovos().length+vqConferir().length; return "Vaqueiro"+(n?" · "+n:""); }
 function vqLinks(s){ return String(s||"").split(/\s+/).filter(function(u){ return /^https?:/.test(u); }); }
 function vqQuando(c){ var m=String(c||"").match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?/); return m?(m[3]+"/"+m[2]+(m[4]?" "+m[4]:"")):""; }
-function vqObs(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:var(--v2);font-weight:700">abrir foto</a>').replace(/\n/g,"<br>"); }
+function vqObs(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g,function(u){ return '<a href="'+u+'" target="_blank" rel="noopener" style="color:var(--v2);font-weight:700">'+(/google\.com\/maps/.test(u)?'abrir local':'abrir foto')+'</a>'; }).replace(/\n/g,"<br>"); }
 function vqPadrao(v){ return v.texto&&v.texto.trim()?v.texto.trim():"Ver o que o vaqueiro mandou ("+vqQuando(v.criado).split(" ")[0]+")"; }
 function vqCard(v){
   var fs=vqLinks(v.fotos), as=vqLinks(v.audios), nov=!v.situacao||v.situacao==="novo", id=v.id;
@@ -1888,6 +1888,7 @@ function telaVaqueiro(){
   x+='<div class="dia">Feito, falta conferir</div>'+(cf.length?cf.map(function(p){
     return '<div class="card" style="padding:12px 14px;border-left:4px solid var(--warn)"><b>'+esc(p.acao)+'</b><div class="mini">'+esc(p.resp||"")+' · '+esc(p.fazenda)+(p.prazo?' · prazo '+brd(p.prazo):'')+'</div>'
       +(p.obs?'<div style="margin:6px 0;font-size:14px">'+vqObs(p.obs)+'</div>':'')
+      +(/\[Andou /.test(p.obs||"")?'<a class="b" style="display:inline-block;text-decoration:none;margin-top:4px" target="_blank" href="campo-gpl.html?rota='+encodeURIComponent(p.id)+'">📍 Ver por onde foi</a>':'')
       +'<div style="display:flex;gap:8px;margin-top:8px"><button class="b p" onclick="sitPlano(\''+p.id+'\',\'feito\')">Conferido</button><button class="b" onclick="sitPlano(\''+p.id+'\',\'aberto\')">Refazer</button></div></div>'; }).join(""):'<div class="vazio">Nada pra conferir.</div>');
   if(ja.length) x+='<div class="dia">Já respondidas</div>'+ja.map(vqCard).join("");
   return x;

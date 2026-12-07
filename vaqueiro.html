@@ -121,7 +121,7 @@ function reduzirFoto(file){ return new Promise(function(res){ var img=new Image(
   img.onerror=function(){ URL.revokeObjectURL(u); res(file); }; img.src=u; }); }
 function pegarFoto(cb){ var i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.capture="environment";
   i.onchange=async function(){ var f=(i.files||[])[0]; if(f) cb(await reduzirFoto(f)); }; i.click(); }
-function tirarFoto(){ pegarFoto(function(b){ NOVA.fotos.push(b); render(); }); }
+function tirarFoto(){ pegarFoto(function(b){ NOVA.fotos.push(b); MLOC_ERR=0; if(!MLOC_BUSY) pegarLocalM(); render(); }); }
 function ehIOS(){ var u=navigator.userAgent||""; return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)||(/Safari/.test(u)&&!/Chrome|CriOS|Android/.test(u)); }
 var REC=null;
 async function gravar(){
@@ -144,10 +144,26 @@ async function mandar(){
   var t=($("tx")||{}).value; if(t!=null) NOVA.texto=t;
   if(REC){ aviso("Pare a gravação antes de mandar.",true); return; }
   if(!NOVA.texto.trim()&&!NOVA.fotos.length&&!NOVA.audios.length){ aviso("Tire uma foto, grave um áudio ou escreva o que viu.",true); return; }
-  var n={ id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), criado:new Date().toISOString(), texto:NOVA.texto.trim(), fotos:NOVA.fotos, audios:NOVA.audios, subiu:false, arq:{} };
+  if(!MLOC_ok()){ aviso("Pegando o local…",false); MLOC_ERR=0; await pegarLocalM(7000); }
+  var n={ id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), criado:new Date().toISOString(), texto:NOVA.texto.trim(), fotos:NOVA.fotos, audios:NOVA.audios, subiu:false, arq:{}, loc:MLOC_ok()?{ lat:MLOC.lat, lon:MLOC.lon, acc:MLOC.acc }:null };
   try{ await salvar("envios",n); }catch(e){ aviso("Não guardou: "+(e.message||e),true); return; }
   NOVA={ texto:"", fotos:[], audios:[] }; await carregar(); render(); aviso(navigator.onLine?"Guardado ✓ mandando pro Rogério…":"Guardado ✓ vai quando pegar sinal",false); sincronizar();
 }
+/* ---------- local do que ele manda: GPS pego sozinho (uma leitura, não fica ligado) ---------- */
+var MLOC=null, MLOC_ERR=0, MLOC_BUSY=null;
+function MLOC_ok(){ return !!(MLOC && Date.now()-MLOC.t<5*60000); }
+function locMtxt(){ if(MLOC_ok()) return '📍 Local pego sozinho ✓'+(MLOC.acc?' (±'+MLOC.acc+' m)':'');
+  if(MLOC_ERR===1) return '📍 Sem local: o GPS não foi liberado pra este app. Manda do mesmo jeito.';
+  if(MLOC_ERR) return '📍 Não achei o local agora. Manda do mesmo jeito.';
+  return '📍 Pegando o local…'; }
+function locMtela(){ var e=$("locM"); if(e){ e.textContent=locMtxt(); e.style.color=MLOC_ok()?'#1d4f91':'var(--muted)'; } }
+function pegarLocalM(ms){
+  if(VGPS && Date.now()-VGPS.t<60000 && (VGPS.acc||0)<=100){ MLOC={ lat:VGPS.lat, lon:VGPS.lon, acc:VGPS.acc, t:VGPS.t }; locMtela(); return Promise.resolve(); }
+  if(!navigator.geolocation){ MLOC_ERR=2; locMtela(); return Promise.resolve(); }
+  if(!MLOC_BUSY) MLOC_BUSY=new Promise(function(res){
+    navigator.geolocation.getCurrentPosition(function(p){ MLOC={ lat:p.coords.latitude, lon:p.coords.longitude, acc:Math.round(p.coords.accuracy||0), t:Date.now() }; MLOC_ERR=0; MLOC_BUSY=null; locMtela(); res(); },
+      function(e){ MLOC_ERR=(e&&e.code===1)?1:2; MLOC_BUSY=null; locMtela(); res(); }, { enableHighAccuracy:true, maximumAge:30000, timeout:20000 }); });
+  var esp=MLOC_BUSY; return ms?Promise.race([esp,new Promise(function(r){ setTimeout(r,ms); })]):esp; }
 function aviso(t,erro){ var e=$("msg"); if(!e) return; e.textContent=t; e.style.color=erro?"var(--danger)":"var(--v1)"; }
 function b64De(blob){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(String(r.result).split(",")[1]||""); }; r.onerror=function(){ rej(r.error); }; r.readAsDataURL(blob); }); }
 async function post(action,data){ data.token=TOKEN;
@@ -166,7 +182,7 @@ async function sincronizar(){
         if(!n.arq[f.nome]){ var j=await post("vaq_arquivo",{ nome:f.nome, tipo:f.tipo, b64:await b64De(f.b) }); n.arq[f.nome]=j.url; await salvar("envios",n); }
         (f.foto?uf:ua).push(n.arq[f.nome]); }
       var q=new Date(n.criado);
-      await post("vaq_enviar",{ item:{ id:n.id, criado:q.getFullYear()+"-"+pad2(q.getMonth()+1)+"-"+pad2(q.getDate())+" "+pad2(q.getHours())+":"+pad2(q.getMinutes()), texto:n.texto, fotos:uf.join("\n"), audios:ua.join("\n") } });
+      await post("vaq_enviar",{ item:{ id:n.id, criado:q.getFullYear()+"-"+pad2(q.getMonth()+1)+"-"+pad2(q.getDate())+" "+pad2(q.getHours())+":"+pad2(q.getMinutes()), texto:n.texto, fotos:uf.join("\n"), audios:ua.join("\n"), local:n.loc?n.loc.lat.toFixed(6)+","+n.loc.lon.toFixed(6):"" } });
       n.subiu=true; await salvar("envios",n); }
     for(var m=0;m<FEITOS.length;m++){ var fe=FEITOS[m], url="";
       if(fe.fotos&&fe.fotos[0]){ var jf=await post("vaq_arquivo",{ nome:"feito-"+fe.id+".jpg", tipo:"image/jpeg", b64:await b64De(fe.fotos[0]) }); url=jf.url; }
@@ -289,11 +305,13 @@ async function confirmarFeito(){
 
 /* ---------- telas ---------- */
 function telaMandar(){
+  if(!MLOC_ok() && !MLOC_BUSY && !MLOC_ERR) setTimeout(function(){ pegarLocalM(); },0);
   var h='<div class="c"><div class="big"><div class="bb" onclick="tirarFoto()">'+ICAM+'Foto</div>'
     +'<div class="bb'+(REC?' rec':'')+'" onclick="gravar()">'+(REC?ISTOP+'Parar · <span id="recT">0:00</span>':IMIC+'Gravar áudio')+'</div></div>';
   if(NOVA.fotos.length) h+='<div class="thumbs">'+NOVA.fotos.map(function(b,i){ return '<div class="th"><img src="'+urlDe(b)+'" alt=""><button onclick="NOVA.fotos.splice('+i+',1);render()" aria-label="tirar foto">×</button></div>'; }).join("")+'</div>';
   NOVA.audios.forEach(function(a,i){ h+='<div class="au"><audio controls src="'+urlDe(a.blob)+'"></audio><span class="mini">'+seg(a.dur)+'</span><button onclick="NOVA.audios.splice('+i+',1);render()">apagar</button></div>'; });
   h+='</div><div class="c"><div class="lbl">O que você viu <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">· pode falar no microfone do teclado</span></div><textarea id="tx" placeholder="ex.: cerca caída no módulo 3, perto da porteira" oninput="NOVA.texto=this.value">'+esc(NOVA.texto)+'</textarea></div>'
+    +'<div class="mini" id="locM" style="margin:-4px 2px 10px;font-weight:700;color:'+(MLOC_ok()?'#1d4f91':'var(--muted)')+'">'+locMtxt()+'</div>'
     +'<button class="btn" onclick="mandar()">Mandar pro Rogério</button><div class="mini" style="text-align:center;margin-top:6px">funciona sem sinal · vai sozinho quando pegar rede</div><div class="msg" id="msg"></div>';
   if(ENVIOS.length){ h+='<div class="lbl" style="margin:18px 2px 8px">O que você mandou</div><div class="c">'+ENVIOS.slice(0,15).map(function(n){
       var r=respostaDe(n.id), tag;
@@ -302,7 +320,7 @@ function telaMandar(){
       else if(r&&r.situacao==="não fazer") tag='<span class="tag t4">não precisa</span>';
       else tag='<span class="tag t3">chegou ✓</span>';
       var tit=n.texto||((n.fotos.length?n.fotos.length+" foto"+(n.fotos.length>1?"s":""):"")+(n.audios.length?(n.fotos.length?" · ":"")+"áudio":""));
-      return '<div class="it" style="cursor:default">'+(n.fotos[0]?'<div class="mi"><img src="'+urlDe(n.fotos[0])+'" alt=""></div>':'')+'<div class="tx"><b>'+esc(tit)+'</b><span class="mini">'+dataHora(n.criado)+(r&&r.resposta?' · Rogério: '+esc(r.resposta):'')+'</span></div>'+tag+'</div>'; }).join("")+'</div>'; }
+      return '<div class="it" style="cursor:default">'+(n.fotos[0]?'<div class="mi"><img src="'+urlDe(n.fotos[0])+'" alt=""></div>':'')+'<div class="tx"><b>'+esc(tit)+'</b><span class="mini">'+dataHora(n.criado)+(n.loc?' · 📍':'')+(r&&r.resposta?' · Rogério: '+esc(r.resposta):'')+'</span></div>'+tag+'</div>'; }).join("")+'</div>'; }
   return h;
 }
 function telaTarefas(){

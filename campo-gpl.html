@@ -201,9 +201,21 @@ function telaVer(){
     +n.audios.map(function(a){ return '<div class="au"><audio controls src="'+urlDe(a.blob)+'"></audio><span class="mini">'+seg(a.dur)+'</span></div>'; }).join("")
     +(n.mandada?'<div class="mini" style="margin-top:8px;background:#e4eefb;color:#1d4f91;border-radius:8px;padding:7px 9px">Mandada pra '+esc(n.mandada.para||"")+' em '+dataHora(n.mandada.quando)+(n.mandada.prazo?' · prazo '+n.mandada.prazo.split("-").reverse().slice(0,2).join("/"):'')+(n.planoOk?' · está no Plano da Central ✓':' · vai pro Plano da Central quando tiver internet')+'</div>':'')
     +'<button class="btn" style="background:#25D366;margin-top:12px" onclick="mdAbrir(\''+n.id+'\')">'+(n.mandada?'Mandar de novo no WhatsApp':'Mandar no WhatsApp')+'</button>'
-    +'<button class="lk" style="color:var(--danger);margin-top:12px" onclick="apagar(\''+n.id+'\')">Apagar esta anotação</button></div>';
+    +'<div style="display:flex;gap:14px;margin-top:12px"><button class="lk" style="color:var(--v1);font-weight:800" onclick="EDN=\''+n.id+'\';render()">Editar</button><button class="lk" onclick="apagar(\''+n.id+'\')">Apagar esta anotação</button></div></div>';
+  if(EDN===n.id) h='<div class="c"><button class="lk" onclick="EDN=null;render()">‹ cancelar</button><div class="lbl" style="margin-top:8px">Fazenda</div><select id="ednF">'+fazendas().map(function(f){ return '<option'+(f===n.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select>'
+    +'<div class="lbl" style="margin-top:10px">Texto</div><textarea id="ednT">'+esc(n.texto||"")+'</textarea>'
+    +(n.loc?'<button class="lk" style="margin-top:8px;color:#1d4f91;font-weight:800" onclick="ednLocal(\''+n.id+'\')">trocar o local pelo de agora</button>':'')
+    +'<button class="btn" style="margin-top:12px" onclick="salvarEdNota(\''+n.id+'\')">Salvar</button></div>';
   return h;
 }
+var EDN=null;
+async function salvarEdNota(id){ var n=NOTAS.filter(function(x){ return x.id===id; })[0]; if(!n) return;
+  n.texto=(($("ednT")||{}).value||"").trim(); n.fazenda=($("ednF")||{}).value||n.fazenda; n.nuvemOk=false;
+  try{ await salvarNota(n); }catch(e){ alert("Não salvou: "+(e.message||e)); return; }
+  EDN=null; await carregar(); render(); sincronizar(); }
+async function ednLocal(id){ var n=NOTAS.filter(function(x){ return x.id===id; })[0]; if(!n) return;
+  await pegarLocal(12000); if(!(GPS&&Date.now()-GPS.t<120000)){ alert("Não pegou o GPS agora."); return; }
+  n.loc={ lat:GPS.lat, lon:GPS.lon, acc:GPS.acc }; n.nuvemOk=false; await salvarNota(n); alert("Local trocado ("+GPS.acc+" m)."); }
 /* ---------- mandar no WhatsApp ---------- */
 var MD=null;   // { id, dest, nome, tel, prazo, msg, assina, carregando, erro }
 function pad2(n){ return String(n).padStart(2,"0"); }
@@ -390,7 +402,8 @@ function visitas(){ try{ return JSON.parse(localStorage.getItem(VIS_K)||"[]")||[
 function salvarVisitas(L){ try{ localStorage.setItem(VIS_K,JSON.stringify(L)); }catch(e){ alert("Memória do celular cheia. Gere o PDF das visitas antigas e apague."); } }
 function visAtiva(){ var id=localStorage.getItem(VIS_AT); return id?visitas().filter(function(v){ return v.id===id; })[0]||null:null; }
 function distM(a,b){ var la=(a[1]+b[1])/2*Math.PI/180, dx=(b[0]-a[0])*111320*Math.cos(la), dy=(b[1]-a[1])*110574; return Math.sqrt(dx*dx+dy*dy); }
-function kmVis(v){ var L=0; for(var i=1;i<(v.pts||[]).length;i++) L+=distM(v.pts[i-1],v.pts[i]); return L/1000; }
+function rotaVis(v){ return (v.trilha&&v.trilha.length>1)?v.trilha:(v.pts||[]); }
+function kmVis(v){ var R=rotaVis(v), L=0; for(var i=1;i<R.length;i++) L+=distM(R[i-1],R[i]); return L/1000; }
 function durTxt(ms){ var m=Math.round(ms/60000); return m<60?m+" min":Math.floor(m/60)+"h"+pad(m%60); }
 function fmtKm(k){ return k.toFixed(k<10?2:1).replace(".",","); }
 function ligarGPS(){
@@ -429,7 +442,10 @@ function gpsCaixa(){
   var a=GPS.acc, ok=a<=10; return '<div class="mini" style="margin:4px 0 10px;color:'+(ok?'var(--v1)':'var(--warn)')+';font-weight:700">GPS '+(a<=6?'bom':a<=15?'médio':'fraco')+' ('+a+' m)'+(ok?'':' · espere melhorar a céu aberto')+'</div>';
 }
 function mapaSVG(v,notas,W,H){
-  var MF=mapaFaz(v.fazenda), past=MF.pastos||[], P=(v.pts||[]).map(function(p){ return [p[0],p[1]]; });
+  var MF=mapaFaz(v.fazenda), past=MF.pastos||[], RT=rotaVis(v), P=RT.map(function(p){ return [p[0],p[1]]; });
+  var foco=P.slice(); notas.forEach(function(n){ if(n.loc) foco.push([n.loc.lon,n.loc.lat]); });
+  if(past.length&&foco.length){ var pc=[0,0], nn=0; past.forEach(function(q){ q.c.forEach(function(c){ pc[0]+=c[0]; pc[1]+=c[1]; nn++; }); }); pc=[pc[0]/nn,pc[1]/nn];
+    if(!foco.some(function(f){ return distM(f,pc)<8000; })){ past=[]; MF={pastos:[],sede:null}; } }
   notas.forEach(function(n){ if(n.loc) P.push([n.loc.lon,n.loc.lat]); });
   past.forEach(function(q){ q.c.forEach(function(c){ P.push(c); }); }); if(MF.sede) P.push([MF.sede.lon,MF.sede.lat]);
   var vivo=GPS && v===visAtiva(); if(vivo && !past.length) P.push([GPS.lon,GPS.lat]);
@@ -443,8 +459,8 @@ function mapaSVG(v,notas,W,H){
   past.forEach(function(q){ if(!q.n||q.t==="x") return; var cx=0, cy=0; q.c.forEach(function(c){ cx+=c[0]; cy+=c[1]; }); cx/=q.c.length; cy/=q.c.length;
     h+='<text x="'+X(cx)+'" y="'+Y(cy)+'" font-size="'+fs+'" font-weight="700" fill="#16261a" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="#eef3ea" stroke-width="3">'+esc(q.n)+'</text>'; });
   if(MF.sede){ var sx=+X(MF.sede.lon), sy=+Y(MF.sede.lat); h+='<rect x="'+(sx-6)+'" y="'+(sy-6)+'" width="12" height="12" fill="#8a5a00" stroke="#fff" stroke-width="2"/><text x="'+(sx+9)+'" y="'+(sy+4)+'" font-size="'+fs+'" font-weight="700" fill="#8a5a00">sede</text>'; }
-  if((v.pts||[]).length>1) h+='<polyline points="'+v.pts.map(function(p){ return X(p[0])+','+Y(p[1]); }).join(' ')+'" fill="none" stroke="#e08a00" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
-  if((v.pts||[]).length){ var a=v.pts[0]; h+='<circle cx="'+X(a[0])+'" cy="'+Y(a[1])+'" r="6" fill="#1B5E20" stroke="#fff" stroke-width="2"/><text x="'+(+X(a[0])+9)+'" y="'+(+Y(a[1])+4)+'" font-size="'+fs+'" font-weight="700" fill="#1B5E20">início</text>'; }
+  if(RT.length>1) h+='<polyline points="'+RT.map(function(p){ return X(p[0])+','+Y(p[1]); }).join(' ')+'" fill="none" stroke="#e08a00" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  if(RT.length){ var a=RT[0]; h+='<circle cx="'+X(a[0])+'" cy="'+Y(a[1])+'" r="6" fill="#1B5E20" stroke="#fff" stroke-width="2"/><text x="'+(+X(a[0])+9)+'" y="'+(+Y(a[1])+4)+'" font-size="'+fs+'" font-weight="700" fill="#1B5E20">início</text>'; }
   notas.forEach(function(n,i){ if(!n.loc) return; var x=X(n.loc.lon), y=Y(n.loc.lat); h+='<circle cx="'+x+'" cy="'+y+'" r="9" fill="#1d4f91" stroke="#fff" stroke-width="2"/><text x="'+x+'" y="'+(+y+4)+'" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">'+(i+1)+'</text>'; });
   if(vivo){ h+='<circle cx="'+X(GPS.lon)+'" cy="'+Y(GPS.lat)+'" r="7" fill="#378ADD" stroke="#fff" stroke-width="3"/>'; }
   var bar=[50,100,200,500,1000,2000].filter(function(b){ return b*s<W/3; }).pop()||50;
@@ -464,13 +480,14 @@ function telaVisita(){
     var L=visitas().filter(function(x){ return x.fim; }).sort(function(a,b){ return b.ini-a.ini; });
     h+='<div class="c"><div class="lbl">Visitas feitas</div>'+(L.length?L.map(function(x){ var d=new Date(x.ini);
       return '<div class="it" style="cursor:default"><div class="tx"><b>'+esc(x.fazenda)+'</b><span class="mini">'+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+fmtKm(kmVis(x))+' km · '+durTxt(x.fim-x.ini)+'</span></div>'
-        +'<button class="lk" style="color:var(--v1);font-weight:800" onclick="pdfVisita(\''+x.id+'\')">PDF</button><button class="lk" onclick="apagarVisita(\''+x.id+'\')">apagar</button></div>'; }).join(''):'<div class="vazio">Nenhuma visita ainda.</div>')+'</div>';
+        +'<button class="lk" style="color:var(--v1);font-weight:800" onclick="pdfVisita(\''+x.id+'\')">PDF</button><button class="lk" onclick="editarVisita(\''+x.id+'\')">editar</button><button class="lk" onclick="apagarVisita(\''+x.id+'\')">apagar</button></div>'
+      +'<div style="margin:-4px 0 8px">'+btTrilha(x)+'</div>'+(EDV===x.id?'<div style="display:flex;gap:6px;margin-bottom:10px"><select id="edvF">'+fazendas().map(function(f){ return '<option'+(f===x.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select><button class="btn" style="width:auto;padding:10px 14px" onclick="salvarEdVisita(\''+x.id+'\')">Salvar</button></div>':''); }).join(''):'<div class="vazio">Nenhuma visita ainda.</div>')+'</div>';
     return h;
   }
   var ns=notasDaVisita(v);
   h+='<div class="c"><div class="lbl">Visita em andamento · '+esc(v.fazenda)+'</div><div id="vInfo" style="font-size:22px;font-weight:800;color:var(--v1)">'+fmtKm(kmVis(v))+' km · '+durTxt(Date.now()-v.ini)+'</div>'
     +'<div id="vGps">'+gpsCaixa()+'</div><div id="vMapa" style="margin:0 -10px">'+mapaSVG(v,ns,520,null)+'</div>'
-    +'<div class="mini" style="margin-top:6px">Deixe a tela ligada: no iPhone, se a tela apagar, o caminho pausa.</div></div>';
+    +'<div class="mini" style="margin-top:6px">Pode guardar o celular no bolso. Pra ter o caminho certinho, grave no Geo Tracker e no fim importe o arquivo aqui.</div><div style="margin-top:6px">'+btTrilha(v)+'</div></div>';
   h+='<button class="btn" onclick="aba(\'anotar\')">Anotar aqui (foto, áudio, texto)</button>';
   h+='<div class="c" style="margin-top:12px"><div class="lbl">Anotado nesta visita ('+ns.length+')</div>'+(ns.length?ns.map(function(n,i){ return '<div class="it" onclick="aba(\'lista\');VER=\''+n.id+'\';render()"><div class="tx"><b>'+(i+1)+'. '+esc(n.texto||((n.fotos||[]).length?'foto':'áudio'))+'</b><span class="mini">'+dataHora(n.criado)+(n.loc?' · com local':' · sem local')+'</span></div>'+tagNota(n)+'</div>'; }).join(''):'<div class="vazio">Nada anotado ainda.</div>')+'</div>';
   h+='<button class="btn" style="background:#fff;color:var(--v1);border:1.5px solid var(--v2)" onclick="finalizarVisita()">Finalizar visita</button>';
@@ -484,6 +501,9 @@ function iniciarVisita(){ var f=($("vfz")||{}).value||fazendas()[0]; var v={ id:
 function finalizarVisita(){ var v=visAtiva(); if(!v) return; if(!confirm("Finalizar a visita? O caminho para de marcar.")) return;
   var L=visitas(); L.forEach(function(x){ if(x.id===v.id) x.fim=Date.now(); }); salvarVisitas(L); localStorage.removeItem(VIS_AT); telaAcordada(false); desligarGPS();
   render(); if(confirm("Visita finalizada: "+fmtKm(kmVis(v))+" km. Gerar o PDF agora?")) pdfVisita(v.id); }
+var EDV=null;
+function editarVisita(id){ EDV=EDV===id?null:id; render(); }
+function salvarEdVisita(id){ var f=($("edvF")||{}).value; if(!f) return; var L=visitas(); L.forEach(function(x){ if(x.id===id) x.fazenda=f; }); salvarVisitas(L); EDV=null; render(); }
 function apagarVisita(id){ if(!confirm("Apagar esta visita (o caminho)? As anotações continuam na lista.")) return; salvarVisitas(visitas().filter(function(x){ return x.id!==id; })); render(); }
 function blobDataURL(b){ return new Promise(function(res){ var r=new FileReader(); r.onload=function(){ res(r.result); }; r.onerror=function(){ res(""); }; r.readAsDataURL(b); }); }
 async function pdfVisita(id){
@@ -506,7 +526,7 @@ async function pdfVisita(id){
     +'.rod{margin-top:14px;font-size:8pt;color:#6b7b6f;text-align:right}';
   var html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>GPL Visita - '+esc(v.fazenda)+' - '+dt.replace(/\//g,"-")+'</title><style>'+css+'</style></head><body>'
     +'<div class="hdr"><div><small>RELATÓRIO DE VISITA</small><h1>'+esc(v.fazenda)+'</h1></div>'+(logo?'<img src="'+logo+'">':'')+'</div>'
-    +'<div class="kp"><div><b>'+dt+'</b><span>'+hr(v.ini)+' às '+hr(v.fim||Date.now())+'</span></div><div><b>'+fmtKm(kmVis(v))+' km</b><span>percorridos</span></div><div><b>'+ns.length+'</b><span>anotações</span></div><div><b>'+tarefas.length+'</b><span>tarefas enviadas</span></div></div>'
+    +'<div class="kp"><div><b>'+dt+'</b><span>'+hr(v.ini)+' às '+hr(v.fim||Date.now())+'</span></div><div><b>'+fmtKm(kmVis(v))+' km</b><span>'+(v.trilha?'percorridos (Geo Tracker)':'aproximado')+'</span></div><div><b>'+ns.length+'</b><span>anotações</span></div><div><b>'+tarefas.length+'</b><span>tarefas enviadas</span></div></div>'
     +'<h2>Caminho da visita</h2>'+mapaSVG(v,ns,700,null)+(function(){ var sd=mapaFaz(v.fazenda).sede; return sd?'<div style="font-size:8.5pt;color:#6b7b6f;margin-top:4px">Sede: <a style="color:#1d4f91" href="https://maps.google.com/?q='+sd.lat.toFixed(6)+','+sd.lon.toFixed(6)+'">'+sd.lat.toFixed(5)+', '+sd.lon.toFixed(5)+'</a></div>':''; })()
     +'<h2>O que foi visto</h2>'+(itens||'<p>Nenhuma anotação nesta visita.</p>')
     +'<div class="rod">Rogério · Consultor GPL · '+dt+'</div></body></html>';
@@ -560,7 +580,7 @@ async function subirFazPend(){ var L=fazPend(), c=centralL(); if(!L.length||!c.s
   salvarFazPend(L.filter(function(p){ return !p.feito; }));
 }
 /* leitura de KML / KMZ (KMZ = zip; abre com o descompactador do próprio navegador) */
-async function lerKMZ(file){
+async function textoArquivo(file){
   var buf=new Uint8Array(await file.arrayBuffer()), txt="";
   if(buf[0]===0x50&&buf[1]===0x4b){
     if(typeof DecompressionStream==="undefined") throw new Error("este celular não abre KMZ — mande o arquivo em KML");
@@ -576,6 +596,31 @@ async function lerKMZ(file){
       break; }
     if(!txt) throw new Error("não achei o KML dentro do KMZ");
   } else txt=new TextDecoder().decode(buf);
+  return txt; }
+/* caminho gravado no Geo Tracker (ou SW Maps): GPX, KML ou KMZ */
+async function lerTrilha(file){
+  var doc=new DOMParser().parseFromString(await textoArquivo(file),"text/xml"), P=[];
+  var tk=doc.getElementsByTagName("trkpt"); if(!tk.length) tk=doc.getElementsByTagName("rtept");
+  Array.prototype.forEach.call(tk,function(e){ var t=e.getElementsByTagName("time")[0]; P.push([+e.getAttribute("lon"),+e.getAttribute("lat"),t?Date.parse(t.textContent):0]); });
+  if(!P.length){ var co=doc.getElementsByTagNameNS("*","coord"), wh=doc.getElementsByTagNameNS("*","when");
+    Array.prototype.forEach.call(co,function(e,i){ var a=e.textContent.trim().split(/\s+/); P.push([+a[0],+a[1],wh[i]?Date.parse(wh[i].textContent):0]); }); }
+  if(!P.length){ Array.prototype.forEach.call(doc.getElementsByTagName("LineString"),function(ls){ var c=ls.getElementsByTagName("coordinates")[0]; if(!c) return;
+      c.textContent.trim().split(/\s+/).forEach(function(s){ var a=s.split(","); P.push([+a[0],+a[1],0]); }); }); }
+  P=P.filter(function(p){ return isFinite(p[0])&&isFinite(p[1])&&p[0]&&p[1]; });
+  if(P.length<2) throw new Error("o arquivo não tem caminho gravado");
+  var out=[P[0]]; for(var i=1;i<P.length;i++){ if(distM(out[out.length-1],P[i])>=5) out.push(P[i]); }
+  if(out[out.length-1]!==P[P.length-1]) out.push(P[P.length-1]);
+  return out.map(function(p){ return [+p[0].toFixed(6),+p[1].toFixed(6),p[2]||0]; }); }
+async function importarTrilha(id,inp){ var f=inp.files&&inp.files[0]; if(!f) return;
+  try{ var T=await lerTrilha(f); var L=visitas(); L.forEach(function(x){ if(x.id===id){ x.trilha=T; x.trilhaNome=f.name; } }); salvarVisitas(L);
+    var v=L.filter(function(x){ return x.id===id; })[0]; alert("Caminho do arquivo lido: "+fmtKm(kmVis(v))+" km."); }
+  catch(e){ alert("Não li o arquivo: "+(e.message||e)); }
+  render(); }
+function tirarTrilha(id){ if(!confirm("Tirar o caminho importado desta visita?")) return; var L=visitas(); L.forEach(function(x){ if(x.id===id){ delete x.trilha; delete x.trilhaNome; } }); salvarVisitas(L); render(); }
+function btTrilha(v){ return v.trilha?'<span class="mini" style="color:var(--v1);font-weight:700">caminho do arquivo ✓</span> <button class="lk" onclick="tirarTrilha(\''+v.id+'\')">tirar</button>'
+  :'<label class="lk" style="color:#1d4f91;font-weight:800;cursor:pointer">importar caminho (Geo Tracker)<input type="file" accept=".gpx,.kml,.kmz,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/octet-stream,text/xml" style="display:none" onchange="importarTrilha(\''+v.id+'\',this)"></label>'; }
+async function lerKMZ(file){
+  var txt=await textoArquivo(file);
   var doc=new DOMParser().parseFromString(txt,"text/xml"), out=[];
   var fundo=[], cr=function(co){ return co.textContent.trim().split(/\s+/).map(function(s){ var a=s.split(","); return [+a[0],+a[1]]; }).filter(function(p){ return isFinite(p[0])&&isFinite(p[1]); }); },
     arr=function(P){ return simplificar(P,0.00002).map(function(p){ return [+p[0].toFixed(6),+p[1].toFixed(6)]; }); };

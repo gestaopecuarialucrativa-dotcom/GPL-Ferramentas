@@ -87,6 +87,10 @@ var ISTOP='<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><
 var QS=new URLSearchParams(location.search), IR_INICIAL=QS.get("ir")||"", LOCALM=(function(){ var l=String(QS.get("local")||"").split(","); if(l.length!==2||!isFinite(+l[0])||!isFinite(+l[1])||!+l[0]) return null;
   return { id:"__local", acao:QS.get("t")||"Local do serviço", local:{ lat:+l[0], lon:+l[1] }, fazenda:QS.get("f")||"" }; })();
 var TOKEN=(function(){ var t=new URLSearchParams(location.search).get("v")||""; try{ if(t) localStorage.setItem("gpl_vaq_token",t); else t=localStorage.getItem("gpl_vaq_token")||""; }catch(e){} return t; })();
+/* ---- MODO TRATORISTA (v1.4): link do operador de máquinas (?o=...&a=...) ---- */
+var OPM=(function(){ var q=new URLSearchParams(location.search), o=q.get("o"), a=q.get("a");
+  try{ if(o&&a) localStorage.setItem("gpl_trat",JSON.stringify({o:o,a:a})); else if(!q.get("v")){ var z=JSON.parse(localStorage.getItem("gpl_trat")||"null"); if(z){ o=z.o; a=z.a; } } }catch(e){}
+  return (o&&a)?{o:o,a:a}:null; })();
 function infoL(){ try{ return JSON.parse(localStorage.getItem("gpl_vaq_info")||"null")||{}; }catch(e){ return {}; } }
 var INFO=infoL(), ERRO_LINK="";
 
@@ -290,7 +294,61 @@ function rotaPraMandar(id){ var r=rotaL(id); if(!r||!r.pts||r.pts.length<2) retu
   return { ini:new Date(r.ini).toISOString(), fim:new Date(fim).toISOString(), km:+rotaKm(r).toFixed(3), min:Math.max(1,Math.round((fim-r.ini)/60000)),
     coords:r.pts.map(function(p){ return p[0].toFixed(6)+","+p[1].toFixed(6); }).join(";") }; }
 
-function usarLink(){ var v=String(($("lnk")||{}).value||""), m=v.match(/[?&]v=([A-Za-z0-9_-]{12,})/); if(!m){ alert("Esse não é o link do vaqueiro. Peça o link pro Rogério."); return; }
+var TR_SV=[], TR_NOME="", TR_MSG="";
+function trUrl(ac,q,d){ return "https://script.google.com/macros/s/"+OPM.a+"/exec?acao="+ac+(q||"")+"&data="+encodeURIComponent(JSON.stringify(d||{}))+"&t="+Date.now(); }
+async function trGet(ac,q,d){ var r=await fetch(trUrl(ac,q,d),{credentials:"omit"}); return JSON.parse(await r.text()); }
+function trLS(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||"null"); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
+function trAtivo(){ return trLS("gpl_trat_ativo")||""; }
+async function trCarregar(){
+  try{ var j=await trGet("ver_operador","&token="+encodeURIComponent(OPM.o)); if(j.ok){ trLS("gpl_trat_lista",j); TR_SV=j.servicos; TR_NOME=j.nome; TR_MSG=""; } else TR_MSG=j.erro||"Link não encontrado."; }
+  catch(e){ var c=trLS("gpl_trat_lista"); if(c){ TR_SV=c.servicos; TR_NOME=c.nome; TR_MSG=""; } else TR_MSG="Sem sinal. Abra uma vez com sinal para carregar seus serviços."; }
+  render(); }
+function trKmTxt(){ var r=IR?rotaL(IR):null; return r?rotaKm(r).toFixed(2).replace(".",",")+" km":"0 km"; }
+function telaTrator(){
+  var pend=(trLS("gpl_trat_pend")||[]).length, h="";
+  if(TR_MSG) h+='<div class="c"><div class="vazio">'+esc(TR_MSG)+'</div></div>';
+  var at=trAtivo();
+  h+=TR_SV.map(function(s){ var on=(at===s.Token);
+    return '<div class="c"><div class="lbl">'+esc(s.Area)+' · '+esc(s.Servico)+'</div><div class="mini">'+esc(s.Trator)+' · horímetro inicial '+esc(String(s.Horimetro_Inicial))+'</div>'
+      +(on?'<div style="background:#1B5E20;color:#fff;border-radius:12px;padding:12px;margin:10px 0;font-weight:800">Gravando o caminho · <span id="trKm">'+trKmTxt()+'</span><div style="font-weight:400;font-size:13px;opacity:.9">pode apagar a tela e guardar o celular no bolso</div></div>'
+        :'<button class="btn" style="margin-top:10px" onclick="trIniciar(\''+esc(s.Token)+'\')">Começar o serviço (liga o GPS)</button>')
+      +'<div class="lbl" style="margin-top:12px">Horímetro final</div><input id="hf_'+esc(s.Token)+'" type="number" step="0.1" inputmode="decimal" placeholder="0,0">'
+      +'<button class="btn" style="margin-top:10px" onclick="trTerminar(\''+esc(s.Token)+'\')">Terminar serviço</button></div>'; }).join("");
+  if(!TR_SV.length&&!TR_MSG) h+='<div class="c"><div class="vazio">Nenhum serviço para você agora.</div></div>';
+  if(pend) h+='<div class="c" style="border-left-color:#c9a227;background:#fffaf0"><div class="mini"><b>'+pend+' serviço(s) esperando sinal para enviar.</b> Quando tiver sinal, o app envia sozinho.</div></div>';
+  h+='<div class="mini" style="text-align:center;margin:14px 0"><a href="#" onclick="trCarregar();return false" style="color:var(--muted)">atualizar lista</a></div>';
+  return h; }
+function trIniciar(tk){ trLS("gpl_trat_ativo",tk); IR="T"+tk; if(!rotaL(IR)) rotaS(IR,{ ini:Date.now(), pts:[] }); gpsLigar(); acordar(); render(); }
+function trFino(coords,max){ var a=String(coords||"").split(";").filter(Boolean); if(a.length<=max) return a.join(";"); var k=a.length/max, o=[]; for(var i=0;i<max;i++) o.push(a[Math.floor(i*k)]); o.push(a[a.length-1]); return o.join(";"); }
+function trTerminar(tk){
+  var el=$("hf_"+tk), hf=parseFloat(String((el||{}).value||"").replace(",","."));
+  if(!(hf>0)){ alert("Digite o horímetro final."); return; }
+  if(!confirm("Confirmar horímetro final "+hf+"?")) return;
+  var id="T"+tk, rota=rotaPraMandar(id); if(rota) rota.coords=trFino(rota.coords,800);
+  var L=trLS("gpl_trat_pend")||[]; L=L.filter(function(x){ return x.tk!==tk; }); L.push({ tk:tk, hf:hf, rota:rota, fechou:false }); trLS("gpl_trat_pend",L);
+  if(trAtivo()===tk){ trLS("gpl_trat_ativo",null); IR=null; gpsDesligar(); }
+  trEnviarPend(true); }
+var TR_ENV=false;
+async function trEnviarPend(msg){
+  if(TR_ENV) return; var L=trLS("gpl_trat_pend")||[]; if(!L.length) return; TR_ENV=true;
+  for(var i=0;i<L.length;i++){ var x=L[i];
+    try{
+      if(!x.fechou){ var j=await trGet("fechar_servico","",{ token:x.tk, hor_fim:x.hf });
+        if(!j.ok && !/já foi fechado/i.test(j.erro||"")){ alert(j.erro||"Não consegui fechar."); L.splice(i,1); i--; trLS("gpl_trat_pend",L); continue; }
+        x.fechou=true; trLS("gpl_trat_pend",L); }
+      if(x.rota){ var r=await fetch("https://script.google.com/macros/s/"+OPM.a+"/exec",{method:"POST",body:JSON.stringify({ acao:"enviar_rota", data:{ token:x.tk, km:x.rota.km, min:x.rota.min, ini:x.rota.ini, fim:x.rota.fim, coords:x.rota.coords } }),credentials:"omit"});
+        var jj=JSON.parse(await r.text()); if(!jj.ok) throw new Error(jj.erro||"rota"); }
+      try{ localStorage.removeItem("gpl_vaq_rota_T"+x.tk); }catch(e){}
+      L.splice(i,1); i--; trLS("gpl_trat_pend",L);
+      if(msg) alert("Serviço enviado. Obrigado!");
+    }catch(e){ break; }   /* sem sinal: guarda e tenta de novo quando voltar */
+  }
+  TR_ENV=false; trCarregar(); }
+window.addEventListener("online",function(){ if(OPM) trEnviarPend(); });
+setInterval(function(){ var e=$("trKm"); if(e&&IR) e.textContent=trKmTxt(); },3000);
+function usarLink(){ var v=String(($("lnk")||{}).value||""), mo=v.match(/[?&]o=([A-Za-z0-9_-]{8,})/), ma=v.match(/[?&]a=([A-Za-z0-9_-]{20,})/);
+  if(mo&&ma){ try{ localStorage.setItem("gpl_trat",JSON.stringify({o:mo[1],a:ma[1]})); }catch(e){} location.href=location.pathname+"?o="+mo[1]+"&a="+ma[1]; return; }
+  var m=v.match(/[?&]v=([A-Za-z0-9_-]{12,})/); if(!m){ alert("Esse não é o link do vaqueiro. Peça o link pro Rogério."); return; }
   try{ localStorage.setItem("gpl_vaq_token",m[1]); }catch(e){} location.href=location.pathname+"?v="+m[1]; }
 /* ---------- feito ---------- */
 var FZFOTO=null;
@@ -348,6 +406,7 @@ function telaFeito(){
     +'<button class="btn" style="margin-top:12px" onclick="confirmarFeito()">Confirmar: está feito</button></div>';
 }
 function render(){ limparURLs();
+  if(OPM){ var ab0=document.querySelector(".abas"); if(ab0) ab0.style.display="none"; $("ola").textContent="Olá"+(TR_NOME?", "+String(TR_NOME).split(" ")[0]:""); $("kick").textContent="GPL · trator"; $("app").innerHTML=telaTrator(); return; }
   var nt=(INFO.tarefas||[]).filter(function(t){ return t.situacao!=="feito"&&t.situacao!=="conferir"; }).length;
   $("abM").className="aba"+(ABA==="mandar"?" on":""); $("abT").className="aba"+(ABA==="tarefas"?" on":""); $("nT").textContent=nt?"("+nt+")":"";
   $("ola").textContent=INFO.nome?"Olá, "+String(INFO.nome).split(" ")[0]:"Campo do vaqueiro"; $("kick").textContent=INFO.fazenda||"GPL · campo";
@@ -368,6 +427,7 @@ window.addEventListener("online",function(){ render(); sincronizar(); }); window
   try{ await abrirDB(); await carregar(); }catch(e){ $("app").innerHTML='<div class="c">Este navegador não deixou guardar dados no celular: '+esc(e.message||e)+'</div>'; return; }
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   if(LOCALM){ IR="__local"; gpsLigar(); acordar(); render(); return; }
+  if(OPM){ var at=trAtivo(); if(at){ IR="T"+at; gpsLigar(); acordar(); } render(); trCarregar(); trEnviarPend(); return; }
   render(); await buscarInfo();
   if(IR_INICIAL && (INFO.tarefas||[]).some(function(t){ return t.id===IR_INICIAL && t.local && t.situacao!=="feito" && t.situacao!=="conferir"; })){ ABA="tarefas"; abrirIr(IR_INICIAL); }
   else if(IR_INICIAL) ABA="tarefas";

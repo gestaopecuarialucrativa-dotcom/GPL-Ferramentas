@@ -86,7 +86,10 @@ var ISTOP='<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><
 /* ---------- link do vaqueiro (fica guardado pro ícone da tela inicial) ---------- */
 var QS=new URLSearchParams(location.search), IR_INICIAL=QS.get("ir")||"", LOCALM=(function(){ var l=String(QS.get("local")||"").split(","); if(l.length!==2||!isFinite(+l[0])||!isFinite(+l[1])||!+l[0]) return null;
   return { id:"__local", acao:QS.get("t")||"Local do serviço", local:{ lat:+l[0], lon:+l[1] }, fazenda:QS.get("f")||"" }; })();
-var TOKEN=(function(){ var t=new URLSearchParams(location.search).get("v")||""; try{ if(t) localStorage.setItem("gpl_vaq_token",t); else t=localStorage.getItem("gpl_vaq_token")||""; }catch(e){} return t; })();
+var TOKEN=(function(){ var q=new URLSearchParams(location.search), t=q.get("v")||"";
+  var trat=/[?&]app=trator/.test(location.search)||q.get("o"); try{ if(!trat&&localStorage.getItem("gpl_app_trator")==="1") trat=true; }catch(e){}
+  if(trat&&!t) return "";   /* v1.6: no app do trator (ou link do operador) não usa link de vaqueiro guardado */
+  try{ if(t) localStorage.setItem("gpl_vaq_token",t); else t=localStorage.getItem("gpl_vaq_token")||""; }catch(e){} return t; })();
 /* ---- MODO TRATORISTA (v1.4): link do operador de máquinas (?o=...&a=...) ---- */
 var OPM=(function(){ var q=new URLSearchParams(location.search), o=q.get("o"), a=q.get("a");
   try{ if(o&&a) localStorage.setItem("gpl_trat",JSON.stringify({o:o,a:a})); else if(!q.get("v")){ var z=JSON.parse(localStorage.getItem("gpl_trat")||"null"); if(z){ o=z.o; a=z.a; } } }catch(e){}
@@ -352,7 +355,7 @@ async function trEnviarPend(msg){
 window.addEventListener("online",function(){ if(OPM) trEnviarPend(); });
 setInterval(function(){ var e=$("trKm"); if(e&&IR) e.textContent=trKmTxt(); },3000);
 function usarLink(){ var v=String(($("lnk")||{}).value||""), mo=v.match(/[?&]o=([A-Za-z0-9_-]{8,})/), ma=v.match(/[?&]a=([A-Za-z0-9_-]{20,})/);
-  if(mo&&ma){ try{ localStorage.setItem("gpl_trat",JSON.stringify({o:mo[1],a:ma[1]})); }catch(e){} location.href=location.pathname+"?o="+mo[1]+"&a="+ma[1]; return; }
+  if(mo&&ma){ try{ localStorage.setItem("gpl_trat",JSON.stringify({o:mo[1],a:ma[1]})); localStorage.removeItem("gpl_vaq_token"); }catch(e){} location.href=location.pathname+"?o="+mo[1]+"&a="+ma[1]; return; }
   var m=v.match(/[?&]v=([A-Za-z0-9_-]{12,})/); if(!m){ alert("Esse não é o link do vaqueiro. Peça o link pro Rogério."); return; }
   try{ localStorage.setItem("gpl_vaq_token",m[1]); }catch(e){} location.href=location.pathname+"?v="+m[1]; }
 /* ---------- feito ---------- */
@@ -421,7 +424,7 @@ function render(){ limparURLs();
   if(!TOKEN && NATIVO && APPTR){ var ab1=document.querySelector(".abas"); if(ab1) ab1.style.display="none"; $("ola").textContent="Trator"; $("kick").textContent="GPL · trator"; $("app").innerHTML='<div class="c"><div class="lbl">Primeira vez no aplicativo</div><div style="font-size:15px;line-height:1.5;margin-bottom:8px">Cole aqui o link do trator que o Rogério mandou no WhatsApp:</div><input id="lnk" placeholder="https://gestaopecuarialucrativa.com.br/vaqueiro.html?o=…"><button class="btn" style="margin-top:10px" onclick="usarLink()">Entrar</button></div>'; return; }
   if(!TOKEN && NATIVO){ $("app").innerHTML='<div class="c"><div class="lbl">Primeira vez no aplicativo</div><div style="font-size:15px;line-height:1.5;margin-bottom:8px">Cole aqui o link que o Rogério mandou no WhatsApp:</div><input id="lnk" placeholder="https://gestaopecuarialucrativa.com.br/vaqueiro.html?v=…"><button class="btn" style="margin-top:10px" onclick="usarLink()">Entrar</button></div>'; return; }
   if(!TOKEN){ $("app").innerHTML='<div class="c"><div class="vazio">Este link está incompleto. Peça pro Rogério mandar o seu link de novo pelo WhatsApp.</div></div>'; return; }
-  var h=ERRO_LINK?'<div class="c" style="border-left-color:var(--danger)"><div class="mini" style="color:var(--danger);font-weight:700">'+esc(ERRO_LINK)+'</div></div>':'';
+  var h=ERRO_LINK?'<div class="c" style="border-left-color:var(--danger)"><div class="mini" style="color:var(--danger);font-weight:700">'+esc(ERRO_LINK)+'</div><div class="mini" style="margin:10px 0 6px">Cole aqui o link que o Rogério mandou:</div><input id="lnk" placeholder="https://gestaopecuarialucrativa.com.br/vaqueiro.html?…"><button class="btn" style="margin-top:8px" onclick="usarLink()">Entrar</button></div>':'';
   if(ABA==="mandar") h+=quadroAviso();
   $("app").innerHTML=h+(ABA==="mandar"?telaMandar():telaTarefas());
   if(ABA==="mandar"&&INFO.canal&&avisoOk()) $("app").insertAdjacentHTML("beforeend",'<div class="mini" style="text-align:center;margin:14px 0"><a href="#" onclick="avisoMarcar(false);window.scrollTo(0,0);return false" style="color:var(--muted)">🔔 aviso no celular</a></div>');

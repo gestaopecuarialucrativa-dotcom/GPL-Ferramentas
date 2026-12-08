@@ -8,7 +8,7 @@
      do jeito que já funcionava.
    Para forçar atualizar este arquivo no celular: mude a VERSAO.
    ===================================================================== */
-var VERSAO = 'gpl-vaqueiro-v5';
+var VERSAO = 'gpl-vaqueiro-v6';
 var BIBLIOTECAS = [];
 
 self.addEventListener('install', function (e) {

@@ -248,8 +248,14 @@ function trCerca(){ if(!OPM||!/^AKfycbwl10JY/.test(OPM.a)) return null; var f=(M
 function trDentro(q){ var P=trCerca(); if(!P) return true; var ins=false;
   for(var i=0,j=P.length-1;i<P.length;j=i++){ var a=P[i],b=P[j]; if(((a[1]>q[1])!==(b[1]>q[1]))&&(q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0])) ins=!ins; }
   if(ins) return true; for(var k=0;k<P.length;k++){ if(dM(P[k],q)<=300) return true; } return false; }
-async function trAuto(){ if(TR_VER) return; var tk=trAtivo(); if(!tk||!navigator.onLine) return; if(Date.now()-TR_ULT_ENVIO<15*60000) return; var id="T"+tk, rota=rotaPraMandar(id); if(!rota) return;
-  TR_ULT_ENVIO=Date.now(); rota.coords=trFino(rota.coords,800); rota.paradas=trParadas(rotaL(id));
+async function trAuto(){ if(TR_VER) return; var tk=trAtivo(); if(!tk||!navigator.onLine) return; if(Date.now()-TR_ULT_ENVIO<15*60000) return; var id="T"+tk, rota=rotaPraMandar(id);
+  /* v2.0: sem caminho ainda (parado ou fora da fazenda) = manda só "app ligado" com a posição de agora, pro Rogério saber que o GPS está funcionando */
+  if(!rota){ if(!VGPS||VGPS.lon==null) return; var agora=new Date().toISOString(), cz=trCerca(), pq;
+    if(TR_DENTRO===false){ if(!cz) return; pq=cz[0][0].toFixed(6)+","+cz[0][1].toFixed(6); }   /* fora da fazenda: não manda onde ele está, só que o app está ligado */
+    else pq=VGPS.lon.toFixed(6)+","+VGPS.lat.toFixed(6);
+    rota={ ini:agora, fim:agora, km:0, min:0, coords:pq+";"+pq, paradas:"" }; }
+  else { rota.coords=trFino(rota.coords,800); rota.paradas=trParadas(rotaL(id)); }
+  TR_ULT_ENVIO=Date.now();
   try{ await fetch("https://script.google.com/macros/s/"+OPM.a+"/exec",{method:"POST",body:JSON.stringify({ acao:"enviar_rota", data:{ token:tk, km:rota.km, min:rota.min, ini:rota.ini, fim:rota.fim, coords:rota.coords, paradas:rota.paradas } }),credentials:"omit"}); }catch(e){ TR_ULT_ENVIO=0; } }
 function nrm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim(); }
 function mapaFazV(){ if(LOCALM){ var kl=nrm(LOCALM.fazenda); return /estrela/.test(kl)?MAPAS_FIXOS.estrela:(/canaa/.test(kl)?MAPAS_FIXOS.canaa:[]); }

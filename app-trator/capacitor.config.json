@@ -1,0 +1,18 @@
+{
+  "appId": "br.com.gestaopecuarialucrativa.trator",
+  "appName": "GPL Trator",
+  "webDir": "www",
+  "server": {
+    "url": "https://gestaopecuarialucrativa.com.br/vaqueiro.html?app=trator",
+    "cleartext": false,
+    "allowNavigation": [
+      "gestaopecuarialucrativa.com.br",
+      "script.google.com",
+      "script.googleusercontent.com"
+    ]
+  },
+  "android": {
+    "useLegacyBridge": true,
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}

@@ -1,7 +1,7 @@
-name: App do vaqueiro (Android)
+name: App do trator (Android)
 on:
   push:
-    branches: [app-vaqueiro]
+    branches: [app-trator]
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,7 +18,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Montar o projeto Android
-        working-directory: app-vaqueiro
+        working-directory: app-trator
         run: |
           set -o pipefail
           npm install --no-audit --no-fund 2>&1 | tee ../build.log
@@ -29,29 +29,29 @@ jobs:
           npx cap sync android 2>&1 | tee -a ../build.log
           mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
       - name: Gerar o APK
-        working-directory: app-vaqueiro/android
+        working-directory: app-trator/android
         run: |
           set -o pipefail
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee -a ../../build.log
-          cp app/build/outputs/apk/debug/app-debug.apk ../../gpl-vaqueiro.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../../gpl-trator.apk
       - name: Publicar pra baixar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view vaqueiro-app >/dev/null 2>&1 || gh release create vaqueiro-app --target app-vaqueiro --title "App do vaqueiro (Android)" --notes "Baixe o gpl-vaqueiro.apk e instale no Android do vaqueiro."
-          gh release upload vaqueiro-app gpl-vaqueiro.apk --clobber
+          gh release view trator-app >/dev/null 2>&1 || gh release create trator-app --target app-trator --title "App do trator (Android)" --notes "Baixe o gpl-trator.apk e instale no Android do operador do trator."
+          gh release upload trator-app gpl-trator.apk --clobber
       - name: Guardar o registro se der erro
         if: failure()
         run: |
           git config user.name "build"; git config user.email "build@users.noreply.github.com"
           cp build.log /tmp/build.log || echo "sem log" > /tmp/build.log
-          git fetch origin app-vaqueiro-log || true
+          git fetch origin app-trator-log || true
           git checkout --orphan log-tmp
           git rm -rf --cached . >/dev/null
           cp /tmp/build.log build.log
           git add build.log && git commit -m "registro do build ${{ github.run_id }}"
-          git push -f origin log-tmp:app-vaqueiro-log
+          git push -f origin log-tmp:app-trator-log
       - name: Guardar o registro se der certo
         if: success()
         run: |
@@ -61,4 +61,4 @@ jobs:
           git rm -rf --cached . >/dev/null
           echo "OK ${{ github.run_id }}" > /tmp/ok.txt; cp /tmp/ok.txt build.log
           git add build.log && git commit -m "build ok ${{ github.run_id }}"
-          git push -f origin log-tmp:app-vaqueiro-log
+          git push -f origin log-tmp:app-trator-log

@@ -93,6 +93,9 @@ var TOKEN=(function(){ var q=new URLSearchParams(location.search), t=q.get("v")|
 /* ---- MODO TRATORISTA (v1.4): link do operador de máquinas (?o=...&a=...) ---- */
 var OPM=(function(){ var q=new URLSearchParams(location.search), o=q.get("o"), a=q.get("a");
   try{ if(o&&a) localStorage.setItem("gpl_trat",JSON.stringify({o:o,a:a})); else if(!q.get("v")){ var z=JSON.parse(localStorage.getItem("gpl_trat")||"null"); if(z){ o=z.o; a=z.a; } } }catch(e){}
+  /* v1.7: app do trator sem link guardado = operador da Canaã (não precisa colar nada) */
+  if(!(o&&a)){ var ehTr=/[?&]app=trator/.test(location.search); try{ if(!ehTr) ehTr=localStorage.getItem("gpl_app_trator")==="1"; }catch(e){}
+    if(ehTr&&!q.get("v")){ o="b39fd5d583be"; a="AKfycbwl10JY5bieZPmggtR9VTtTzQGyJKmDOBj7Me75jjhEbHr0JLDHCDb4lXHB3BnsLSk-"; try{ localStorage.setItem("gpl_trat",JSON.stringify({o:o,a:a})); localStorage.setItem("gpl_app_trator","1"); }catch(e){} } }
   return (o&&a)?{o:o,a:a}:null; })();
 function infoL(){ try{ return JSON.parse(localStorage.getItem("gpl_vaq_info")||"null")||{}; }catch(e){ return {}; } }
 var INFO=infoL(), ERRO_LINK="";

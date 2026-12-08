@@ -239,8 +239,18 @@ var IR=null, VGPS=null, VGPS_ERR=0, _vw=null, _vwake=null, _bgId=null;
 var NATIVO=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()), BGEO=null;
 try{ if(NATIVO) BGEO=Capacitor.registerPlugin("BackgroundGeolocation"); }catch(e){ BGEO=null; }
 function gpsPonto(lon,lat,acc,t){ VGPS={ lon:lon, lat:lat, acc:Math.round(acc||0), t:t||Date.now() }; VGPS_ERR=0;
+  if(IR && OPM){ var d0=TR_DENTRO; TR_DENTRO=trDentro([VGPS.lon,VGPS.lat]); if(d0!==TR_DENTRO) render(); if(!TR_DENTRO){ irAtualizar(); trAuto(); return; } }
   if(IR && VGPS.acc<=30){ var r=rotaL(IR)||{ ini:Date.now(), pts:[] }, q=[VGPS.lon,VGPS.lat,VGPS.t], u=r.pts[r.pts.length-1]; if(!u||dM(u,q)>=4){ r.pts.push(q); rotaS(IR,r); } }
-  if(IR) irAtualizar(); }
+  if(IR) irAtualizar(); if(OPM) trAuto(); }
+/* v1.8 trator: cerca da fazenda (só grava dentro) e envio automático do caminho */
+var TR_DENTRO=null, TR_ULT_ENVIO=0;
+function trCerca(){ if(!OPM||!/^AKfycbwl10JY/.test(OPM.a)) return null; var f=(MAPAS_FIXOS.canaa||[]).filter(function(z){ return z.t==="f"; }); return f.length?f[0].c:null; }
+function trDentro(q){ var P=trCerca(); if(!P) return true; var ins=false;
+  for(var i=0,j=P.length-1;i<P.length;j=i++){ var a=P[i],b=P[j]; if(((a[1]>q[1])!==(b[1]>q[1]))&&(q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0])) ins=!ins; }
+  if(ins) return true; for(var k=0;k<P.length;k++){ if(dM(P[k],q)<=300) return true; } return false; }
+async function trAuto(){ var tk=trAtivo(); if(!tk||!navigator.onLine) return; if(Date.now()-TR_ULT_ENVIO<15*60000) return; var id="T"+tk, rota=rotaPraMandar(id); if(!rota) return;
+  TR_ULT_ENVIO=Date.now(); rota.coords=trFino(rota.coords,800); rota.paradas=trParadas(rotaL(id));
+  try{ await fetch("https://script.google.com/macros/s/"+OPM.a+"/exec",{method:"POST",body:JSON.stringify({ acao:"enviar_rota", data:{ token:tk, km:rota.km, min:rota.min, ini:rota.ini, fim:rota.fim, coords:rota.coords, paradas:rota.paradas } }),credentials:"omit"}); }catch(e){ TR_ULT_ENVIO=0; } }
 function nrm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim(); }
 function mapaFazV(){ if(LOCALM){ var kl=nrm(LOCALM.fazenda); return /estrela/.test(kl)?MAPAS_FIXOS.estrela:(/canaa/.test(kl)?MAPAS_FIXOS.canaa:[]); }
   if(INFO.mapa&&INFO.mapa.pastos&&INFO.mapa.pastos.length) return INFO.mapa.pastos; var k=nrm(INFO.fazenda); return /estrela/.test(k)?MAPAS_FIXOS.estrela:(/canaa/.test(k)?MAPAS_FIXOS.canaa:[]); }
@@ -255,9 +265,7 @@ function gpsLigar(){ if(_vw!==null) return;
       .then(function(id){ _bgId=id; }).catch(function(){ _vw=null; });
     return; }
   if(!navigator.geolocation) return;
-  _vw=navigator.geolocation.watchPosition(function(p){ VGPS={ lon:p.coords.longitude, lat:p.coords.latitude, acc:Math.round(p.coords.accuracy), t:Date.now() }; VGPS_ERR=0;
-    if(IR && VGPS.acc<=30){ var r=rotaL(IR)||{ ini:Date.now(), pts:[] }, q=[VGPS.lon,VGPS.lat,VGPS.t], u=r.pts[r.pts.length-1]; if(!u||dM(u,q)>=4){ r.pts.push(q); rotaS(IR,r); } }
-    if(IR) irAtualizar(); },
+  _vw=navigator.geolocation.watchPosition(function(p){ gpsPonto(p.coords.longitude,p.coords.latitude,p.coords.accuracy,Date.now()); },
     function(e){ VGPS_ERR=e.code||2; if(IR) irAtualizar(); },{ enableHighAccuracy:true, maximumAge:0, timeout:30000 }); }
 function gpsDesligar(){ try{ if(_vw==="bg"){ if(_bgId&&BGEO) BGEO.removeWatcher({ id:_bgId }); _bgId=null; } else if(_vw!==null) navigator.geolocation.clearWatch(_vw); }catch(e){} _vw=null; try{ if(_vwake){ _vwake.release(); _vwake=null; } }catch(e){} }
 function acordar(){ try{ if(navigator.wakeLock&&!_vwake) navigator.wakeLock.request("screen").then(function(w){ _vwake=w; w.addEventListener("release",function(){ _vwake=null; }); }).catch(function(){}); }catch(e){} }
@@ -307,7 +315,9 @@ async function trGet(ac,q,d){ var r=await fetch(trUrl(ac,q,d),{credentials:"omit
 function trLS(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||"null"); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
 function trAtivo(){ return trLS("gpl_trat_ativo")||""; }
 async function trCarregar(){
-  try{ var j=await trGet("ver_operador","&token="+encodeURIComponent(OPM.o)); if(j.ok){ trLS("gpl_trat_lista",j); TR_SV=j.servicos; TR_NOME=j.nome; TR_MSG=""; } else TR_MSG=j.erro||"Link não encontrado."; }
+  try{ var j=await trGet("ver_operador","&token="+encodeURIComponent(OPM.o)); if(j.ok){ trLS("gpl_trat_lista",j); TR_SV=j.servicos; TR_NOME=j.nome; TR_MSG="";
+      var at0=trAtivo(); if(at0&&!TR_SV.some(function(x){ return x.Token===at0; })){ trLS("gpl_trat_ativo",null); IR=null; gpsDesligar(); }
+      if(!trAtivo()&&TR_SV.length) trIniciar(TR_SV[0].Token); } else TR_MSG=j.erro||"Link não encontrado."; }
   catch(e){ var c=trLS("gpl_trat_lista"); if(c){ TR_SV=c.servicos; TR_NOME=c.nome; TR_MSG=""; } else TR_MSG="Sem sinal. Abra uma vez com sinal para carregar seus serviços."; }
   render(); }
 function trKmTxt(){ var r=IR?rotaL(IR):null; return r?rotaKm(r).toFixed(2).replace(".",",")+" km":"0 km"; }
@@ -317,7 +327,8 @@ function telaTrator(){
   var at=trAtivo();
   h+=TR_SV.map(function(s){ var on=(at===s.Token);
     return '<div class="c"><div class="lbl">'+esc(s.Area)+' · '+esc(s.Servico)+'</div><div class="mini">'+esc(s.Trator)+' · horímetro inicial '+esc(String(s.Horimetro_Inicial))+'</div>'
-      +(on?'<div style="background:#1B5E20;color:#fff;border-radius:12px;padding:12px;margin:10px 0;font-weight:800">Gravando o caminho · <span id="trKm">'+trKmTxt()+'</span><div style="font-weight:400;font-size:13px;opacity:.9">pode apagar a tela e guardar o celular no bolso</div></div>'
+      +(on?(TR_DENTRO===false?'<div style="background:#fff6e0;color:#5c4400;border-radius:12px;padding:12px;margin:10px 0;font-weight:800">Fora da fazenda<div style="font-weight:400;font-size:13px">começa a gravar sozinho quando chegar. Pode guardar o celular no bolso.</div></div>'
+        :'<div style="background:#1B5E20;color:#fff;border-radius:12px;padding:12px;margin:10px 0;font-weight:800">Gravando o caminho · <span id="trKm">'+trKmTxt()+'</span><div style="font-weight:400;font-size:13px;opacity:.9">pode apagar a tela e guardar o celular no bolso</div></div>')
         :'<button class="btn" style="margin-top:10px" onclick="trIniciar(\''+esc(s.Token)+'\')">Começar o serviço (liga o GPS)</button>')
       +'<div class="lbl" style="margin-top:12px">Horímetro final</div><input id="hf_'+esc(s.Token)+'" type="text" inputmode="decimal" autocomplete="off" placeholder="0,0">'
       +'<button class="btn" style="margin-top:10px" onclick="trTerminar(\''+esc(s.Token)+'\')">Terminar serviço</button></div>'; }).join("");
@@ -329,7 +340,7 @@ function trIniciar(tk){ trLS("gpl_trat_ativo",tk); IR="T"+tk; if(!rotaL(IR)) rot
 function trFino(coords,max){ var a=String(coords||"").split(";").filter(Boolean); if(a.length<=max) return a.join(";"); var k=a.length/max, o=[]; for(var i=0;i<max;i++) o.push(a[Math.floor(i*k)]); o.push(a[a.length-1]); return o.join(";"); }
 /* v1.5: paradas = trator ficou 3 min ou mais no mesmo lugar (o GPS só marca ponto quando anda). Formato: lon,lat,minutos,hora;... */
 function trParadas(r){ var P=(r&&r.pts)||[], o=[];
-  for(var i=1;i<P.length;i++){ var g=(P[i][2]||0)-(P[i-1][2]||0); if(g>=180000&&dM(P[i-1],P[i])<60){ var d=new Date(P[i-1][2]); o.push(P[i-1][0].toFixed(6)+","+P[i-1][1].toFixed(6)+","+Math.round(g/60000)+","+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)); } }
+  for(var i=1;i<P.length;i++){ var g=(P[i][2]||0)-(P[i-1][2]||0); if(g>=180000&&g<8*3600000&&dM(P[i-1],P[i])<60){ var d=new Date(P[i-1][2]); o.push(P[i-1][0].toFixed(6)+","+P[i-1][1].toFixed(6)+","+Math.round(g/60000)+","+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)); } }
   return o.join(";"); }
 function trTerminar(tk){
   var el=$("hf_"+tk), hf=parseFloat(String((el||{}).value||"").replace(",","."));

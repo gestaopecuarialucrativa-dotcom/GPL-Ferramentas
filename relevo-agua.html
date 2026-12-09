@@ -66,6 +66,8 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 .modo-op i{flex:none;width:16px;height:16px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .modo-op .ib{background:#EF9F27;border-radius:50%}.modo-op .ic2{background:#8a6100}
 .zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zpct{align-self:center;background:rgba(22,38,26,.78);color:#fff;font:700 11px Inter,Arial;border-radius:6px;padding:2px 6px}
+.barmapa{display:flex;gap:6px;margin-top:6px}.barmapa button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid #c9d3cb;background:#fff;color:var(--vd);font:700 14px Inter,Arial;cursor:pointer}.barmapa button.pr{background:var(--vd);border-color:var(--vd);color:#fff}
 .zoom button{width:40px;height:40px;border-radius:10px;border:none;background:rgba(255,255,255,.95);color:var(--vd);font:800 20px Inter,Arial;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer}
 .fundo{display:flex;gap:6px;margin-bottom:8px}
 .fundo button{flex:1;background:#fff;border:1.5px solid var(--ln);border-radius:10px;padding:7px 4px;font:700 12.5px Inter,Arial;color:var(--tx);cursor:pointer}
@@ -131,8 +133,11 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
   </div>
   <div class="st oculto" id="fundoAviso" style="margin:0 0 8px"></div>
   <div class="mapw"><canvas id="cv"></canvas>
-    <div class="zoom"><button type="button" onclick="zoomMapa(2)" aria-label="Aproximar">+</button><button type="button" onclick="zoomMapa(0.5)" aria-label="Afastar">−</button><button type="button" onclick="zoomMapa(0)" aria-label="Mapa inteiro" style="font-size:11px">Tudo</button></div>
+    <div class="zoom"><button type="button" onclick="zoomMapa(2)" aria-label="Aproximar">+</button><div class="zpct" id="zPct">100%</div><button type="button" onclick="zoomMapa(0.5)" aria-label="Afastar">−</button><button type="button" onclick="zoomMapa(0)" aria-label="Mapa inteiro" style="font-size:12px">100%</button></div>
   </div>
+  <div class="barmapa" id="barMapa"></div>
+  <div class="dica oculto" id="editDica" style="margin-top:6px"></div>
+  <div id="barMsg"></div>
   <div class="leg"><span id="lgMin"></span><div class="bar" id="lgBar"></div><span id="lgMax"></span></div>
   <div class="legl" id="legAgua"><span><i style="background:#2E7D32"></i>atende (mangueira indicada no resultado)</span><span><i style="background:#c98a00"></i>água fraca</span><span><i style="background:#8a8f8b"></i>não chega</span></div>
   <p class="hint" id="hintAgua" style="margin-top:6px">Escolha um ícone e toque no mapa para pôr o ponto. Arraste um ponto com o dedo para mudar de lugar. Toque num ponto para mudar nome, cabeças ou tirar.</p>
@@ -219,7 +224,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'projetos-fazenda v3.4';
+var APP_VER = 'projetos-fazenda v3.6';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -636,6 +641,8 @@ function desenharBase(){
   });
   if (comSat) { ctx.font = '600 ' + (9 * dpr) + 'px Inter,Arial'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText('Imagem: Esri', W - 4 * dpr, H - 3 * dpr); }
   fundoBotoes();
+  var zp = Math.round((V.bb[2] - V.bb[0]) / (V.vb[2] - V.vb[0]) * 100);
+  $('zPct').textContent = zp + '%'; $('zPct').classList.toggle('oculto', zp <= 100);   // no mapa inteiro, o botão "100%" já diz
 }
 
 /* ---------- fundo de satélite (Esri World Imagery; precisa de internet) ---------- */
@@ -738,6 +745,74 @@ function alcaPor(ctx, a, b, info){
   ctx.beginPath(); ctx.moveTo(x - 3.5 * dpr, y); ctx.lineTo(x + 3.5 * dpr, y); ctx.moveTo(x, y - 3.5 * dpr); ctx.lineTo(x, y + 3.5 * dpr); ctx.lineWidth = 1.6 * dpr; ctx.stroke();
   info.x = x; info.y = y; info.ll = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; ALCAS.push(info);
 }
+/* barra embaixo do mapa: traçar, desfazer e salvar sem sair do mapa */
+var _barra = '';
+function barraUpd(){
+  var h = '', sv = '<button type="button" onclick="salvarNuvem(1)">Salvar</button>', ed = '<button type="button" onclick="editarIni()">Editar linha</button>';
+  if (EDIT) h = '<button type="button" class="pr" onclick="editarFim()">Pronto</button><button type="button" onclick="editarDesfazer()">Desfazer</button>' + sv;
+  else if (MODO === 'cerca') {
+    h = CTR ? '<button type="button" class="pr" onclick="cercaFim()">Pronto</button><button type="button" onclick="cercaDesfazer()">Desfazer</button>' + sv
+            : '<button type="button" class="pr" onclick="cercaTracarIni()">Traçar cerca</button>' + ed + sv;
+  } else if (TRACAR) h = '<button type="button" class="pr" onclick="tracarFim()">Pronto</button><button type="button" onclick="tracarDesfazer()">Desfazer</button>' + sv;
+  else { var b = achar(SEL); h = (b && b.tipo === 'beb' ? '<button type="button" class="pr" onclick="tracarIni()">Traçar mangueira</button>' : '') + ed + sv; }
+  if (h !== _barra) { $('barMapa').innerHTML = h; _barra = h; }
+}
+/* ---------- Editar linha: escolhe uma cerca ou mangueira já feita e muda (Desfazer volta a última mudança) ---------- */
+var EDIT = null;   // { id: linha escolhida (null = esperando o toque), tipo: 'cerca'|'beb', hist: [] }
+function editarIni(){
+  if (!V || !PRJ) return;
+  if (FERR) escolherFerr(FERR);   // desliga o ícone escolhido
+  TRACAR = null; CTR = null; MOVER = null; TOQUE = null; tracarDica(); cercaDicaUpd(); $('toque').classList.add('oculto');
+  EDIT = { id: null, tipo: null, hist: [] }; editarDica(); atualizar();
+}
+function editarDica(){
+  var d = $('editDica');
+  if (!EDIT) { d.classList.add('oculto'); return; }
+  if (!EDIT.id) d.textContent = 'Toque em cima da ' + (MODO === 'cerca' ? 'cerca' : 'mangueira') + ' que você quer mudar.';
+  else d.textContent = (EDIT.tipo === 'cerca' ? 'Editando ' + (cercaAchar(EDIT.id) || {}).nome + ' · ' + fmt(compPts((cercaAchar(EDIT.id) || { pts: [] }).pts)) + ' m. Arraste as bolinhas, puxe o + para dobrar ou toque no mapa para continuar da ponta mais perto.'
+                                              : 'Editando a mangueira do ' + nomeCurto((achar(EDIT.id) || {}).nome || '') + '. Arraste as bolinhas ou puxe o + para dobrar.') +
+                     (EDIT.hist.length ? ' ' + EDIT.hist.length + ' mudança(s).' : '');
+  d.classList.remove('oculto');
+}
+function editarLinhaDe(){   // a lista de pontos que está sendo editada
+  if (!EDIT || !EDIT.id) return null;
+  if (EDIT.tipo === 'cerca') { var t = cercaAchar(EDIT.id); return t ? t.pts : null; }
+  var b = achar(EDIT.id); if (!b) return null; b.rota = b.rota || []; return b.rota;
+}
+function editarGuardar(){ var l = editarLinhaDe(); if (l) EDIT.hist.push(l.map(function(p){ return p.slice(); })); }
+function editarDesfazer(){
+  var l = editarLinhaDe(); if (!l || !EDIT.hist.length) return;
+  var v = EDIT.hist.pop(); l.length = 0; v.forEach(function(p){ l.push(p); });
+  editarDica(); atualizar();
+}
+function editarFim(){ var e = EDIT; EDIT = null; editarDica(); if (e && e.tipo === 'beb') { SEL = e.id; atualizar(); mostrarSel(); } else atualizar(); }
+function segDist(px, py, a, b){
+  var dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / L)) : 0;
+  return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+}
+function linhaPerto(px, py){   // cerca ou mangueira mais perto do toque (na tela)
+  var best = null, lim = 22 * V.dpr;
+  function olha(pts, info){ for (var k = 1; k < pts.length; k++) { var d = segDist(px, py, proj(pts[k - 1][0], pts[k - 1][1]), proj(pts[k][0], pts[k][1])); if (d < lim && (!best || d < best.d)) { best = info; best.d = d; } } }
+  if (MODO === 'cerca') (PRJ.cerca ? PRJ.cerca.trechos : []).forEach(function(t){ olha(t.pts, { tipo: 'cerca', id: t.id }); });
+  else (calcular().ls || []).forEach(function(l){ olha(l.cs.map(function(c){ return [c.lon, c.lat]; }), { tipo: 'beb', id: l.b.id }); });
+  return best;
+}
+function editarToque(px, py, lon, lat){
+  if (!EDIT.id) {
+    var lp = linhaPerto(px, py);
+    if (!lp) { $('editDica').textContent = 'Não achei linha aí. Toque bem em cima da ' + (MODO === 'cerca' ? 'cerca' : 'mangueira') + '.'; return; }
+    EDIT.id = lp.id; EDIT.tipo = lp.tipo; EDIT.hist = [];
+    if (lp.tipo === 'beb') SEL = lp.id;
+    editarDica(); atualizar(); return;
+  }
+  if (EDIT.tipo === 'cerca') {   // continua a cerca pela ponta mais perto do toque
+    var t = cercaAchar(EDIT.id); if (!t || !t.pts.length) return;
+    editarGuardar();
+    var a = proj(t.pts[0][0], t.pts[0][1]), z = proj(t.pts[t.pts.length - 1][0], t.pts[t.pts.length - 1][1]);
+    if (Math.hypot(a[0] - px, a[1] - py) < Math.hypot(z[0] - px, z[1] - py)) t.pts.unshift([lon, lat]); else t.pts.push([lon, lat]);
+    editarDica(); atualizar();
+  }
+}
 function alcaPerto(px, py){
   var best = null, lim = 16 * V.dpr;
   ALCAS.forEach(function(a){ var d = Math.hypot(a.x - px, a.y - py); if (d < lim && (!best || d < best.d)) { best = a; best.d = d; } });
@@ -745,7 +820,7 @@ function alcaPerto(px, py){
 }
 function desenhar(){
   var cv = $('cv'), ctx = cv.getContext('2d'), dpr = V.dpr, R = calcular();
-  ctx.drawImage(BASE, 0, 0); ALCAS = [];
+  ctx.drawImage(BASE, 0, 0); ALCAS = []; barraUpd();
   if (R.res && MODO !== 'cerca') {
     var pr = proj(R.res.lon, R.res.lat);
     R.caps.forEach(function(c){ var q = proj(c.c.lon, c.c.lat); ctx.setLineDash([6 * dpr, 4 * dpr]); ctx.lineWidth = 3 * dpr; ctx.strokeStyle = '#378ADD'; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(pr[0], pr[1]); ctx.stroke(); ctx.setLineDash([]); });
@@ -896,7 +971,7 @@ function tracarIni(){
   var b = achar(SEL); if (!b) return;
   if (!pontos('res').length) { alert('Marque o reservatório primeiro.'); return; }
   if (FERR) escolherFerr(FERR);
-  TRACAR = b.id; b.rota = []; MOVER = null;
+  TRACAR = b.id; b.rota = []; MOVER = null; EDIT = null; editarDica();
   $('toque').classList.add('oculto'); tracarDica(); atualizar();
   $('secMapa').scrollIntoView({ behavior: 'smooth' });
 }
@@ -905,7 +980,7 @@ function tracarDica(){
   if (!TRACAR || !b) { d.classList.add('oculto'); return; }
   var n = (b.rota || []).length;
   d.innerHTML = 'Saindo do reservatório, toque pelo caminho da mangueira até o ' + esc(nomeCurto(b.nome)) + '. ' + (n ? n + ' curva(s) marcada(s).' : '') +
-    '<div class="bt" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" onclick="tracarDesfazer()">Desfazer a última</button><button class="mini" onclick="tracarFim()">Pronto</button></div>';
+    '<div class="bt oculto"><button class="mini" onclick="tracarDesfazer()">Desfazer a última</button><button class="mini" onclick="tracarFim()">Pronto</button></div>';
   d.classList.remove('oculto');
 }
 function tracarDesfazer(){ var b = achar(TRACAR); if (b && b.rota && b.rota.length) { b.rota.pop(); tracarDica(); atualizar(); } }
@@ -922,6 +997,7 @@ function tocarMapa(cx, cy){
   if (!V) return;
   var r = $('cv').getBoundingClientRect(), fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
   var ll0 = vLL(fx, fy), lon = ll0[0], lat = ll0[1];
+  if (EDIT) { editarToque(fx * V.w, fy * V.h, lon, lat); return; }
   if (MODO === 'cerca') {
     var tc = cercaAchar(CTR);
     if (tc) { tc.pts.push([lon, lat]); cercaDicaUpd(); atualizar(); }
@@ -949,6 +1025,13 @@ var ARR = null, _semClique = false;
 function arrIni(cx, cy){
   if (!V || MOVER) return false;
   var r = $('cv').getBoundingClientRect(), px = (cx - r.left) / r.width * V.w, py = (cy - r.top) / r.height * V.h;
+  if (EDIT) {   // editando: só mexe na linha escolhida
+    if (!EDIT.id) return false;
+    var ea = alcaPerto(px, py), ev = MODO === 'cerca' ? cercaVertPerto(px, py) : curvaPerto(px, py);
+    if (ev && (ev.id || (ev.b && ev.b.id)) === EDIT.id) { ARR = MODO === 'cerca' ? { cerca: ev, x: cx, y: cy, mov: false } : { curva: { id: ev.b.id, i: ev.i }, x: cx, y: cy, mov: false }; return true; }
+    if (ea && (ea.cerca || ea.curva) === EDIT.id) { ARR = { alca: ea, x: cx, y: cy, mov: false }; return true; }
+    return false;
+  }
   if (MODO === 'cerca') {
     var cc = cercaVertPerto(px, py);
     if (cc) { ARR = { cerca: cc, x: cx, y: cy, mov: false }; return true; }
@@ -969,6 +1052,7 @@ function arrIni(cx, cy){
 function arrMov(cx, cy){
   if (!ARR) return;
   if (!ARR.mov && Math.hypot(cx - ARR.x, cy - ARR.y) < 8) return;
+  if (!ARR.mov && EDIT && EDIT.id) editarGuardar();   // primeiro movimento: guarda como estava, para o Desfazer
   ARR.mov = true;
   if (ARR.alca) {   // puxou o "+": entra um ponto novo ali e segue arrastando ele
     var al = ARR.alca; ARR.alca = null;
@@ -993,6 +1077,7 @@ function arrMov(cx, cy){
 function arrFim(cx, cy){
   if (!ARR) return;
   var a = ARR; ARR = null;
+  if (EDIT) { if (a.mov) { atualizar(); editarDica(); } else tocarMapa(cx, cy); return; }
   if (a.alca) { tocarMapa(cx, cy); return; }   // só tocou no "+", sem puxar: vale como toque comum
   if (a.cerca) { if (a.mov) atualizar(); else tocarMapa(cx, cy); return; }
   if (a.curva) {
@@ -1128,7 +1213,7 @@ function escolherModo(m){
   MODO = m;
   $('topTit').textContent = m === 'agua' ? 'Projeto de bebedouro' : m === 'cerca' ? 'Cerca nova' : 'O que vamos fazer?';
   document.title = (m === 'agua' ? 'Projeto de bebedouro' : m === 'cerca' ? 'Cerca nova' : 'Projetos da Fazenda') + ' · GPL';
-  TRACAR = null; CTR = null; FERR = null; MOVER = null; SEL = null; TOQUE = null;
+  TRACAR = null; CTR = null; FERR = null; MOVER = null; SEL = null; TOQUE = null; EDIT = null; editarDica();
   var bs = $('ferr').getElementsByTagName('button'); for (var i = 0; i < bs.length; i++) bs[i].classList.remove('on');
   $('ferrDica').classList.add('oculto'); $('toque').classList.add('oculto'); cercaDicaUpd();
   aplicarModo();
@@ -1172,22 +1257,21 @@ function cercaTracarIni(){
   if (!V || !PRJ) return;
   PRJ.cerca = PRJ.cerca || { trechos: [] };
   var t = { id: novoId(), nome: 'Cerca ' + (PRJ.cerca.trechos.length + 1), pts: [] };
-  PRJ.cerca.trechos.push(t); CTR = t.id; cercaDicaUpd(); atualizar();
+  PRJ.cerca.trechos.push(t); CTR = t.id; EDIT = null; editarDica(); cercaDicaUpd(); atualizar();
   $('secMapa').scrollIntoView({ behavior: 'smooth' });
 }
 function cercaDicaUpd(){
   var d = $('cercaDica'), t = cercaAchar(CTR);
   if (!t) { d.classList.add('oculto'); return; }
   d.innerHTML = 'Toque no mapa por onde a ' + esc(t.nome) + ' passa, do começo ao fim. ' + (t.pts.length ? t.pts.length + ' ponto(s) · ' + fmt(compPts(t.pts)) + ' m.' : '') +
-    '<div class="bt" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" onclick="cercaDesfazer()">Desfazer o último</button><button class="mini" onclick="cercaFim()">Pronto</button></div>';
+    '<div class="bt oculto"><button class="mini" onclick="cercaDesfazer()">Desfazer o último</button><button class="mini" onclick="cercaFim()">Pronto</button></div>';
   d.classList.remove('oculto');
 }
 function cercaDesfazer(){ var t = cercaAchar(CTR); if (t && t.pts.length) { t.pts.pop(); cercaDicaUpd(); atualizar(); } }
 function cercaFim(){
   var t = cercaAchar(CTR); CTR = null;
   if (t && t.pts.length < 2) PRJ.cerca.trechos = PRJ.cerca.trechos.filter(function(x){ return x !== t; });
-  cercaDicaUpd(); atualizar();
-  $('secCerca').scrollIntoView({ behavior: 'smooth' });
+  cercaDicaUpd(); atualizar();   // fica no mapa (o orçamento atualiza embaixo)
 }
 function cercaTirar(id){ var t = cercaAchar(id); if (t && confirm('Tirar "' + t.nome + '"?')) { PRJ.cerca.trechos = PRJ.cerca.trechos.filter(function(x){ return x.id !== id; }); if (CTR === id) CTR = null; cercaDicaUpd(); atualizar(); } }
 function cercaNome(id, v){ var t = cercaAchar(id); if (t) { t.nome = v; salvarPrj(); desenhar(); } }
@@ -1287,8 +1371,8 @@ function desenharCerca(ctx, usados, lst){
     ctx.lineJoin = 'round';
     ctx.lineWidth = 6.5 * dpr; ctx.strokeStyle = 'rgba(40,30,10,.75)'; traco(); ctx.stroke();
     ctx.lineWidth = 3.4 * dpr; ctx.strokeStyle = '#FFC93C'; traco(); ctx.stroke();
-    var ativo = CTR === t.id;
-    for (var k = 1; k < t.pts.length; k++) alcaPor(ctx, t.pts[k - 1], t.pts[k], { cerca: t.id, i: k });
+    var ativo = CTR === t.id || (EDIT && EDIT.id === t.id);
+    if (ativo) for (var k = 1; k < t.pts.length; k++) alcaPor(ctx, t.pts[k - 1], t.pts[k], { cerca: t.id, i: k });
     t.pts.forEach(function(p){ var q = proj(p[0], p[1]), r = (ativo ? 5 : 4) * dpr; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.8 * dpr; ctx.strokeStyle = '#5c4500'; ctx.stroke(); usados.push([q[0] - r, q[1] - r, q[0] + r, q[1] + r]); });
     if (t.pts.length >= 2) { var m = t.pts[Math.floor((t.pts.length - 1) / 2)], m2 = t.pts[Math.floor((t.pts.length - 1) / 2) + 1]; lst.push({ q: proj((m[0] + m2[0]) / 2, (m[1] + m2[1]) / 2), t: t.nome + ' · ' + fmt(compPts(t.pts)) + ' m' }); }
   });
@@ -1385,7 +1469,7 @@ function listarNuvem(){
     }).join('');
   }).catch(function(){ el.innerHTML = '<div class="st wa">A planilha não respondeu. Confira a internet e tente de novo.</div>' + deNovo; });
 }
-function salvarNuvem(){
+function salvarNuvem(daBarra){
   if (!V || !PRJ || !G || !F) return;
   if (!pSenha() && !pSenhaPedir()) return;
   var sug = PRJ.nomeNuvem || ((PRJ.faz || 'Fazenda') + ' · ' + (MODO === 'cerca' ? 'cerca' : 'bebedouro'));
@@ -1398,7 +1482,7 @@ function salvarNuvem(){
   PRJ.cercaPar = cpLer();   // medidas e preços da cerca vão junto (abrir em outro aparelho mostra o mesmo orçamento)
   var z = new Array(G.z.length); for (var i = 0; i < z.length; i++) z[i] = isNaN(G.z[i]) ? null : Math.round(G.z[i] * 10);
   var dados = JSON.stringify({ v: 1, modo: MODO, arq: PRJ.arq, bb: V.bb, F: F, G: { lon0: G.lon0, lat0: G.lat0, res: G.res, nx: G.nx, ny: G.ny, z: z }, PRJ: PRJ });
-  var el = $(MODO === 'cerca' ? 'cercaRes' : 'linhas'), aviso = document.createElement('div');
+  var el = daBarra ? $('barMsg') : $(MODO === 'cerca' ? 'cercaRes' : 'linhas'), aviso = document.createElement('div');
   aviso.className = 'st'; aviso.textContent = 'Salvando na planilha…'; el.parentNode.insertBefore(aviso, el);
   projPost({ acao: 'salvar', id: PRJ.idNuvem, nome: nome, tipo: MODO, fazenda: PRJ.faz || '', dados: dados }).then(function(j){
     if (j && j.ok) { aviso.className = 'st ok'; aviso.textContent = (novo ? 'Projeto salvo: ' : 'Projeto atualizado: ') + nome + '.'; salvarPrj(); }

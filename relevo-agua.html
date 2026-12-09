@@ -113,7 +113,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
   <div class="st oculto" id="fundoAviso" style="margin:0 0 8px"></div>
   <div class="mapw"><canvas id="cv"></canvas></div>
   <div class="leg"><span id="lgMin"></span><div class="bar" id="lgBar"></div><span id="lgMax"></span></div>
-  <div class="legl"><span><i style="background:#2E7D32"></i>32 mm atende</span><span><i style="background:#185FA5"></i>usar 50 mm</span><span><i style="background:#c98a00"></i>água fraca</span><span><i style="background:#8a8f8b"></i>não chega</span></div>
+  <div class="legl"><span><i style="background:#2E7D32"></i>atende (mangueira indicada no resultado)</span><span><i style="background:#c98a00"></i>água fraca</span><span><i style="background:#8a8f8b"></i>não chega</span></div>
   <p class="hint" style="margin-top:6px">Escolha um ícone e toque no mapa para pôr o ponto. Arraste um ponto com o dedo para mudar de lugar. Toque num ponto para mudar nome, cabeças ou tirar.</p>
   <div class="toque oculto" id="toque"></div>
 </div>
@@ -151,7 +151,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'relevo-agua v2.4.1';
+var APP_VER = 'relevo-agua v2.5';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -477,15 +477,41 @@ function hw(di, dh, L){ return dh > 0 ? 0.2785 * 140 * Math.pow(di, 2.63) * Math
 function cabDe(b){ return b.cab != null && b.cab !== '' ? +b.cab : +PRJ.cab || 0; }
 function consDe(b){ return b.cons != null && b.cons !== '' ? +b.cons : +PRJ.cons || 0; }   // consumo do lote do bebedouro; em branco = o do projeto
 function loteTxt(b){ return cabDe(b) + ' cab' + (b.cat ? ' · ' + b.cat : '') + ' · ' + fmt(consDe(b)) + ' L/cab'; }
-function calcLinha(res, b){
-  var L = distM(res, b) * 1.1, zr = zP(res) + (+PRJ.base || 0), zb = zP(b), dh = zr - zb - 0.5;
-  var q32 = hw(0.0262, dh, L), q50 = hw(0.042, dh, L), dia = cabDe(b) * consDe(b), prec = dia / HORAS_REPOR;
-  var st = dh <= 0 ? 'nao' : (q32 >= prec ? 'ok32' : (q50 >= prec ? 'ok50' : 'fraco'));
-  return { b: b, L: L, dh: dh, q32: q32, q50: q50, dia: dia, prec: prec, st: st };
+/* mangueiras de polietileno: medida externa (como se compra) e diâmetro por dentro usado na conta */
+var BITOLAS = [{ mm: 25, di: 0.0204 }, { mm: 32, di: 0.0262 }, { mm: 40, di: 0.0326 }, { mm: 50, di: 0.042 }];
+function caminhoDe(res, b){ return [res].concat((b.rota || []).map(function(v){ return { lon: v[0], lat: v[1] }; })).concat([b]); }
+function compCaminho(cs){ var L = 0; for (var i = 1; i < cs.length; i++) L += distM(cs[i - 1], cs[i]); return L; }
+/* perfil do caminho: alto acima do reservatório (trava) e pontos altos no meio (ventosa) */
+function perfil(cs, zr){
+  var pts = [], acum = 0;
+  for (var i = 1; i < cs.length; i++) {
+    var a = cs[i - 1], c = cs[i], d = distM(a, c), n = Math.max(1, Math.ceil(d / 10));
+    for (var k = (i === 1 ? 0 : 1); k <= n; k++) { var t = k / n; pts.push({ s: acum + d * t, z: zEm(a.lon + (c.lon - a.lon) * t, a.lat + (c.lat - a.lat) * t) }); }
+    acum += d;
+  }
+  var trava = null, vent = [], minAte = Infinity, pico = null;
+  pts.forEach(function(p, i){
+    if (isNaN(p.z)) return;
+    if (p.s > 15 && acum - p.s > 15 && p.z > zr + 1 && (!trava || p.z > trava.z)) trava = p;
+    if (p.z < minAte) minAte = p.z;
+    if (p.z - minAte >= 2 && (!pico || p.z > pico.z)) pico = p;
+    if (pico && pico.z - p.z >= 1) { vent.push(pico); minAte = p.z; pico = null; }
+  });
+  return { trava: trava, vent: vent };
 }
+function calcLinha(res, b){
+  var cs = caminhoDe(res, b), tracado = !!(b.rota && b.rota.length);
+  var L = tracado ? compCaminho(cs) : distM(res, b) * 1.1, zr = zP(res) + (+PRJ.base || 0), zb = zP(b), dh = zr - zb - 0.5;
+  var dia = cabDe(b) * consDe(b), prec = dia / HORAS_REPOR, pf = perfil(cs, zr);
+  var qs = BITOLAS.map(function(g){ return { mm: g.mm, q: hw(g.di, dh, L) }; });
+  var ind = null; qs.forEach(function(x){ if (!ind && x.q >= prec) ind = x; });
+  var st = dh <= 0 || pf.trava ? 'nao' : (ind ? 'ok' : 'fraco');
+  var maior = qs[qs.length - 1];
+  return { b: b, cs: cs, tracado: tracado, L: L, dh: dh, qs: qs, ind: ind, q: ind ? ind.q : maior.q, mm: ind ? ind.mm : maior.mm, dia: dia, prec: prec, st: st, trava: pf.trava, vent: pf.vent };
+}
+function stTxt(l){ return l.st === 'ok' ? 'Indicada: ' + l.ind.mm + ' mm' : ST[l.st].txt; }
 var ST = {
-  ok32: { cor: '#2E7D32', txt: '32 mm atende', cls: 'p32' },
-  ok50: { cor: '#185FA5', txt: 'Usar 50 mm', cls: 'p50' },
+  ok: { cor: '#2E7D32', txt: 'Atende', cls: 'p32' },
   fraco: { cor: '#c98a00', txt: 'Água fraca', cls: 'pfr' },
   nao: { cor: '#8a8f8b', txt: 'Não chega sozinha', cls: 'pna' }
 };
@@ -630,10 +656,16 @@ function desenhar(){
     var pr = proj(R.res.lon, R.res.lat);
     R.caps.forEach(function(c){ var q = proj(c.c.lon, c.c.lat); ctx.setLineDash([6 * dpr, 4 * dpr]); ctx.lineWidth = 3 * dpr; ctx.strokeStyle = '#378ADD'; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(pr[0], pr[1]); ctx.stroke(); ctx.setLineDash([]); });
     R.ls.forEach(function(l){
-      var q = proj(l.b.lon, l.b.lat);
-      ctx.lineWidth = 6 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.moveTo(pr[0], pr[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      function traco(){ ctx.beginPath(); l.cs.forEach(function(c, i){ var q = proj(c.lon, c.lat); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); }
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 6 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.85)'; traco(); ctx.stroke();
       if (l.st === 'nao') ctx.setLineDash([5 * dpr, 4 * dpr]);
-      ctx.lineWidth = 3.4 * dpr; ctx.strokeStyle = ST[l.st].cor; ctx.beginPath(); ctx.moveTo(pr[0], pr[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineWidth = 3.4 * dpr; ctx.strokeStyle = ST[l.st].cor; traco(); ctx.stroke(); ctx.setLineDash([]);
+      var ativo = SEL === l.b.id || (TRACAR && TRACAR === l.b.id);
+      (l.b.rota || []).forEach(function(v){   // curvas do traçado (arrastam com o dedo)
+        var q = proj(v[0], v[1]), r = (ativo ? 5 : 3.5) * dpr;
+        ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.8 * dpr; ctx.strokeStyle = '#123d1d'; ctx.stroke();
+      });
     });
   }
   var tam = 11.5 * dpr, usados = [], lst = [];
@@ -681,10 +713,12 @@ function atualizar(){
   if (!R.res) h = '<div class="st wa">Falta o reservatório. Toque no mapa onde ele vai ficar e escolha "Reservatório aqui".</div>';
   else if (!R.ls.length) h = '<div class="st wa">Falta bebedouro. Toque no mapa e escolha "Bebedouro aqui".</div>';
   R.ls.forEach(function(l){
-    h += '<div class="linha"><div class="t"><b>' + esc(nomeCurto(l.b.nome)) + '</b><span class="pill ' + ST[l.st].cls + '">' + ST[l.st].txt + '</span></div>' +
-      '<div class="d">' + fmt(l.L) + ' m de mangueira · ' + (l.dh > 0 ? 'queda ' + fmt(l.dh, 1) + ' m' : 'fica ' + fmt(-l.dh + 0.5, 1) + ' m acima do reservatório') +
+    h += '<div class="linha"><div class="t"><b>' + esc(nomeCurto(l.b.nome)) + '</b><span class="pill ' + ST[l.st].cls + '">' + stTxt(l) + '</span></div>' +
+      '<div class="d">' + fmt(l.L) + ' m de mangueira ' + (l.tracado ? 'pelo traçado' : '(linha reta +10%)') + ' · ' + (l.dh > 0 ? 'queda ' + fmt(l.dh, 1) + ' m' : 'fica ' + fmt(-l.dh + 0.5, 1) + ' m acima do reservatório') +
       ' · ' + esc(loteTxt(l.b)) + ' (' + L0(l.dia) + ' L/dia)<br>' +
-      (l.dh > 0 ? 'Água por hora: 32 mm ~' + L0(l.q32) + ' L · 50 mm ~' + L0(l.q50) + ' L · precisa ~' + L0(l.prec) + ' L' : 'A água não desce sozinha até aqui.') + '</div></div>';
+      (l.trava ? 'O caminho passa num alto de ' + fmt(l.trava.z) + ' m, acima do reservatório: a água trava ali.' :
+        l.dh > 0 ? 'Água por hora: ' + l.qs.map(function(x){ return x.mm + ' mm ~' + L0(x.q) + ' L'; }).join(' · ') + ' · precisa ~' + L0(l.prec) + ' L' : 'A água não desce sozinha até aqui.') +
+      (l.vent.length && !l.trava ? '<br>Ponto alto no caminho (' + fmt(l.vent[0].z) + ' m, a ' + fmt(l.vent[0].s) + ' m do reservatório): ponha ventosa ali.' : '') + '</div></div>';
   });
   $('linhas').innerHTML = h;
   $('capta').innerHTML = R.caps.map(function(c){
@@ -697,13 +731,21 @@ function atualizar(){
 var _ALT = null;
 function opiniao(R){
   var o = []; _ALT = null;
-  if (!R.res) return ['Marque o reservatório (ou toque em "Sugerir reservatório") para eu calcular.'];
+  if (!R.res) return ['Marque o reservatório (toque no ícone Reservatório e depois no mapa) para eu calcular.'];
   var zr = zP(R.res);
-  var ok32 = R.ls.filter(function(l){ return l.st === 'ok32'; }), ok50 = R.ls.filter(function(l){ return l.st === 'ok50'; });
+  var oks = R.ls.filter(function(l){ return l.st === 'ok'; });
   var fr = R.ls.filter(function(l){ return l.st === 'fraco'; }), na = R.ls.filter(function(l){ return l.st === 'nao'; });
-  if (R.ls.length && ok32.length === R.ls.length) o.push('Todas as linhas funcionam com <b>32 mm</b>. Dá para economizar mangueira.');
-  if (ok50.length) o.push('Usar <b>50 mm</b> em: ' + ok50.map(function(l){ return esc(nomeCurto(l.b.nome)); }).join(', ') + '. Com 32 mm a água chega, mas não repõe o consumo do lote em ' + HORAS_REPOR + ' horas.');
-  na.forEach(function(l){ o.push('<b>' + esc(nomeCurto(l.b.nome)) + '</b> fica mais alto que o reservatório. A água não chega sozinha: suba o reservatório (base mais alta ou outro ponto) ou mude o bebedouro para mais baixo.'); });
+  if (oks.length) {
+    var porMm = {}; oks.forEach(function(l){ (porMm[l.ind.mm] = porMm[l.ind.mm] || []).push(l); });
+    var mms = Object.keys(porMm);
+    if (mms.length === 1 && oks.length === R.ls.length) o.push('Mangueira indicada: <b>' + mms[0] + ' mm</b> em todas as linhas (' + fmt(oks.reduce(function(s, l){ return s + l.L; }, 0)) + ' m no total). É a mais fina que repõe o consumo do lote em ' + HORAS_REPOR + ' horas.');
+    else mms.forEach(function(mm){ var ls = porMm[mm]; o.push('Mangueira <b>' + mm + ' mm</b> (' + fmt(ls.reduce(function(s, l){ return s + l.L; }, 0)) + ' m): ' + ls.map(function(l){ return esc(nomeCurto(l.b.nome)); }).join(', ') + '.'); });
+  }
+  R.ls.forEach(function(l){ if (l.vent.length && !l.trava) o.push('<b>' + esc(nomeCurto(l.b.nome)) + '</b>: o caminho sobe e desce. Ponha ventosa (saída de ar) no ponto alto, a ' + fmt(l.vent[0].s) + ' m do reservatório, senão o ar trava a água.'); });
+  na.forEach(function(l){
+    if (l.trava) o.push('<b>' + esc(nomeCurto(l.b.nome)) + '</b>: o caminho passa num alto de ' + fmt(l.trava.z) + ' m, mais alto que o reservatório. A água trava ali. Mude o traçado por um lugar mais baixo ou suba o reservatório.');
+    else o.push('<b>' + esc(nomeCurto(l.b.nome)) + '</b> fica mais alto que o reservatório. A água não chega sozinha: suba o reservatório (base mais alta ou outro ponto) ou mude o bebedouro para mais baixo.');
+  });
   fr.forEach(function(l){ o.push('<b>' + esc(nomeCurto(l.b.nome)) + '</b>: pouca queda para a distância (' + fmt(l.dh, 1) + ' m em ' + fmt(l.L) + ' m). Mesmo com 50 mm chega fraco. Vale um bebedouro maior que segura água, ou trazer o reservatório para mais perto.'); });
   var s = sugerirRes(R.res, 400);
   if (s && s.z - zr >= 3) {
@@ -728,6 +770,7 @@ function pontoPerto(px, py, semRef){
 var FERR = null;
 var DICAS = { res: 'Toque no mapa onde vai o reservatório', beb: 'Toque no mapa onde vai o bebedouro (pode pôr vários)', cap: 'Toque no mapa onde fica a captação (poço, açude, riacho)' };
 function escolherFerr(t){
+  if (TRACAR) TRACAR = null;
   FERR = FERR === t ? null : t;
   var bs = $('ferr').getElementsByTagName('button');
   for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-t') === FERR);
@@ -748,10 +791,44 @@ function porFerr(lon, lat){
   SEL = null; TOQUE = null; $('toque').classList.add('oculto'); atualizar();
 }
 
+/* ---------- traçado da mangueira (do reservatório até o bebedouro, tocando pelo caminho) ---------- */
+var TRACAR = null;
+function tracarIni(){
+  var b = achar(SEL); if (!b) return;
+  if (!pontos('res').length) { alert('Marque o reservatório primeiro.'); return; }
+  if (FERR) escolherFerr(FERR);
+  TRACAR = b.id; b.rota = []; MOVER = null;
+  $('toque').classList.add('oculto'); tracarDica(); atualizar();
+  $('secMapa').scrollIntoView({ behavior: 'smooth' });
+}
+function tracarDica(){
+  var d = $('ferrDica'), b = achar(TRACAR);
+  if (!TRACAR || !b) { d.classList.add('oculto'); return; }
+  var n = (b.rota || []).length;
+  d.innerHTML = 'Saindo do reservatório, toque pelo caminho da mangueira até o ' + esc(nomeCurto(b.nome)) + '. ' + (n ? n + ' curva(s) marcada(s).' : '') +
+    '<div class="bt" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" onclick="tracarDesfazer()">Desfazer a última</button><button class="mini" onclick="tracarFim()">Pronto</button></div>';
+  d.classList.remove('oculto');
+}
+function tracarDesfazer(){ var b = achar(TRACAR); if (b && b.rota && b.rota.length) { b.rota.pop(); tracarDica(); atualizar(); } }
+function tracarFim(){ var id = TRACAR; TRACAR = null; tracarDica(); SEL = id; atualizar(); mostrarSel(); }
+function tracarTirar(){ var b = achar(SEL); if (b) { b.rota = []; atualizar(); mostrarSel(); } }
+/* curva do traçado perto do toque */
+function curvaPerto(px, py){
+  var best = null, lim = 18 * V.dpr;
+  pontos('beb').forEach(function(b){ (b.rota || []).forEach(function(v, i){ var q = proj(v[0], v[1]), d = Math.hypot(q[0] - px, q[1] - py); if (d < lim && (!best || d < best.d)) best = { b: b, i: i, d: d }; }); });
+  return best;
+}
+
 function tocarMapa(cx, cy){
   if (!V) return;
   var r = $('cv').getBoundingClientRect(), fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
   var lon = V.bb[0] + fx * (V.bb[2] - V.bb[0]), lat = V.bb[3] - fy * (V.bb[3] - V.bb[1]);
+  if (TRACAR) {
+    var tb = achar(TRACAR); if (!tb) { TRACAR = null; tracarDica(); return; }
+    var qb = proj(tb.lon, tb.lat);
+    if (Math.hypot(qb[0] - fx * V.w, qb[1] - fy * V.h) < 22 * V.dpr) { tracarFim(); return; }   // chegou no bebedouro
+    tb.rota = tb.rota || []; tb.rota.push([lon, lat]); tracarDica(); atualizar(); return;
+  }
   if (MOVER) { var m = achar(MOVER); if (m) { m.lon = lon; m.lat = lat; m.sug = false; } MOVER = null; SEL = m ? m.id : null; TOQUE = null; atualizar(); mostrarSel(); return; }
   var p = pontoPerto(fx * V.w, fy * V.h, !!FERR);   // com ícone escolhido, ponto de referência não atrapalha pôr o novo
   if (p) { SEL = p.id; TOQUE = null; atualizar(); mostrarSel(); return; }
@@ -767,7 +844,11 @@ $('cv').addEventListener('click', function(ev){
 var ARR = null, _semClique = false;
 function arrIni(cx, cy){
   if (!V || MOVER) return false;
-  var r = $('cv').getBoundingClientRect(), p = pontoPerto((cx - r.left) / r.width * V.w, (cy - r.top) / r.height * V.h, !!FERR);
+  var r = $('cv').getBoundingClientRect(), px = (cx - r.left) / r.width * V.w, py = (cy - r.top) / r.height * V.h;
+  var cu = curvaPerto(px, py);
+  if (cu) { ARR = { curva: { id: cu.b.id, i: cu.i }, x: cx, y: cy, mov: false }; return true; }
+  if (TRACAR) return false;
+  var p = pontoPerto(px, py, !!FERR);
   if (!p) return false;
   ARR = { id: p.id, x: cx, y: cy, mov: false };
   return true;
@@ -777,6 +858,11 @@ function arrMov(cx, cy){
   if (!ARR.mov && Math.hypot(cx - ARR.x, cy - ARR.y) < 8) return;
   ARR.mov = true;
   var r = $('cv').getBoundingClientRect(), fx = Math.max(0, Math.min(1, (cx - r.left) / r.width)), fy = Math.max(0, Math.min(1, (cy - r.top) / r.height));
+  if (ARR.curva) {   // arrastando uma curva da mangueira
+    var bc = achar(ARR.curva.id); if (!bc || !bc.rota || !bc.rota[ARR.curva.i]) return;
+    bc.rota[ARR.curva.i] = [V.bb[0] + fx * (V.bb[2] - V.bb[0]), V.bb[3] - fy * (V.bb[3] - V.bb[1])];
+    if (!TRACAR) SEL = bc.id; desenhar(); return;
+  }
   var p = achar(ARR.id); if (!p) return;
   p.lon = V.bb[0] + fx * (V.bb[2] - V.bb[0]); p.lat = V.bb[3] - fy * (V.bb[3] - V.bb[1]); p.sug = false;
   SEL = p.id; TOQUE = null; desenhar();
@@ -784,6 +870,12 @@ function arrMov(cx, cy){
 function arrFim(cx, cy){
   if (!ARR) return;
   var a = ARR; ARR = null;
+  if (a.curva) {
+    if (a.mov) { atualizar(); if (!TRACAR) { SEL = a.curva.id; mostrarSel(); } }
+    else if (TRACAR) tocarMapa(cx, cy);
+    else { SEL = a.curva.id; atualizar(); mostrarSel(); }
+    return;
+  }
   if (a.mov) { SEL = a.id; atualizar(); mostrarSel(); }
   else tocarMapa(cx, cy);
 }
@@ -835,6 +927,9 @@ function mostrarSel(){
     (p.tipo === 'beb' ? '<div class="two"><div><label>Categoria</label><input placeholder="ex.: garrote" value="' + esc(p.cat || '') + '" oninput="editarSel(\'cat\',this.value)"></div>' +
       '<div><label>Consumo (L/cab/dia)</label><input type="number" inputmode="decimal" placeholder="' + fmt(+PRJ.cons || 0) + '" value="' + (p.cons == null ? '' : p.cons) + '" oninput="editarSel(\'cons\',this.value)"></div></div>' +
       '<p class="hint" style="margin:6px 0 0">Consumo em branco usa o do projeto (' + fmt(+PRJ.cons || 0) + ' L).</p>' : '') +
+    (p.tipo === 'beb' ? '<div class="bt"><button class="pr" onclick="tracarIni()">' + (p.rota && p.rota.length ? 'Refazer traçado da mangueira' : 'Traçar mangueira') + '</button>' +
+      (p.rota && p.rota.length ? '<button onclick="tracarTirar()">Voltar à linha reta</button>' : '') + '</div>' +
+      (p.rota && p.rota.length ? '<p class="hint" style="margin:6px 0 0">Para ajustar, arraste as bolinhas brancas da mangueira no mapa.</p>' : '') : '') +
     '<div class="bt"><button class="pr" onclick="MOVER=SEL;mostrarSel()">Mudar de lugar</button><button onclick="tirarSel()">Tirar</button><button onclick="SEL=null;atualizar();$(\'toque\').classList.add(\'oculto\')">Pronto</button></div>';
   t.classList.remove('oculto');
 }
@@ -1009,7 +1104,7 @@ function gerarPDF(){
   var mesmoCons = pontos('beb').every(function(b){ return consDe(b) === (+PRJ.cons || 0); });
   var logo = document.querySelector('.top .lg').src, faz = PRJ.faz || 'Fazenda', ops = opiniao(R).map(function(t){ return t.replace(/<div class="bt">.*?<\/div>/g, ''); });
   var linhas = R.ls.map(function(l){
-    return '<tr><td><b>' + esc(nomeCurto(l.b.nome)) + '</b><br><span class="mu">' + esc(loteTxt(l.b)) + '</span></td><td class="n">' + (l.dh > 0 ? fmt(l.dh, 1) + ' m' : '—') + '</td><td class="n">~' + fmt(Math.round(l.L / 10) * 10) + ' m</td><td class="n">' + (l.dh > 0 ? '~' + L0(l.q32) + ' L' : '—') + '</td><td class="n">' + (l.dh > 0 ? '~' + L0(l.q50) + ' L' : '—') + '</td><td><span class="tag ' + ST[l.st].cls + '">' + ST[l.st].txt + '</span></td></tr>';
+    return '<tr><td><b>' + esc(nomeCurto(l.b.nome)) + '</b><br><span class="mu">' + esc(loteTxt(l.b)) + '</span></td><td class="n">' + (l.dh > 0 ? fmt(l.dh, 1) + ' m' : '—') + '</td><td class="n">~' + fmt(Math.round(l.L / 10) * 10) + ' m<br><span class="mu">' + (l.tracado ? 'pelo traçado' : 'linha reta +10%') + '</span></td><td class="n">' + (l.dh > 0 && !l.trava ? '~' + L0(l.q) + ' L<br><span class="mu">com ' + l.mm + ' mm</span>' : '—') + '</td><td class="n">~' + L0(l.prec) + ' L</td><td><span class="tag ' + ST[l.st].cls + '">' + stTxt(l) + '</span>' + (l.vent.length && !l.trava ? '<br><span class="mu">ventosa a ' + fmt(l.vent[0].s) + ' m</span>' : '') + '</td></tr>';
   }).join('');
   var caps = R.caps.map(function(c){ return '<li><b>' + esc(nomeCurto(c.c.nome)) + '</b> até o reservatório: ~' + fmt(Math.round(c.L / 10) * 10) + ' m de mangueira, ' + (c.sobe > 0 ? 'a bomba sobe ~' + fmt(c.sobe, 1) + ' m.' : 'a água desce sozinha.') + '</li>'; }).join('');
   var pts = PRJ.pts.filter(function(p){ return p.tipo !== 'ref'; }).map(function(p){ return '<tr><td>' + esc(nomeCurto(p.nome)) + '</td><td>' + TIPOS[p.tipo] + '</td><td class="n">' + fmt(zP(p)) + ' m</td><td class="mu">' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6) + '</td></tr>'; }).join('');
@@ -1024,8 +1119,8 @@ function gerarPDF(){
   var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>' + css + '</style></head><body>' +
     '<div class="hd"><div><small>PROJETO DE ÁGUA</small><h1>' + esc(faz) + '</h1></div><img src="' + logo + '"></div>' +
     '<div class="kp"><div><b>' + fmt(R.dia / 1000, 1) + ' mil L</b><span>por dia · ' + pontos('beb').reduce(function(s, b){ return s + cabDe(b); }, 0) + ' cab' + (mesmoCons ? ' · ' + fmt(PRJ.cons) + ' L/cab' : ' · consumo de cada lote na tabela') + '</span></div><div><b>' + fmt(PRJ.vol / 1000, 0) + ' mil L</b><span>reservatório</span></div><div><b>' + fmt(R.dias, 1) + ' dias</b><span>de reserva cheio</span></div></div>' +
-    '<img class="mapa" src="' + mapa + '"><div class="leg">Quadrado escuro: reservatório · azul: captação · laranja: bebedouro · linhas: mangueira' + (F.linhas.length ? ' · tracejado laranja: caminho do arquivo' : '') + (FUNDO === 'sat' && SAT && SAT.ok ? ' · imagem de satélite: Esri (pode ser antiga)' : '') + '<i style="background:#2E7D32"></i>32 mm atende<i style="background:#185FA5"></i>usar 50 mm<i style="background:#c98a00"></i>água fraca<i style="background:#8a8f8b"></i>não chega</div>' +
-    '<h2>Bebedouro por bebedouro</h2><table><tr><th>Bebedouro</th><th style="text-align:right">Queda</th><th style="text-align:right">Mangueira</th><th style="text-align:right">Água/hora 32 mm</th><th style="text-align:right">Água/hora 50 mm</th><th>Recomendação</th></tr>' + (linhas || '<tr><td colspan="6">Sem bebedouros.</td></tr>') + '</table>' +
+    '<img class="mapa" src="' + mapa + '"><div class="leg">Quadrado escuro: reservatório · azul: captação · laranja: bebedouro · linhas: mangueira' + (F.linhas.length ? ' · tracejado laranja: caminho do arquivo' : '') + (FUNDO === 'sat' && SAT && SAT.ok ? ' · imagem de satélite: Esri (pode ser antiga)' : '') + '<i style="background:#2E7D32"></i>atende<i style="background:#c98a00"></i>água fraca<i style="background:#8a8f8b"></i>não chega</div>' +
+    '<h2>Bebedouro por bebedouro</h2><table><tr><th>Bebedouro</th><th style="text-align:right">Queda</th><th style="text-align:right">Mangueira</th><th style="text-align:right">Água por hora</th><th style="text-align:right">Precisa</th><th>Mangueira indicada</th></tr>' + (linhas || '<tr><td colspan="6">Sem bebedouros.</td></tr>') + '</table>' +
     (caps ? '<h2>Enchimento do reservatório</h2><ul>' + caps + '</ul>' : '') +
     '<div class="pb"></div><h2>O que a GPL recomenda</h2><ul>' + (ops.map(function(t){ return '<li>' + t + '</li>'; }).join('') || '<li>Tudo certo com os pontos escolhidos.</li>') + '</ul>' +
     '<h2>Pontos do projeto</h2><table><tr><th>Ponto</th><th>Tipo</th><th style="text-align:right">Altura</th><th>Coordenada</th></tr>' + pts + '</table>' +
@@ -1033,7 +1128,7 @@ function gerarPDF(){
     '<li>A mangueira de cada bebedouro foi calculada para repor o consumo do dia do lote em ' + HORAS_REPOR + ' horas (' + (mesmoCons ? fmt(PRJ.cons) + ' L por cabeça por dia' : 'consumo de cada lote na tabela') + ').</li>' +
     '<li>Coloque <b>registro na saída de cada linha</b> e <b>boia em cada bebedouro</b>.</li><li>Bebedouro com bom volume (1.000 a 2.000 L) segura a hora em que o lote todo bebe junto.</li>' +
     '<li>Bomba de superfície só puxa água de até <b>~7 m</b> abaixo dela.</li></ul>' +
-    '<div class="av">As vazões são estimativas, com mangueira de polietileno lisa e o traçado ~10% maior que a linha reta. Curvas, conexões e mangueira de classe diferente mudam um pouco o resultado.</div>' +
+    '<div class="av">As vazões são estimativas, com mangueira de polietileno lisa (medida externa 25, 32, 40 ou 50 mm). Linha sem traçado foi medida em linha reta +10%; com traçado, pelo caminho marcado. Curvas, conexões e mangueira de classe diferente mudam um pouco o resultado. A mangueira indicada é a mais fina que repõe o consumo do lote em ' + HORAS_REPOR + ' horas.</div>' +
     '<div class="rod">Rogério · Consultor GPL · ' + dataHoje() + '</div></body></html>';
   var w = window.open('', '_blank');
   if (!w) { alert('Libere a abertura de janelas para gerar o PDF.'); return; }

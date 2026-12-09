@@ -49,6 +49,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 .linha{border-top:1px solid var(--ln);padding:10px 0}.linha:first-child{border-top:none}
 .linha .t{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .linha .d{font-size:12px;color:var(--mu);margin-top:3px;line-height:1.5}
+.ops{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}.ops span{border-radius:8px;padding:4px 2px;text-align:center;font-size:10.5px;line-height:1.3}.ops b{display:block;font-size:12px}.ops .sim{background:#E8F5E9;color:#2E7D32}.ops .nao{background:#FFF6D6;color:#8a6100}
 .p32{background:#E8F5E9;color:#2E7D32}.p50{background:#E3EEF9;color:#185FA5}.pfr{background:var(--wab);color:var(--wa)}.pna{background:var(--neb);color:var(--ne)}
 .op{padding:9px 0;border-top:1px solid var(--ln);font-size:13px;line-height:1.45}.op:first-child{border-top:none}
 .op .bt{margin-top:6px}
@@ -139,7 +140,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
   <div class="dica oculto" id="editDica" style="margin-top:6px"></div>
   <div id="barMsg"></div>
   <div class="leg"><span id="lgMin"></span><div class="bar" id="lgBar"></div><span id="lgMax"></span></div>
-  <div class="legl" id="legAgua"><span><i style="background:#2E7D32"></i>atende (mangueira indicada no resultado)</span><span><i style="background:#c98a00"></i>água fraca</span><span><i style="background:#8a8f8b"></i>não chega</span></div>
+  <div class="legl" id="legAgua"><span><i style="background:#2E7D32"></i>atende (alguma opção repõe a água em 3 h)</span><span><i style="background:#c98a00"></i>água fraca</span><span><i style="background:#8a8f8b"></i>não chega</span></div>
   <p class="hint" id="hintAgua" style="margin-top:6px">Escolha um ícone e toque no mapa para pôr o ponto. Arraste um ponto com o dedo para mudar de lugar. Toque num ponto para mudar nome, cabeças ou tirar.</p>
   <p class="hint oculto" id="hintCerca" style="margin-top:6px">Toque em "Traçar cerca" e vá tocando no mapa por onde a cerca passa. Cada toque é um canto. Para ajustar, arraste as bolinhas brancas.</p>
   <div class="toque oculto" id="toque"></div>
@@ -224,7 +225,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'projetos-fazenda v3.6';
+var APP_VER = 'projetos-fazenda v3.7';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -546,12 +547,13 @@ function sugerirRes(perto, raio){
 }
 
 /* ---------- contas (mesma lógica do projeto da Estrela) ---------- */
-function hw(di, dh, L){ return dh > 0 ? 0.2785 * 140 * Math.pow(di, 2.63) * Math.pow(dh / L, 0.54) * 3.6e6 : 0; } // litros por hora
+function hw(di, dh, L, C){ return dh > 0 ? 0.2785 * (C || 140) * Math.pow(di, 2.63) * Math.pow(dh / L, 0.54) * 3.6e6 : 0; } // litros por hora
 function cabDe(b){ return b.cab != null && b.cab !== '' ? +b.cab : +PRJ.cab || 0; }
 function consDe(b){ return b.cons != null && b.cons !== '' ? +b.cons : +PRJ.cons || 0; }   // consumo do lote do bebedouro; em branco = o do projeto
 function loteTxt(b){ return cabDe(b) + ' cab' + (b.cat ? ' · ' + b.cat : '') + ' · ' + fmt(consDe(b)) + ' L/cab'; }
-/* mangueiras de polietileno: medida externa (como se compra) e diâmetro por dentro usado na conta */
-var BITOLAS = [{ mm: 25, di: 0.0204 }, { mm: 32, di: 0.0262 }, { mm: 40, di: 0.0326 }, { mm: 50, di: 0.042 }];
+/* opções que aparecem lado a lado (o cliente escolhe): mangueira de polietileno pela medida externa (como se compra)
+   e cano azul de irrigação PN40 de 50 mm (DE 50,5 e parede 1,25 = ~48 mm por dentro; PVC é mais liso: C 150) */
+var BITOLAS = [{ mm: 25, di: 0.0204, nome: 'Mang. 25' }, { mm: 32, di: 0.0262, nome: 'Mang. 32' }, { mm: 50, di: 0.042, nome: 'Mang. 50' }, { mm: 50, di: 0.048, c: 150, nome: 'Cano 50', cano: true }];
 function caminhoDe(res, b){ return [res].concat((b.rota || []).map(function(v){ return { lon: v[0], lat: v[1] }; })).concat([b]); }
 function compCaminho(cs){ var L = 0; for (var i = 1; i < cs.length; i++) L += distM(cs[i - 1], cs[i]); return L; }
 /* perfil do caminho: alto acima do reservatório (trava) e pontos altos no meio (ventosa) */
@@ -576,13 +578,13 @@ function calcLinha(res, b){
   var cs = caminhoDe(res, b), tracado = !!(b.rota && b.rota.length);
   var L = tracado ? compCaminho(cs) : distM(res, b) * 1.1, zr = zP(res) + (+PRJ.base || 0), zb = zP(b), dh = zr - zb - 0.5;
   var dia = cabDe(b) * consDe(b), prec = dia / HORAS_REPOR, pf = perfil(cs, zr);
-  var qs = BITOLAS.map(function(g){ return { mm: g.mm, q: hw(g.di, dh, L) }; });
-  var ind = null; qs.forEach(function(x){ if (!ind && x.q >= prec) ind = x; });
+  var qs = BITOLAS.map(function(g){ return { mm: g.mm, nome: g.nome, q: hw(g.di, dh, L, g.c) }; });
+  var ind = null; qs.forEach(function(x){ if (!ind && x.q >= prec) ind = x; });   // só para a cor: atende se alguma opção repõe
   var st = dh <= 0 || pf.trava ? 'nao' : (ind ? 'ok' : 'fraco');
   var maior = qs[qs.length - 1];
   return { b: b, cs: cs, tracado: tracado, L: L, dh: dh, qs: qs, ind: ind, q: ind ? ind.q : maior.q, mm: ind ? ind.mm : maior.mm, dia: dia, prec: prec, st: st, trava: pf.trava, vent: pf.vent };
 }
-function stTxt(l){ return l.st === 'ok' ? 'Indicada: ' + l.ind.mm + ' mm' : ST[l.st].txt; }
+function stTxt(l){ return ST[l.st].txt; }   // sem indicar mangueira: o cliente escolhe pela tabela
 var ST = {
   ok: { cor: '#2E7D32', txt: 'Atende', cls: 'p32' },
   fraco: { cor: '#c98a00', txt: 'Água fraca', cls: 'pfr' },
@@ -891,7 +893,7 @@ function atualizar(){
       '<div class="d">' + fmt(l.L) + ' m de mangueira ' + (l.tracado ? 'pelo traçado' : '(linha reta +10%)') + ' · ' + (l.dh > 0 ? 'queda ' + fmt(l.dh, 1) + ' m' : 'fica ' + fmt(-l.dh + 0.5, 1) + ' m acima do reservatório') +
       ' · ' + esc(loteTxt(l.b)) + ' (' + L0(l.dia) + ' L/dia)<br>' +
       (l.trava ? 'O caminho passa num alto de ' + fmt(l.trava.z) + ' m, acima do reservatório: a água trava ali.' :
-        l.dh > 0 ? 'Água por hora: ' + l.qs.map(function(x){ return x.mm + ' mm ~' + L0(x.q) + ' L'; }).join(' · ') + ' · precisa ~' + L0(l.prec) + ' L' : 'A água não desce sozinha até aqui.') +
+        l.dh > 0 ? 'Precisa ~' + L0(l.prec) + ' L por hora. Água por hora em cada opção:<div class="ops">' + l.qs.map(function(x){ return '<span class="' + (x.q >= l.prec ? 'sim' : 'nao') + '">' + x.nome + '<b>~' + L0(x.q) + ' L</b></span>'; }).join('') + '</div>' : 'A água não desce sozinha até aqui.') +
       (l.vent.length && !l.trava ? '<br>Ponto alto no caminho (' + fmt(l.vent[0].z) + ' m, a ' + fmt(l.vent[0].s) + ' m do reservatório): ponha ventosa ali.' : '') + '</div></div>';
   });
   $('linhas').innerHTML = h;
@@ -909,18 +911,13 @@ function opiniao(R){
   var zr = zP(R.res);
   var oks = R.ls.filter(function(l){ return l.st === 'ok'; });
   var fr = R.ls.filter(function(l){ return l.st === 'fraco'; }), na = R.ls.filter(function(l){ return l.st === 'nao'; });
-  if (oks.length) {
-    var porMm = {}; oks.forEach(function(l){ (porMm[l.ind.mm] = porMm[l.ind.mm] || []).push(l); });
-    var mms = Object.keys(porMm);
-    if (mms.length === 1 && oks.length === R.ls.length) o.push('Mangueira indicada: <b>' + mms[0] + ' mm</b> em todas as linhas (' + fmt(oks.reduce(function(s, l){ return s + l.L; }, 0)) + ' m no total). É a mais fina que repõe o consumo do lote em ' + HORAS_REPOR + ' horas.');
-    else mms.forEach(function(mm){ var ls = porMm[mm]; o.push('Mangueira <b>' + mm + ' mm</b> (' + fmt(ls.reduce(function(s, l){ return s + l.L; }, 0)) + ' m): ' + ls.map(function(l){ return esc(nomeCurto(l.b.nome)); }).join(', ') + '.'); });
-  }
+  if (oks.length) o.push('Escolha a mangueira pela tabela de cada bebedouro: as opções em verde repõem a água do dia do lote em ' + HORAS_REPOR + ' horas (' + fmt(oks.reduce(function(s, l){ return s + l.L; }, 0)) + ' m de linha no total).');
   R.ls.forEach(function(l){ if (l.vent.length && !l.trava) o.push('<b>' + esc(nomeCurto(l.b.nome)) + '</b>: o caminho sobe e desce. Ponha ventosa (saída de ar) no ponto alto, a ' + fmt(l.vent[0].s) + ' m do reservatório, senão o ar trava a água.'); });
   na.forEach(function(l){
     if (l.trava) o.push('<b>' + esc(nomeCurto(l.b.nome)) + '</b>: o caminho passa num alto de ' + fmt(l.trava.z) + ' m, mais alto que o reservatório. A água trava ali. Mude o traçado por um lugar mais baixo ou suba o reservatório.');
     else o.push('<b>' + esc(nomeCurto(l.b.nome)) + '</b> fica mais alto que o reservatório. A água não chega sozinha: suba o reservatório (base mais alta ou outro ponto) ou mude o bebedouro para mais baixo.');
   });
-  fr.forEach(function(l){ o.push('<b>' + esc(nomeCurto(l.b.nome)) + '</b>: pouca queda para a distância (' + fmt(l.dh, 1) + ' m em ' + fmt(l.L) + ' m). Mesmo com 50 mm chega fraco. Vale um bebedouro maior que segura água, ou trazer o reservatório para mais perto.'); });
+  fr.forEach(function(l){ o.push('<b>' + esc(nomeCurto(l.b.nome)) + '</b>: pouca queda para a distância (' + fmt(l.dh, 1) + ' m em ' + fmt(l.L) + ' m). Mesmo com o cano de 50 chega fraco. Vale um bebedouro maior que segura água, ou trazer o reservatório para mais perto.'); });
   var s = sugerirRes(R.res, 400);
   if (s && s.z - zr >= 3) {
     _ALT = s;
@@ -1658,7 +1655,8 @@ function gerarPDF(){
   var mesmoCons = pontos('beb').every(function(b){ return consDe(b) === (+PRJ.cons || 0); });
   var logo = document.querySelector('.top .lg').src, faz = PRJ.faz || 'Fazenda', ops = opiniao(R).map(function(t){ return t.replace(/<div class="bt">.*?<\/div>/g, ''); });
   var linhas = R.ls.map(function(l){
-    return '<tr><td><b>' + esc(nomeCurto(l.b.nome)) + '</b><br><span class="mu">' + esc(loteTxt(l.b)) + '</span></td><td class="n">' + (l.dh > 0 ? fmt(l.dh, 1) + ' m' : '—') + '</td><td class="n">~' + fmt(Math.round(l.L / 10) * 10) + ' m<br><span class="mu">' + (l.tracado ? 'pelo traçado' : 'linha reta +10%') + '</span></td><td class="n">' + (l.dh > 0 && !l.trava ? '~' + L0(l.q) + ' L<br><span class="mu">com ' + l.mm + ' mm</span>' : '—') + '</td><td class="n">~' + L0(l.prec) + ' L</td><td><span class="tag ' + ST[l.st].cls + '">' + stTxt(l) + '</span>' + (l.vent.length && !l.trava ? '<br><span class="mu">ventosa a ' + fmt(l.vent[0].s) + ' m</span>' : '') + '</td></tr>';
+    return '<tr><td><b>' + esc(nomeCurto(l.b.nome)) + '</b><br><span class="mu">' + esc(loteTxt(l.b)) + '</span></td><td class="n">' + (l.dh > 0 ? fmt(l.dh, 1) + ' m' : '—') + '</td><td class="n">~' + fmt(Math.round(l.L / 10) * 10) + ' m<br><span class="mu">' + (l.tracado ? 'pelo traçado' : 'linha reta +10%') + '</span></td><td class="n">~' + L0(l.prec) + ' L' + (l.vent.length && !l.trava ? '<br><span class="mu">ventosa a ' + fmt(l.vent[0].s) + ' m</span>' : '') + '</td>' +
+      (l.dh > 0 && !l.trava ? l.qs.map(function(x){ return '<td class="n"><span class="op ' + (x.q >= l.prec ? 'sim' : 'nao') + '">~' + L0(x.q) + ' L</span></td>'; }).join('') : '<td colspan="' + BITOLAS.length + '"><span class="tag ' + ST[l.st].cls + '">' + stTxt(l) + '</span></td>') + '</tr>';
   }).join('');
   var caps = R.caps.map(function(c){ return '<li><b>' + esc(nomeCurto(c.c.nome)) + '</b> até o reservatório: ~' + fmt(Math.round(c.L / 10) * 10) + ' m de mangueira, ' + (c.sobe > 0 ? 'a bomba sobe ~' + fmt(c.sobe, 1) + ' m.' : 'a água desce sozinha.') + '</li>'; }).join('');
   var pts = PRJ.pts.filter(function(p){ return p.tipo !== 'ref'; }).map(function(p){ return '<tr><td>' + esc(nomeCurto(p.nome)) + '</td><td>' + TIPOS[p.tipo] + '</td><td class="n">' + fmt(zP(p)) + ' m</td><td class="mu">' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6) + '</td></tr>'; }).join('');
@@ -1667,22 +1665,23 @@ function gerarPDF(){
     '.hd{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hd img{height:26px;filter:brightness(0) invert(1)}.hd small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700;letter-spacing:.5px}.hd h1{margin:2px 0 0;font-size:16pt}' +
     'h2{font-size:12pt;margin:14px 0 6px;color:#1f6b33}.kp{display:flex;gap:8px;margin-top:10px}.kp div{flex:1;background:#f3f6f2;border-radius:10px;padding:8px;text-align:center}.kp b{display:block;font-size:14pt;color:#1f6b33}.kp span{font-size:8pt;color:#6b7b6f}' +
     CSS_MAPAS + 'img.mapa{display:block;width:100%;max-height:135mm;object-fit:contain;border-radius:10px;margin-top:10px}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:6px 4px;vertical-align:top}td.n{text-align:right;white-space:nowrap}.mu{color:#6b7b6f;font-size:8pt}' +
-    '.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:8pt;font-weight:700}.p32{background:#E8F5E9;color:#2E7D32}.p50{background:#E3EEF9;color:#185FA5}.pfr{background:#FFF6D6;color:#8a6100}.pna{background:#ECEFF1;color:#546E7A}' +
+    '.op{display:inline-block;padding:2px 6px;border-radius:8px;font-weight:700}.op.sim{background:#E8F5E9;color:#2E7D32}.op.nao{background:#FFF6D6;color:#8a6100}.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:8pt;font-weight:700}.p32{background:#E8F5E9;color:#2E7D32}.p50{background:#E3EEF9;color:#185FA5}.pfr{background:#FFF6D6;color:#8a6100}.pna{background:#ECEFF1;color:#546E7A}' +
     'ul{margin:4px 0;padding-left:16px}li{margin:3px 0;line-height:1.4}.av{background:#FFF6D6;color:#5c4500;border-radius:8px;padding:8px 10px;font-size:8.5pt;margin-top:10px}.leg{font-size:8pt;color:#6b7b6f;margin-top:4px}.leg i{display:inline-block;width:12px;height:4px;border-radius:2px;margin:0 4px 1px 10px}' +
     '.pb{page-break-before:always}.rod{margin-top:12px;font-size:8pt;color:#6b7b6f;text-align:right}';
   var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>' + css + '</style></head><body>' +
     '<div class="hd"><div><small>PROJETO DE ÁGUA</small><h1>' + esc(faz) + '</h1></div><img src="' + logo + '"></div>' +
     '<div class="kp"><div><b>' + fmt(R.dia / 1000, 1) + ' mil L</b><span>por dia · ' + pontos('beb').reduce(function(s, b){ return s + cabDe(b); }, 0) + ' cab' + (mesmoCons ? ' · ' + fmt(PRJ.cons) + ' L/cab' : ' · consumo de cada lote na tabela') + '</span></div><div><b>' + fmt(PRJ.vol / 1000, 0) + ' mil L</b><span>reservatório</span></div><div><b>' + fmt(R.dias, 1) + ' dias</b><span>de reserva cheio</span></div></div>' +
     mapasHtml(MP) + '<div class="leg">Quadrado escuro: reservatório · azul: captação · laranja: bebedouro · linhas: mangueira' + (F.linhas.length ? ' · tracejado laranja: caminho do arquivo' : '') +  '<i style="background:#2E7D32"></i>atende<i style="background:#c98a00"></i>água fraca<i style="background:#8a8f8b"></i>não chega</div>' +
-    '<h2>Bebedouro por bebedouro</h2><table><tr><th>Bebedouro</th><th style="text-align:right">Queda</th><th style="text-align:right">Mangueira</th><th style="text-align:right">Água por hora</th><th style="text-align:right">Precisa</th><th>Mangueira indicada</th></tr>' + (linhas || '<tr><td colspan="6">Sem bebedouros.</td></tr>') + '</table>' +
+    '<h2>Bebedouro por bebedouro</h2><table><tr><th>Bebedouro</th><th style="text-align:right">Queda</th><th style="text-align:right">Distância</th><th style="text-align:right">Precisa por hora</th>' + BITOLAS.map(function(g){ return '<th style="text-align:right">' + g.nome + '</th>'; }).join('') + '</tr>' + (linhas || '<tr><td colspan="8">Sem bebedouros.</td></tr>') + '</table>' +
+    '<div class="leg">Água por hora em cada opção. <span class="op sim">Verde</span> repõe a água do dia do lote em ' + HORAS_REPOR + ' horas; <span class="op nao">amarelo</span> não repõe. A escolha é do produtor.</div>' +
     (caps ? '<h2>Enchimento do reservatório</h2><ul>' + caps + '</ul>' : '') +
     '<div class="pb"></div><h2>O que a GPL recomenda</h2><ul>' + (ops.map(function(t){ return '<li>' + t + '</li>'; }).join('') || '<li>Tudo certo com os pontos escolhidos.</li>') + '</ul>' +
     '<h2>Pontos do projeto</h2><table><tr><th>Ponto</th><th>Tipo</th><th style="text-align:right">Altura</th><th>Coordenada</th></tr>' + pts + '</table>' +
     '<h2>Antes de executar</h2><ul><li>As alturas vêm de modelo de terreno por satélite (30 m), que pode errar <b>2 a 3 m</b>. Confira no local os bebedouros com pouca queda.</li>' +
-    '<li>A mangueira de cada bebedouro foi calculada para repor o consumo do dia do lote em ' + HORAS_REPOR + ' horas (' + (mesmoCons ? fmt(PRJ.cons) + ' L por cabeça por dia' : 'consumo de cada lote na tabela') + ').</li>' +
+    '<li>O verde da tabela mostra a opção que repõe o consumo do dia do lote em ' + HORAS_REPOR + ' horas (' + (mesmoCons ? fmt(PRJ.cons) + ' L por cabeça por dia' : 'consumo de cada lote na tabela') + ').</li>' +
     '<li>Coloque <b>registro na saída de cada linha</b> e <b>boia em cada bebedouro</b>.</li><li>Bebedouro com bom volume (1.000 a 2.000 L) segura a hora em que o lote todo bebe junto.</li>' +
     '<li>Bomba de superfície só puxa água de até <b>~7 m</b> abaixo dela.</li></ul>' +
-    '<div class="av">As vazões são estimativas, com mangueira de polietileno lisa (medida externa 25, 32, 40 ou 50 mm). Linha sem traçado foi medida em linha reta +10%; com traçado, pelo caminho marcado. Curvas, conexões e mangueira de classe diferente mudam um pouco o resultado. A mangueira indicada é a mais fina que repõe o consumo do lote em ' + HORAS_REPOR + ' horas.</div>' +
+    '<div class="av">As vazões são estimativas: mangueira de polietileno lisa (medida externa 25, 32 e 50 mm) e cano azul de irrigação PN40 de 50 mm (~48 mm por dentro; o PVC é mais liso e passa mais água). O PN40 aguenta até uns 40 m de queda; acima disso, use PN60 ou PN80. Linha sem traçado foi medida em linha reta +10%; com traçado, pelo caminho marcado. Curvas, conexões e mangueira de classe diferente mudam um pouco o resultado.</div>' +
     '<div class="rod">Rogério · Consultor GPL · ' + dataHoje() + '</div></body></html>';
   var w = window.open('', '_blank');
   if (!w) { alert('Libere a abertura de janelas para gerar o PDF.'); return; }

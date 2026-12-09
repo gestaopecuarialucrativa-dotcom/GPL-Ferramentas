@@ -219,7 +219,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'projetos-fazenda v3.3';
+var APP_VER = 'projetos-fazenda v3.4';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -1299,23 +1299,37 @@ function cercaVertPerto(px, py){
   PRJ.cerca.trechos.forEach(function(t){ t.pts.forEach(function(p, i){ var q = proj(p[0], p[1]), d = Math.hypot(q[0] - px, q[1] - py); if (d < lim && (!best || d < best.d)) best = { id: t.id, i: i, d: d }; }); });
   return best;
 }
+/* PDF: o mapa inteiro duas vezes — satélite e relevo — para pôr lado a lado */
+function mapasPDF(){
+  var vbA = V.vb, fA = FUNDO, sel = SEL, tq = TOQUE, R, sat = null, rel;
+  V.vb = V.bb.slice(); SEL = null; TOQUE = null; SEM_ALCA = true;
+  FUNDO = 'rel'; desenharBase(); R = desenhar(); rel = $('cv').toDataURL('image/jpeg', 0.9);
+  var W = $('cv').width, H = $('cv').height, ch = V.bb.join(',') + '|' + W + 'x' + H;
+  if (SATC[ch] && SATC[ch].ok) { FUNDO = 'sat'; desenharBase(); desenhar(); sat = $('cv').toDataURL('image/jpeg', 0.9); }
+  else if (fA === 'sat') { FUNDO = 'sat'; desenharBase(); }   // começa a baixar para a próxima vez
+  FUNDO = fA; V.vb = vbA; SEM_ALCA = false; SEL = sel; TOQUE = tq; desenharBase(); desenhar();
+  return { R: R, sat: sat, rel: rel };
+}
+function mapasHtml(m){
+  if (!m.sat) return '<img class="mapa" src="' + m.rel + '"><div class="leg">O satélite não carregou (precisa de internet): saiu só o relevo.</div>';
+  return '<div class="mapas"><figure><img src="' + m.sat + '"><figcaption>Satélite (Esri — a foto pode ser antiga)</figcaption></figure><figure><img src="' + m.rel + '"><figcaption>Relevo (cor = altura)</figcaption></figure></div>';
+}
+var CSS_MAPAS = '.mapas{display:flex;gap:3mm;margin-top:10px}.mapas figure{flex:1;margin:0;min-width:0}.mapas img{display:block;width:100%;max-height:135mm;object-fit:contain;border-radius:8px}.mapas figcaption{font-size:7.5pt;color:#6b7b6f;margin-top:2px;text-align:center}';
 function cercaPDF(){
   var R = cercaCalc();
   if (!R.ts.length) { alert('Trace a cerca primeiro.'); return; }
   if (R.falta.length) { alert('Para o PDF, preencha: ' + R.falta.join(', ') + '.'); return; }
-  var vbA = comZoom() ? V.vb : null; if (vbA) { V.vb = V.bb.slice(); desenharBase(); }   // PDF sai com o mapa inteiro
-  var tq = TOQUE, sel = SEL; SEL = null; TOQUE = null; SEM_ALCA = true; desenhar(); var mapa = $('cv').toDataURL('image/jpeg', 0.9); SEM_ALCA = false; SEL = sel; TOQUE = tq;
-  if (vbA) { V.vb = vbA; desenharBase(); } desenhar();
+  var MP = mapasPDF();   // mapa inteiro, satélite e relevo
   var logo = document.querySelector('.top .lg').src, faz = PRJ.faz || 'Fazenda', o = R.o;
   var css = '@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.hd{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hd img{height:26px;filter:brightness(0) invert(1)}.hd small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700;letter-spacing:.5px}.hd h1{margin:2px 0 0;font-size:16pt}' +
     'h2{font-size:12pt;margin:14px 0 6px;color:#1f6b33}.kp{display:flex;gap:8px;margin-top:10px}.kp div{flex:1;background:#f3f6f2;border-radius:10px;padding:8px;text-align:center}.kp b{display:block;font-size:14pt;color:#1f6b33}.kp span{font-size:8pt;color:#6b7b6f}' +
-    'img.mapa{display:block;width:100%;max-height:120mm;object-fit:contain;border-radius:10px;margin-top:10px}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9.5pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:6px 4px;vertical-align:top}td.n{text-align:right;white-space:nowrap}.mu{color:#6b7b6f;font-size:8pt}' +
+    CSS_MAPAS + 'img.mapa{display:block;width:100%;max-height:120mm;object-fit:contain;border-radius:10px;margin-top:10px}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9.5pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:6px 4px;vertical-align:top}td.n{text-align:right;white-space:nowrap}.mu{color:#6b7b6f;font-size:8pt}' +
     'ul{margin:4px 0;padding-left:16px}li{margin:3px 0;line-height:1.4}.av{background:#FFF6D6;color:#5c4500;border-radius:8px;padding:8px 10px;font-size:8.5pt;margin-top:10px}.rod{margin-top:12px;font-size:8pt;color:#6b7b6f;text-align:right}';
   var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc('GPL Cerca nova - ' + faz + ' - ' + dataHoje().replace(/\//g, '-')) + '</title><style>' + css + '</style></head><body>' +
     '<div class="hd"><div><small>CERCA NOVA</small><h1>' + esc(faz) + '</h1></div><img src="' + logo + '"></div>' +
     '<div class="kp"><div><b>' + fmt(R.L) + ' m</b><span>de cerca</span></div><div><b>' + fmt(R.estacas) + '</b><span>estacas</span></div><div><b>' + fmt(R.estic) + '</b><span>esticadores</span></div><div><b>' + (R.total ? rs(R.total) : '—') + '</b><span>total' + (R.semPreco.length ? ' (sem ' + esc(R.semPreco.join(', ')) + ')' : '') + '</span></div></div>' +
-    '<img class="mapa" src="' + mapa + '">' +
+    mapasHtml(MP) +
     '<h2>Trechos</h2><table><tr><th>Cerca</th><th style="text-align:right">Metros</th><th style="text-align:right">Cantos</th><th style="text-align:right">Estacas</th><th style="text-align:right">Esticadores</th></tr>' +
     R.ts.map(function(x){ return '<tr><td>' + esc(x.t.nome) + '</td><td class="n">' + fmt(x.L) + '</td><td class="n">' + x.cantos + '</td><td class="n">' + fmt(x.estacas) + '</td><td class="n">' + fmt(x.estic) + '</td></tr>'; }).join('') + '</table>' +
     '<h2>Material</h2><table><tr><th>Item</th><th style="text-align:right">Quantidade</th><th style="text-align:right">Preço</th><th style="text-align:right">Total</th></tr>' +
@@ -1556,9 +1570,7 @@ try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) na
 /* ---------- PDF ---------- */
 function dataHoje(){ var d = new Date(); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
 function gerarPDF(){
-  var vbA = comZoom() ? V.vb : null; if (vbA) { V.vb = V.bb.slice(); desenharBase(); }   // PDF sai com o mapa inteiro
-  var sel = SEL, tq = TOQUE; SEL = null; TOQUE = null; SEM_ALCA = true; var R = desenhar(); var mapa = $('cv').toDataURL('image/jpeg', 0.9); SEM_ALCA = false; SEL = sel; TOQUE = tq;
-  if (vbA) { V.vb = vbA; desenharBase(); } desenhar();
+  var MP = mapasPDF(), R = MP.R;   // mapa inteiro, satélite e relevo
   var mesmoCons = pontos('beb').every(function(b){ return consDe(b) === (+PRJ.cons || 0); });
   var logo = document.querySelector('.top .lg').src, faz = PRJ.faz || 'Fazenda', ops = opiniao(R).map(function(t){ return t.replace(/<div class="bt">.*?<\/div>/g, ''); });
   var linhas = R.ls.map(function(l){
@@ -1570,14 +1582,14 @@ function gerarPDF(){
   var css = '@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.hd{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hd img{height:26px;filter:brightness(0) invert(1)}.hd small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700;letter-spacing:.5px}.hd h1{margin:2px 0 0;font-size:16pt}' +
     'h2{font-size:12pt;margin:14px 0 6px;color:#1f6b33}.kp{display:flex;gap:8px;margin-top:10px}.kp div{flex:1;background:#f3f6f2;border-radius:10px;padding:8px;text-align:center}.kp b{display:block;font-size:14pt;color:#1f6b33}.kp span{font-size:8pt;color:#6b7b6f}' +
-    'img.mapa{display:block;width:100%;max-height:135mm;object-fit:contain;border-radius:10px;margin-top:10px}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:6px 4px;vertical-align:top}td.n{text-align:right;white-space:nowrap}.mu{color:#6b7b6f;font-size:8pt}' +
+    CSS_MAPAS + 'img.mapa{display:block;width:100%;max-height:135mm;object-fit:contain;border-radius:10px;margin-top:10px}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:6px 4px;vertical-align:top}td.n{text-align:right;white-space:nowrap}.mu{color:#6b7b6f;font-size:8pt}' +
     '.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:8pt;font-weight:700}.p32{background:#E8F5E9;color:#2E7D32}.p50{background:#E3EEF9;color:#185FA5}.pfr{background:#FFF6D6;color:#8a6100}.pna{background:#ECEFF1;color:#546E7A}' +
     'ul{margin:4px 0;padding-left:16px}li{margin:3px 0;line-height:1.4}.av{background:#FFF6D6;color:#5c4500;border-radius:8px;padding:8px 10px;font-size:8.5pt;margin-top:10px}.leg{font-size:8pt;color:#6b7b6f;margin-top:4px}.leg i{display:inline-block;width:12px;height:4px;border-radius:2px;margin:0 4px 1px 10px}' +
     '.pb{page-break-before:always}.rod{margin-top:12px;font-size:8pt;color:#6b7b6f;text-align:right}';
   var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>' + css + '</style></head><body>' +
     '<div class="hd"><div><small>PROJETO DE ÁGUA</small><h1>' + esc(faz) + '</h1></div><img src="' + logo + '"></div>' +
     '<div class="kp"><div><b>' + fmt(R.dia / 1000, 1) + ' mil L</b><span>por dia · ' + pontos('beb').reduce(function(s, b){ return s + cabDe(b); }, 0) + ' cab' + (mesmoCons ? ' · ' + fmt(PRJ.cons) + ' L/cab' : ' · consumo de cada lote na tabela') + '</span></div><div><b>' + fmt(PRJ.vol / 1000, 0) + ' mil L</b><span>reservatório</span></div><div><b>' + fmt(R.dias, 1) + ' dias</b><span>de reserva cheio</span></div></div>' +
-    '<img class="mapa" src="' + mapa + '"><div class="leg">Quadrado escuro: reservatório · azul: captação · laranja: bebedouro · linhas: mangueira' + (F.linhas.length ? ' · tracejado laranja: caminho do arquivo' : '') + (FUNDO === 'sat' && SAT && SAT.ok ? ' · imagem de satélite: Esri (pode ser antiga)' : '') + '<i style="background:#2E7D32"></i>atende<i style="background:#c98a00"></i>água fraca<i style="background:#8a8f8b"></i>não chega</div>' +
+    mapasHtml(MP) + '<div class="leg">Quadrado escuro: reservatório · azul: captação · laranja: bebedouro · linhas: mangueira' + (F.linhas.length ? ' · tracejado laranja: caminho do arquivo' : '') +  '<i style="background:#2E7D32"></i>atende<i style="background:#c98a00"></i>água fraca<i style="background:#8a8f8b"></i>não chega</div>' +
     '<h2>Bebedouro por bebedouro</h2><table><tr><th>Bebedouro</th><th style="text-align:right">Queda</th><th style="text-align:right">Mangueira</th><th style="text-align:right">Água por hora</th><th style="text-align:right">Precisa</th><th>Mangueira indicada</th></tr>' + (linhas || '<tr><td colspan="6">Sem bebedouros.</td></tr>') + '</table>' +
     (caps ? '<h2>Enchimento do reservatório</h2><ul>' + caps + '</ul>' : '') +
     '<div class="pb"></div><h2>O que a GPL recomenda</h2><ul>' + (ops.map(function(t){ return '<li>' + t + '</li>'; }).join('') || '<li>Tudo certo com os pontos escolhidos.</li>') + '</ul>' +

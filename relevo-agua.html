@@ -53,6 +53,12 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 .op{padding:9px 0;border-top:1px solid var(--ln);font-size:13px;line-height:1.45}.op:first-child{border-top:none}
 .op .bt{margin-top:6px}
 .cbtn{padding:18px 8px;font-size:15px}.cbtn.rec{background:#c98a00;border-color:#c98a00;color:#fff}
+.ferr{display:flex;gap:6px;margin-bottom:8px}
+.ferr button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border:1.5px solid var(--ln);border-radius:12px;padding:8px 4px;font:700 12px Inter,Arial;color:var(--tx);cursor:pointer}
+.ferr button.on{border-color:var(--vm);background:var(--okb);color:var(--vm)}
+.ferr i{display:block;width:14px;height:14px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.ferr .ir{background:#123d1d}.ferr .ib{background:#EF9F27;border-radius:50%}.ferr .ic{background:#378ADD;border-radius:50%}
+.dica{margin-bottom:8px;padding:8px 12px;border-radius:10px;background:var(--wab);color:var(--wa);font-size:12.5px;font-weight:700}
 .modo{margin-bottom:8px;padding:9px 12px;border-radius:10px;background:var(--wab);color:var(--wa);font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style>
 </head>
@@ -91,10 +97,16 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <div class="sec oculto" id="secMapa">
   <div class="h">3. Mapa do projeto <span>relevo de 30 m</span></div>
+  <div class="ferr" id="ferr">
+    <button type="button" data-t="res" onclick="escolherFerr('res')"><i class="ir"></i>Reservatório</button>
+    <button type="button" data-t="beb" onclick="escolherFerr('beb')"><i class="ib"></i>Bebedouro</button>
+    <button type="button" data-t="cap" onclick="escolherFerr('cap')"><i class="ic"></i>Captação</button>
+  </div>
+  <div class="dica oculto" id="ferrDica"></div>
   <div class="mapw"><canvas id="cv"></canvas></div>
   <div class="leg"><span id="lgMin"></span><div class="bar" id="lgBar"></div><span id="lgMax"></span></div>
   <div class="legl"><span><i style="background:#2E7D32"></i>32 mm atende</span><span><i style="background:#185FA5"></i>usar 50 mm</span><span><i style="background:#c98a00"></i>água fraca</span><span><i style="background:#8a8f8b"></i>não chega</span></div>
-  <p class="hint" style="margin-top:6px">Toque num lugar vazio para ver a altura e pôr um ponto ali. Toque num ponto para mudar, mover ou tirar.</p>
+  <p class="hint" style="margin-top:6px">Escolha um ícone e toque no mapa para pôr o ponto. Arraste um ponto com o dedo para mudar de lugar. Toque num ponto para mudar nome, cabeças ou tirar.</p>
   <div class="toque oculto" id="toque"></div>
 </div>
 
@@ -131,7 +143,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'relevo-agua v2.2';
+var APP_VER = 'relevo-agua v2.3';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -609,19 +621,93 @@ function opiniao(R){
 function usarAlt(){ var r = pontos('res')[0]; if (r && _ALT) { r.lon = _ALT.lon; r.lat = _ALT.lat; atualizar(); } }
 
 /* ---------- toque no mapa ---------- */
-function pontoPerto(px, py){
+function pontoPerto(px, py, semRef){
   var best = null, lim = 22 * V.dpr;
-  PRJ.pts.forEach(function(p){ var q = proj(p.lon, p.lat), d = Math.hypot(q[0] - px, q[1] - py); if (d < lim && (!best || d < best.d)) best = { p: p, d: d }; });
+  PRJ.pts.forEach(function(p){ if (semRef && p.tipo === 'ref') return; var q = proj(p.lon, p.lat), d = Math.hypot(q[0] - px, q[1] - py); if (d < lim && (!best || d < best.d)) best = { p: p, d: d }; });
   return best && best.p;
 }
-$('cv').addEventListener('click', function(ev){
+/* ---------- barra de ícones (escolhe o tipo e toca no mapa) ---------- */
+var FERR = null;
+var DICAS = { res: 'Toque no mapa onde vai o reservatório', beb: 'Toque no mapa onde vai o bebedouro (pode pôr vários)', cap: 'Toque no mapa onde fica a captação (poço, açude, riacho)' };
+function escolherFerr(t){
+  FERR = FERR === t ? null : t;
+  var bs = $('ferr').getElementsByTagName('button');
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-t') === FERR);
+  var d = $('ferrDica');
+  if (FERR) { d.textContent = DICAS[FERR] + (FERR === 'res' && PRJ && pontos('res').length ? '. O reservatório muda para lá.' : '. Toque no ícone de novo para parar.'); d.classList.remove('oculto'); }
+  else d.classList.add('oculto');
+  MOVER = null; TOQUE = null; SEL = null; $('toque').classList.add('oculto'); if (V && BASE) desenhar();
+}
+function porFerr(lon, lat){
+  var p;
+  if (FERR === 'res' && pontos('res').length) { p = pontos('res')[0]; p.lon = lon; p.lat = lat; p.sug = false; }
+  else {
+    var n = FERR === 'beb' ? 'Bebedouro ' + (pontos('beb').length + 1) : FERR === 'res' ? 'Reservatório' : 'Captação' + (pontos('cap').length ? ' ' + (pontos('cap').length + 1) : '');
+    p = { id: novoId(), tipo: FERR, nome: n, lon: lon, lat: lat, cab: null, sug: false };
+    PRJ.pts.push(p);
+  }
+  if (FERR === 'res') escolherFerr('res');
+  SEL = null; TOQUE = null; $('toque').classList.add('oculto'); atualizar();
+}
+
+function tocarMapa(cx, cy){
   if (!V) return;
-  var r = this.getBoundingClientRect(), fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+  var r = $('cv').getBoundingClientRect(), fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
   var lon = V.bb[0] + fx * (V.bb[2] - V.bb[0]), lat = V.bb[3] - fy * (V.bb[3] - V.bb[1]);
   if (MOVER) { var m = achar(MOVER); if (m) { m.lon = lon; m.lat = lat; m.sug = false; } MOVER = null; SEL = m ? m.id : null; TOQUE = null; atualizar(); mostrarSel(); return; }
-  var p = pontoPerto(fx * V.w, fy * V.h);
+  var p = pontoPerto(fx * V.w, fy * V.h, !!FERR);   // com ícone escolhido, ponto de referência não atrapalha pôr o novo
   if (p) { SEL = p.id; TOQUE = null; atualizar(); mostrarSel(); return; }
+  if (FERR) { porFerr(lon, lat); return; }
   SEL = null; TOQUE = [lon, lat]; atualizar(); mostrarToque();
+}
+$('cv').addEventListener('click', function(ev){
+  if (_semClique) { _semClique = false; return; }
+  tocarMapa(ev.clientX, ev.clientY);
+});
+
+/* ---------- arrastar ponto (dedo ou mouse) ---------- */
+var ARR = null, _semClique = false;
+function arrIni(cx, cy){
+  if (!V || MOVER) return false;
+  var r = $('cv').getBoundingClientRect(), p = pontoPerto((cx - r.left) / r.width * V.w, (cy - r.top) / r.height * V.h, !!FERR);
+  if (!p) return false;
+  ARR = { id: p.id, x: cx, y: cy, mov: false };
+  return true;
+}
+function arrMov(cx, cy){
+  if (!ARR) return;
+  if (!ARR.mov && Math.hypot(cx - ARR.x, cy - ARR.y) < 8) return;
+  ARR.mov = true;
+  var r = $('cv').getBoundingClientRect(), fx = Math.max(0, Math.min(1, (cx - r.left) / r.width)), fy = Math.max(0, Math.min(1, (cy - r.top) / r.height));
+  var p = achar(ARR.id); if (!p) return;
+  p.lon = V.bb[0] + fx * (V.bb[2] - V.bb[0]); p.lat = V.bb[3] - fy * (V.bb[3] - V.bb[1]); p.sug = false;
+  SEL = p.id; TOQUE = null; desenhar();
+}
+function arrFim(cx, cy){
+  if (!ARR) return;
+  var a = ARR; ARR = null;
+  if (a.mov) { SEL = a.id; atualizar(); mostrarSel(); }
+  else tocarMapa(cx, cy);
+}
+$('cv').addEventListener('touchstart', function(ev){
+  if (ev.touches.length !== 1) { ARR = null; return; }
+  var t = ev.touches[0];
+  if (arrIni(t.clientX, t.clientY)) ev.preventDefault();
+}, { passive: false });
+$('cv').addEventListener('touchmove', function(ev){
+  if (!ARR) return;
+  ev.preventDefault(); var t = ev.touches[0]; arrMov(t.clientX, t.clientY);
+}, { passive: false });
+$('cv').addEventListener('touchend', function(ev){
+  if (!ARR) return;
+  ev.preventDefault(); var t = ev.changedTouches[0]; arrFim(t.clientX, t.clientY);
+}, { passive: false });
+$('cv').addEventListener('touchcancel', function(){ ARR = null; });
+$('cv').addEventListener('mousedown', function(ev){ if (arrIni(ev.clientX, ev.clientY)) ev.preventDefault(); });
+window.addEventListener('mousemove', function(ev){ if (ARR) arrMov(ev.clientX, ev.clientY); });
+window.addEventListener('mouseup', function(ev){
+  if (!ARR) return;
+  var mov = ARR.mov; if (mov) { _semClique = true; setTimeout(function(){ _semClique = false; }, 0); arrFim(ev.clientX, ev.clientY); } else ARR = null;
 });
 function mostrarToque(){
   var t = $('toque'), z = zEm(TOQUE[0], TOQUE[1]), area = areaOnde(TOQUE[0], TOQUE[1]);

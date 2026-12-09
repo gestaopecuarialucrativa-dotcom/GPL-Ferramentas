@@ -65,6 +65,8 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 .modo-op b{display:block;font-size:15px}.modo-op small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 .modo-op i{flex:none;width:16px;height:16px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .modo-op .ib{background:#EF9F27;border-radius:50%}.modo-op .ic2{background:#8a6100}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:40px;height:40px;border-radius:10px;border:none;background:rgba(255,255,255,.95);color:var(--vd);font:800 20px Inter,Arial;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer}
 .fundo{display:flex;gap:6px;margin-bottom:8px}
 .fundo button{flex:1;background:#fff;border:1.5px solid var(--ln);border-radius:10px;padding:7px 4px;font:700 12.5px Inter,Arial;color:var(--tx);cursor:pointer}
 .fundo button.on{border-color:var(--vm);background:var(--okb);color:var(--vm)}
@@ -128,7 +130,9 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
     <button type="button" data-f="relevo" onclick="escolherFundo('relevo')">Relevo</button>
   </div>
   <div class="st oculto" id="fundoAviso" style="margin:0 0 8px"></div>
-  <div class="mapw"><canvas id="cv"></canvas></div>
+  <div class="mapw"><canvas id="cv"></canvas>
+    <div class="zoom"><button type="button" onclick="zoomMapa(2)" aria-label="Aproximar">+</button><button type="button" onclick="zoomMapa(0.5)" aria-label="Afastar">−</button><button type="button" onclick="zoomMapa(0)" aria-label="Mapa inteiro" style="font-size:11px">Tudo</button></div>
+  </div>
   <div class="leg"><span id="lgMin"></span><div class="bar" id="lgBar"></div><span id="lgMax"></span></div>
   <div class="legl" id="legAgua"><span><i style="background:#2E7D32"></i>atende (mangueira indicada no resultado)</span><span><i style="background:#c98a00"></i>água fraca</span><span><i style="background:#8a8f8b"></i>não chega</span></div>
   <p class="hint" id="hintAgua" style="margin-top:6px">Escolha um ícone e toque no mapa para pôr o ponto. Arraste um ponto com o dedo para mudar de lugar. Toque num ponto para mudar nome, cabeças ou tirar.</p>
@@ -215,7 +219,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'projetos-fazenda v3.1';
+var APP_VER = 'projetos-fazenda v3.2';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -596,6 +600,8 @@ function desenharBase(){
   var cssH = Math.round(cssW * hM / wM);
   cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); cv.style.height = cssH + 'px';
   V.w = cv.width; V.h = cv.height; V.dpr = dpr;
+  if (!V.vb) V.vb = V.bb.slice();
+  bb = V.vb;   // daqui pra baixo desenha só a parte que está na tela (zoom)
   BASE = document.createElement('canvas'); BASE.width = V.w; BASE.height = V.h;
   var ctx = BASE.getContext('2d'), W = V.w, H = V.h, img = ctx.createImageData(W, H), px = img.data;
   var rng = Math.max(1, V.zmax - V.zmin), dLon = (bb[2] - bb[0]) / W, dLat = (bb[3] - bb[1]) / H;
@@ -612,7 +618,9 @@ function desenharBase(){
     }
   }
   ctx.putImageData(img, 0, 0);
-  var chave = bb.join(',') + '|' + W + 'x' + H, comSat = FUNDO === 'sat' && SAT && SAT.chave === chave && SAT.ok;
+  var chave = bb.join(',') + '|' + W + 'x' + H;
+  if (SATC[chave] && (!SAT || SAT.chave !== chave)) SAT = SATC[chave];   // essa vista já foi baixada: usa de novo
+  var comSat = FUNDO === 'sat' && SAT && SAT.chave === chave && SAT.ok;
   if (comSat) ctx.drawImage(SAT.cv, 0, 0);
   else if (FUNDO === 'sat' && (!SAT || SAT.chave !== chave)) carregarSat(chave, bb, W, H);
   desenharCurvas(ctx, comSat);
@@ -631,7 +639,7 @@ function desenharBase(){
 }
 
 /* ---------- fundo de satélite (Esri World Imagery; precisa de internet) ---------- */
-var FUNDO = 'sat', SAT = null;
+var FUNDO = 'sat', SAT = null, SATC = {}, SATC_ORD = [];
 try { FUNDO = localStorage.getItem('gplAguaFundo') || 'sat'; } catch (e) {}
 function escolherFundo(f){
   FUNDO = f; try { localStorage.setItem('gplAguaFundo', f); } catch (e) {}
@@ -652,7 +660,9 @@ function carregarSat(chave, bb, W, H){
   function ty(la, n){ var r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n; }
   function lonDe(x, n){ return x / n * 360 - 180; }
   function latDe(y, n){ return Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI; }
+  function pj(lon, la){ return [(lon - bb[0]) / (bb[2] - bb[0]) * W, (bb[3] - la) / (bb[3] - bb[1]) * H]; }   // posição na vista em que foi pedido
   SAT = { chave: chave, ok: false, carregando: true };
+  SATC[chave] = SAT; SATC_ORD.push(chave); if (SATC_ORD.length > 8) delete SATC[SATC_ORD.shift()];
   var meu = SAT, cLon = (bb[0] + bb[2]) / 2, cLat = (bb[1] + bb[3]) / 2;
   // nem todo lugar tem foto no zoom mais perto (vem "Map data not yet available"): pergunta ao Esri e desce o zoom até ter
   function achaZ(zz){
@@ -663,7 +673,7 @@ function carregarSat(chave, bb, W, H){
       .then(function(j){ return j && j.data && j.data[0] === 1 ? zz : achaZ(zz - 1); })
       .catch(function(){ return Math.min(zz, 17); });
   }
-  achaZ(z).then(function(zOk){ if (SAT === meu) baixarSat(zOk); });
+  achaZ(z).then(function(zOk){ baixarSat(zOk); });
   function baixarSat(zz){
   z = zz;
   var n, x0, x1, y0, y1;
@@ -672,14 +682,15 @@ function carregarSat(chave, bb, W, H){
   var c2 = cv.getContext('2d'), total = (x1 - x0 + 1) * (y1 - y0 + 1), feitos = 0, ok = 0;
   meu.cv = cv;
   function fim(){
-    if (++feitos < total || SAT !== meu) return;
+    if (++feitos < total) return;
     meu.carregando = false; meu.ok = ok > 0; meu.erro = ok === 0;
-    if (V) { desenharBase(); atualizar(); }
+    if (meu.erro) delete SATC[chave];   // sem internet: tenta de novo na próxima vez
+    if (SAT === meu && V) { desenharBase(); atualizar(); }
   }
   for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) (function(x, y){
     var im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = function(){
-      var a = proj(lonDe(x, n), latDe(y, n)), b = proj(lonDe(x + 1, n), latDe(y + 1, n));
+      var a = pj(lonDe(x, n), latDe(y, n)), b = pj(lonDe(x + 1, n), latDe(y + 1, n));
       c2.drawImage(im, a[0], a[1], b[0] - a[0], b[1] - a[1]); ok++; fim();
     };
     im.onerror = fim;
@@ -687,7 +698,8 @@ function carregarSat(chave, bb, W, H){
   })(x, y);
   }
 }
-function proj(lon, lat){ var bb = V.bb; return [(lon - bb[0]) / (bb[2] - bb[0]) * V.w, (bb[3] - lat) / (bb[3] - bb[1]) * V.h]; }
+function vLL(fx, fy){ var b = V.vb || V.bb; return [b[0] + fx * (b[2] - b[0]), b[3] - fy * (b[3] - b[1])]; }   // toque na tela → lon/lat
+function proj(lon, lat){ var bb = V.vb || V.bb; return [(lon - bb[0]) / (bb[2] - bb[0]) * V.w, (bb[3] - lat) / (bb[3] - bb[1]) * V.h]; }
 function passoCurva(rng){ var c = [1, 2, 5, 10, 20, 50]; for (var i = 0; i < c.length; i++) if (rng / c[i] <= 25) return c[i]; return 100; }
 function desenharCurvas(ctx, claro){
   var st = V.passo, nx = G.nx, ny = G.ny, z = G.z, dpr = V.dpr;
@@ -737,6 +749,7 @@ function desenhar(){
   PRJ.pts.forEach(function(p){
     if (MODO === 'cerca' && p.tipo !== 'ref') return;   // na cerca, nada de água no mapa
     var q = proj(p.lon, p.lat), r = (p.tipo === 'res' ? 8 : 6) * dpr;
+    if (q[0] < -r || q[1] < -r || q[0] > V.w + r || q[1] > V.h + r) return;   // fora da tela (zoom): não desenha nem põe nome
     usados.push([q[0] - r, q[1] - r, q[0] + r, q[1] + r]);
     ctx.lineWidth = 2.2 * dpr; ctx.strokeStyle = '#fff';
     ctx.fillStyle = p.tipo === 'res' ? '#123d1d' : p.tipo === 'cap' ? '#378ADD' : p.tipo === 'beb' ? '#EF9F27' : '#7a8a7e';
@@ -889,7 +902,7 @@ function curvaPerto(px, py){
 function tocarMapa(cx, cy){
   if (!V) return;
   var r = $('cv').getBoundingClientRect(), fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
-  var lon = V.bb[0] + fx * (V.bb[2] - V.bb[0]), lat = V.bb[3] - fy * (V.bb[3] - V.bb[1]);
+  var ll0 = vLL(fx, fy), lon = ll0[0], lat = ll0[1];
   if (MODO === 'cerca') {
     var tc = cercaAchar(CTR);
     if (tc) { tc.pts.push([lon, lat]); cercaDicaUpd(); atualizar(); }
@@ -937,16 +950,16 @@ function arrMov(cx, cy){
   var r = $('cv').getBoundingClientRect(), fx = Math.max(0, Math.min(1, (cx - r.left) / r.width)), fy = Math.max(0, Math.min(1, (cy - r.top) / r.height));
   if (ARR.cerca) {   // arrastando um canto da cerca
     var tcc = cercaAchar(ARR.cerca.id); if (!tcc || !tcc.pts[ARR.cerca.i]) return;
-    tcc.pts[ARR.cerca.i] = [V.bb[0] + fx * (V.bb[2] - V.bb[0]), V.bb[3] - fy * (V.bb[3] - V.bb[1])];
+    tcc.pts[ARR.cerca.i] = vLL(fx, fy);
     desenhar(); return;
   }
   if (ARR.curva) {   // arrastando uma curva da mangueira
     var bc = achar(ARR.curva.id); if (!bc || !bc.rota || !bc.rota[ARR.curva.i]) return;
-    bc.rota[ARR.curva.i] = [V.bb[0] + fx * (V.bb[2] - V.bb[0]), V.bb[3] - fy * (V.bb[3] - V.bb[1])];
+    bc.rota[ARR.curva.i] = vLL(fx, fy);
     if (!TRACAR) SEL = bc.id; desenhar(); return;
   }
   var p = achar(ARR.id); if (!p) return;
-  p.lon = V.bb[0] + fx * (V.bb[2] - V.bb[0]); p.lat = V.bb[3] - fy * (V.bb[3] - V.bb[1]); p.sug = false;
+  var ll1 = vLL(fx, fy); p.lon = ll1[0]; p.lat = ll1[1]; p.sug = false;
   SEL = p.id; TOQUE = null; desenhar();
 }
 function arrFim(cx, cy){
@@ -962,23 +975,61 @@ function arrFim(cx, cy){
   if (a.mov) { SEL = a.id; atualizar(); mostrarSel(); }
   else tocarMapa(cx, cy);
 }
+/* ---------- zoom do mapa (+ / − / mapa inteiro) e arrastar o mapa quando está com zoom ---------- */
+var PAN = null;
+function comZoom(){ return V && V.vb && (V.vb[2] - V.vb[0]) < (V.bb[2] - V.bb[0]) * 0.999; }
+function prenderVista(cx, cy, w, h){
+  var b = V.bb, W = b[2] - b[0], H = b[3] - b[1];
+  w = Math.min(W, w); h = Math.min(H, h);
+  cx = Math.max(b[0] + w / 2, Math.min(b[2] - w / 2, cx)); cy = Math.max(b[1] + h / 2, Math.min(b[3] - h / 2, cy));
+  V.vb = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+}
+function zoomMapa(f){
+  if (!V) return;
+  if (!V.vb) V.vb = V.bb.slice();
+  var v = V.vb, W = V.bb[2] - V.bb[0], H = V.bb[3] - V.bb[1];
+  if (!f) V.vb = V.bb.slice();
+  else {
+    var w = Math.max(W / 16, Math.min(W, (v[2] - v[0]) / f)), h = w * H / W;
+    prenderVista((v[0] + v[2]) / 2, (v[1] + v[3]) / 2, w, h);
+  }
+  desenharBase(); atualizar();
+}
+function panIni(cx, cy){ if (!comZoom()) return false; PAN = { x: cx, y: cy, dx: 0, dy: 0, mov: false }; return true; }
+function panMov(cx, cy){
+  if (!PAN) return;
+  PAN.dx = cx - PAN.x; PAN.dy = cy - PAN.y;
+  if (!PAN.mov && Math.hypot(PAN.dx, PAN.dy) < 8) return;
+  PAN.mov = true;
+  var ctx = $('cv').getContext('2d'); ctx.fillStyle = '#eef2ec'; ctx.fillRect(0, 0, V.w, V.h); ctx.drawImage(BASE, PAN.dx * V.dpr, PAN.dy * V.dpr);
+}
+function panFim(cx, cy, toque){
+  var p = PAN; PAN = null; if (!p) return;
+  if (!p.mov) { if (toque) tocarMapa(cx, cy); return; }
+  var r = $('cv').getBoundingClientRect(), v = V.vb, w = v[2] - v[0], h = v[3] - v[1];
+  prenderVista((v[0] + v[2]) / 2 - p.dx / r.width * w, (v[1] + v[3]) / 2 + p.dy / r.height * h, w, h);
+  desenharBase(); atualizar();
+}
 $('cv').addEventListener('touchstart', function(ev){
-  if (ev.touches.length !== 1) { ARR = null; return; }
+  if (ev.touches.length !== 1) { ARR = null; PAN = null; return; }
   var t = ev.touches[0];
-  if (arrIni(t.clientX, t.clientY)) ev.preventDefault();
+  if (arrIni(t.clientX, t.clientY) || panIni(t.clientX, t.clientY)) ev.preventDefault();
 }, { passive: false });
 $('cv').addEventListener('touchmove', function(ev){
-  if (!ARR) return;
-  ev.preventDefault(); var t = ev.touches[0]; arrMov(t.clientX, t.clientY);
+  if (!ARR && !PAN) return;
+  ev.preventDefault(); var t = ev.touches[0];
+  if (ARR) arrMov(t.clientX, t.clientY); else panMov(t.clientX, t.clientY);
 }, { passive: false });
 $('cv').addEventListener('touchend', function(ev){
-  if (!ARR) return;
-  ev.preventDefault(); var t = ev.changedTouches[0]; arrFim(t.clientX, t.clientY);
+  if (!ARR && !PAN) return;
+  ev.preventDefault(); var t = ev.changedTouches[0];
+  if (ARR) arrFim(t.clientX, t.clientY); else panFim(t.clientX, t.clientY, true);
 }, { passive: false });
-$('cv').addEventListener('touchcancel', function(){ ARR = null; });
-$('cv').addEventListener('mousedown', function(ev){ if (arrIni(ev.clientX, ev.clientY)) ev.preventDefault(); });
-window.addEventListener('mousemove', function(ev){ if (ARR) arrMov(ev.clientX, ev.clientY); });
+$('cv').addEventListener('touchcancel', function(){ ARR = null; if (PAN) { PAN = null; desenhar(); } });
+$('cv').addEventListener('mousedown', function(ev){ if (arrIni(ev.clientX, ev.clientY) || panIni(ev.clientX, ev.clientY)) ev.preventDefault(); });
+window.addEventListener('mousemove', function(ev){ if (ARR) arrMov(ev.clientX, ev.clientY); else if (PAN) panMov(ev.clientX, ev.clientY); });
 window.addEventListener('mouseup', function(ev){
+  if (PAN) { var pm = PAN.mov; if (pm) { _semClique = true; setTimeout(function(){ _semClique = false; }, 0); } panFim(ev.clientX, ev.clientY, false); return; }
   if (!ARR) return;
   var mov = ARR.mov; if (mov) { _semClique = true; setTimeout(function(){ _semClique = false; }, 0); arrFim(ev.clientX, ev.clientY); } else ARR = null;
 });
@@ -1222,7 +1273,9 @@ function cercaPDF(){
   var R = cercaCalc();
   if (!R.ts.length) { alert('Trace a cerca primeiro.'); return; }
   if (R.falta.length) { alert('Para o PDF, preencha: ' + R.falta.join(', ') + '.'); return; }
-  var tq = TOQUE, sel = SEL; SEL = null; TOQUE = null; desenhar(); var mapa = $('cv').toDataURL('image/jpeg', 0.9); SEL = sel; TOQUE = tq; desenhar();
+  var vbA = comZoom() ? V.vb : null; if (vbA) { V.vb = V.bb.slice(); desenharBase(); }   // PDF sai com o mapa inteiro
+  var tq = TOQUE, sel = SEL; SEL = null; TOQUE = null; desenhar(); var mapa = $('cv').toDataURL('image/jpeg', 0.9); SEL = sel; TOQUE = tq;
+  if (vbA) { V.vb = vbA; desenharBase(); } desenhar();
   var logo = document.querySelector('.top .lg').src, faz = PRJ.faz || 'Fazenda', o = R.o;
   var css = '@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.hd{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hd img{height:26px;filter:brightness(0) invert(1)}.hd small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700;letter-spacing:.5px}.hd h1{margin:2px 0 0;font-size:16pt}' +
@@ -1441,7 +1494,7 @@ function desenharCampo(ctx){
   if (GPS) {
     var g = proj(GPS.lon, GPS.lat);
     if (g[0] > -50 && g[1] > -50 && g[0] < V.w + 50 && g[1] < V.h + 50) {
-      var mpp = (mx(V.bb[2], GPS.lat) - mx(V.bb[0], GPS.lat)) / V.w, rr = Math.max(8 * dpr, GPS.acc / mpp);
+      var mpp = (mx((V.vb || V.bb)[2], GPS.lat) - mx((V.vb || V.bb)[0], GPS.lat)) / V.w, rr = Math.max(8 * dpr, GPS.acc / mpp);
       ctx.beginPath(); ctx.arc(g[0], g[1], rr, 0, 7); ctx.fillStyle = 'rgba(55,138,221,.18)'; ctx.fill();
       ctx.beginPath(); ctx.arc(g[0], g[1], 7 * dpr, 0, 7); ctx.fillStyle = '#378ADD'; ctx.fill(); ctx.lineWidth = 3 * dpr; ctx.strokeStyle = '#fff'; ctx.stroke();
     }
@@ -1470,7 +1523,9 @@ try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) na
 /* ---------- PDF ---------- */
 function dataHoje(){ var d = new Date(); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
 function gerarPDF(){
-  var sel = SEL, tq = TOQUE; SEL = null; TOQUE = null; var R = desenhar(); var mapa = $('cv').toDataURL('image/jpeg', 0.9); SEL = sel; TOQUE = tq; desenhar();
+  var vbA = comZoom() ? V.vb : null; if (vbA) { V.vb = V.bb.slice(); desenharBase(); }   // PDF sai com o mapa inteiro
+  var sel = SEL, tq = TOQUE; SEL = null; TOQUE = null; var R = desenhar(); var mapa = $('cv').toDataURL('image/jpeg', 0.9); SEL = sel; TOQUE = tq;
+  if (vbA) { V.vb = vbA; desenharBase(); } desenhar();
   var mesmoCons = pontos('beb').every(function(b){ return consDe(b) === (+PRJ.cons || 0); });
   var logo = document.querySelector('.top .lg').src, faz = PRJ.faz || 'Fazenda', ops = opiniao(R).map(function(t){ return t.replace(/<div class="bt">.*?<\/div>/g, ''); });
   var linhas = R.ls.map(function(l){

@@ -78,6 +78,10 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 <div class="sec" id="secModo">
   <button class="modo-op" onclick="escolherModo('agua')"><i class="ib"></i><span><b>Projeto de bebedouro</b><small>Reservatório, bebedouros e mangueira</small></span></button>
   <button class="modo-op" onclick="escolherModo('cerca')"><i class="ic2"></i><span><b>Cerca nova</b><small>Estaca, esticador e arame</small></span></button>
+  <div class="salvos">
+    <div class="h" style="margin:14px 0 4px">Projetos salvos <span><button class="mini" style="padding:4px 8px;font-size:11px" onclick="listarNuvem()">Atualizar</button></span></div>
+    <div id="nuvemLista"><p class="hint">Carregando…</p></div>
+  </div>
 </div>
 
 <div class="sec" id="secLig" style="display:none">
@@ -173,7 +177,8 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
   <div id="cercaRes" style="margin-top:12px"></div>
 </div>
 <div class="oculto" id="secCercaBtn">
-  <button class="btn" onclick="cercaPDF()">Gerar PDF da cerca</button>
+  <button class="btn" onclick="salvarNuvem()">Salvar projeto</button>
+  <button class="btn o" style="width:calc(100% - 28px);margin:10px 14px 0" onclick="cercaPDF()">Gerar PDF da cerca</button>
 </div>
 
 <div class="sec oculto" id="secCampo">
@@ -203,13 +208,14 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 </div>
 
 <div class="oculto" id="secBtn">
-  <button class="btn" onclick="gerarPDF()">Gerar PDF do projeto</button>
+  <button class="btn" onclick="salvarNuvem()">Salvar projeto</button>
+  <button class="btn o" style="width:calc(100% - 28px);margin:10px 14px" onclick="gerarPDF()">Gerar PDF do projeto</button>
   <button class="btn o" style="width:calc(100% - 28px);margin:0 14px" onclick="recomecar()">Recomeçar pelos pontos do arquivo</button>
 </div>
 
 <script>
 'use strict';
-var APP_VER = 'projetos-fazenda v3.0';
+var APP_VER = 'projetos-fazenda v3.1';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -1047,6 +1053,7 @@ function escolherModo(m){
   $('ferrDica').classList.add('oculto'); $('toque').classList.add('oculto'); cercaDicaUpd();
   aplicarModo();
   if (V && BASE && PRJ) atualizar();
+  if (!m) listarNuvem();
   window.scrollTo(0, 0);
 }
 function aplicarModo(){
@@ -1244,6 +1251,80 @@ function cercaPDF(){
   if (!n) setTimeout(vai, 300); else for (var i = 0; i < n; i++) { if (im[i].complete) { if (++ok === n) setTimeout(vai, 300); } else im[i].onload = im[i].onerror = function(){ if (++ok === n) setTimeout(vai, 300); }; }
 }
 
+/* =====================================================================
+   PROJETOS SALVOS NA PLANILHA (GPL_Projetos) — só salva quando o Rogério toca em "Salvar projeto"
+   ===================================================================== */
+var PROJ_URL = 'https://script.google.com/macros/s/AKfycbz7qDv4caf0oeTG33gJD1lAMfd0KCLV8cbmgu091zZNPw1XDy5SBqNHtoTqn6EdptMarA/exec';
+var LS_PSENHA = 'gplProjSenha';
+function pSenha(){ try { return localStorage.getItem(LS_PSENHA) || ''; } catch (e) { return ''; } }
+function pSenhaPedir(){
+  var s = prompt('Senha dos projetos (a mesma que está no Apps Script da planilha GPL_Projetos):', '');
+  if (s === null || !s.trim()) return false;
+  try { localStorage.setItem(LS_PSENHA, s.trim()); } catch (e) {}
+  return true;
+}
+function projGet(params){
+  params.senha = pSenha();
+  var url = PROJ_URL + '?' + Object.keys(params).map(function(k){ return k + '=' + encodeURIComponent(params[k]); }).join('&');
+  return fetch(url).then(function(r){ return r.json(); }).catch(function(){ return pxJsonp(url); });
+}
+function projPost(o){
+  o.senha = pSenha();
+  return fetch(PROJ_URL, { method: 'POST', body: JSON.stringify(o) }).then(function(r){ return r.json(); });
+}
+function listarNuvem(){
+  var el = $('nuvemLista');
+  if (!pSenha()) { el.innerHTML = '<p class="hint">Para ver e salvar projetos, entre com a senha da planilha.</p><button class="mini" onclick="if(pSenhaPedir())listarNuvem()">Entrar com a senha</button>'; return; }
+  el.innerHTML = '<p class="hint">Carregando…</p>';
+  projGet({ acao: 'lista' }).then(function(j){
+    if (j && j.erro === 'senha') { try { localStorage.removeItem(LS_PSENHA); } catch (e) {} el.innerHTML = '<div class="st wa">Senha não confere.</div><button class="mini" style="margin-top:6px" onclick="if(pSenhaPedir())listarNuvem()">Tentar de novo</button>'; return; }
+    if (!j || !j.ok) { el.innerHTML = '<div class="st wa">Não consegui abrir a planilha agora. Confira a internet.</div>'; return; }
+    if (!j.lista.length) { el.innerHTML = '<p class="hint">Nenhum projeto salvo ainda. Depois de montar um, toque em "Salvar projeto" no fim da tela.</p>'; return; }
+    el.innerHTML = j.lista.map(function(p){
+      return '<div class="linha" style="cursor:pointer" onclick="abrirNuvem(\'' + esc(p.id) + '\')"><div class="t"><b>' + esc(p.nome) + '</b><span class="pill ' + (p.tipo === 'cerca' ? 'wa' : 'ok') + '">' + (p.tipo === 'cerca' ? 'Cerca' : 'Bebedouro') + '</span></div><div class="d">' + esc(p.fazenda || '') + (p.fazenda ? ' · ' : '') + esc(p.atualizado) + '</div></div>';
+    }).join('');
+  }).catch(function(){ el.innerHTML = '<div class="st wa">Não consegui abrir a planilha agora. Confira a internet.</div>'; });
+}
+function salvarNuvem(){
+  if (!V || !PRJ || !G || !F) return;
+  if (!pSenha() && !pSenhaPedir()) return;
+  var sug = PRJ.nomeNuvem || ((PRJ.faz || 'Fazenda') + ' · ' + (MODO === 'cerca' ? 'cerca' : 'bebedouro'));
+  var nome = prompt('Nome do projeto:', sug);
+  if (nome === null) return;
+  nome = nome.trim() || sug;
+  var novo = !PRJ.idNuvem || PRJ.nomeNuvem !== nome;   // nome novo = projeto novo; mesmo nome = atualiza
+  if (novo) PRJ.idNuvem = 'pj' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  PRJ.nomeNuvem = nome;
+  PRJ.cercaPar = cpLer();   // medidas e preços da cerca vão junto (abrir em outro aparelho mostra o mesmo orçamento)
+  var z = new Array(G.z.length); for (var i = 0; i < z.length; i++) z[i] = isNaN(G.z[i]) ? null : Math.round(G.z[i] * 10);
+  var dados = JSON.stringify({ v: 1, modo: MODO, arq: PRJ.arq, bb: V.bb, F: F, G: { lon0: G.lon0, lat0: G.lat0, res: G.res, nx: G.nx, ny: G.ny, z: z }, PRJ: PRJ });
+  var el = $(MODO === 'cerca' ? 'cercaRes' : 'linhas'), aviso = document.createElement('div');
+  aviso.className = 'st'; aviso.textContent = 'Salvando na planilha…'; el.parentNode.insertBefore(aviso, el);
+  projPost({ acao: 'salvar', id: PRJ.idNuvem, nome: nome, tipo: MODO, fazenda: PRJ.faz || '', dados: dados }).then(function(j){
+    if (j && j.ok) { aviso.className = 'st ok'; aviso.textContent = (novo ? 'Projeto salvo: ' : 'Projeto atualizado: ') + nome + '.'; salvarPrj(); }
+    else if (j && j.erro === 'senha') { try { localStorage.removeItem(LS_PSENHA); } catch (e) {} aviso.className = 'st wa'; aviso.textContent = 'Senha não confere. Toque em Salvar de novo e digite a senha certa.'; }
+    else { aviso.className = 'st wa'; aviso.textContent = 'Não salvou: ' + ((j && j.erro) || 'erro na planilha') + '.'; }
+    setTimeout(function(){ if (aviso.parentNode) aviso.parentNode.removeChild(aviso); }, 8000);
+  }).catch(function(){ aviso.className = 'st wa'; aviso.textContent = 'Não salvou: sem internet ou a planilha não respondeu. O projeto continua aqui no aparelho.'; });
+}
+function abrirNuvem(id){
+  var el = $('nuvemLista'); el.insertAdjacentHTML('afterbegin', '<div class="st" id="nuvemAbrindo">Abrindo o projeto…</div>');
+  projGet({ acao: 'abrir', id: id }).then(function(j){
+    if (!j || !j.ok) { $('nuvemAbrindo').className = 'st wa'; $('nuvemAbrindo').textContent = 'Não consegui abrir: ' + ((j && j.erro) || 'erro na planilha') + '.'; return; }
+    var d = JSON.parse(j.dados);
+    F = d.F;
+    var z = new Float32Array(d.G.z.length); for (var i = 0; i < z.length; i++) z[i] = d.G.z[i] === null ? NaN : d.G.z[i] / 10;
+    G = { lon0: d.G.lon0, lat0: d.G.lat0, res: d.G.res, nx: d.G.nx, ny: d.G.ny, z: z };
+    try { localStorage.setItem('gplAgua:' + d.arq, JSON.stringify(d.PRJ)); } catch (e) {}
+    if (d.PRJ && d.PRJ.cercaPar && Object.keys(d.PRJ.cercaPar).length) { try { localStorage.setItem(LS_CPAR, JSON.stringify(d.PRJ.cercaPar)); } catch (e) {} }
+    escolherModo(d.modo || 'agua');
+    SAT = null;
+    prepararVista(d.bb, d.arq);
+    msg($('stArq'), 'Projeto aberto da planilha: ' + esc(j.nome) + '.', 'ok');
+    $('secMapa').scrollIntoView({ behavior: 'smooth' });
+  }).catch(function(){ var a = $('nuvemAbrindo'); if (a) { a.className = 'st wa'; a.textContent = 'Não consegui abrir: sem internet ou a planilha não respondeu.'; } });
+}
+
 /* ---------- fluxo ---------- */
 function prepararVista(bb, arq){
   var zmin = Infinity, zmax = -Infinity;
@@ -1430,6 +1511,7 @@ function gerarPDF(){
 (function(){
   $('iProxy').value = proxyUrl();
   if (proxyUrl()) testarLigacao(); else { msg($('stLig'), 'Sem ligação. Cole o link do Apps Script do relevo.', 'wa'); $('dLig').open = true; }
+  listarNuvem();
 })();
 </script>
 </body>

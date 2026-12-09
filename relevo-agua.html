@@ -58,6 +58,9 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 .ferr button.on{border-color:var(--vm);background:var(--okb);color:var(--vm)}
 .ferr i{display:block;width:14px;height:14px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .ferr .ir{background:#123d1d}.ferr .ib{background:#EF9F27;border-radius:50%}.ferr .ic{background:#378ADD;border-radius:50%}
+.fundo{display:flex;gap:6px;margin-bottom:8px}
+.fundo button{flex:1;background:#fff;border:1.5px solid var(--ln);border-radius:10px;padding:7px 4px;font:700 12.5px Inter,Arial;color:var(--tx);cursor:pointer}
+.fundo button.on{border-color:var(--vm);background:var(--okb);color:var(--vm)}
 .dica{margin-bottom:8px;padding:8px 12px;border-radius:10px;background:var(--wab);color:var(--wa);font-size:12.5px;font-weight:700}
 .modo{margin-bottom:8px;padding:9px 12px;border-radius:10px;background:var(--wab);color:var(--wa);font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style>
@@ -103,6 +106,11 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
     <button type="button" data-t="cap" onclick="escolherFerr('cap')"><i class="ic"></i>Captação</button>
   </div>
   <div class="dica oculto" id="ferrDica"></div>
+  <div class="fundo" id="fundo">
+    <button type="button" data-f="sat" onclick="escolherFundo('sat')">Satélite</button>
+    <button type="button" data-f="relevo" onclick="escolherFundo('relevo')">Relevo</button>
+  </div>
+  <div class="st oculto" id="fundoAviso" style="margin:0 0 8px"></div>
   <div class="mapw"><canvas id="cv"></canvas></div>
   <div class="leg"><span id="lgMin"></span><div class="bar" id="lgBar"></div><span id="lgMax"></span></div>
   <div class="legl"><span><i style="background:#2E7D32"></i>32 mm atende</span><span><i style="background:#185FA5"></i>usar 50 mm</span><span><i style="background:#c98a00"></i>água fraca</span><span><i style="background:#8a8f8b"></i>não chega</span></div>
@@ -143,7 +151,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'relevo-agua v2.3';
+var APP_VER = 'relevo-agua v2.4';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -307,6 +315,10 @@ function lerKml(txt){
   for (var i = 0; i < pms.length; i++) {
     var pm = pms[i], nEl = pm.getElementsByTagName('name')[0];
     var nome = nEl ? nEl.textContent.trim() : '';
+    if (!nome) {   // SW Maps: o nome fica na observação ("Remarks: curral")
+      var dEl = pm.getElementsByTagName('description')[0], mR = dEl && /Remarks:\s*([^<\n]*)/i.exec(dEl.textContent);
+      if (mR && mR[1].trim()) nome = mR[1].trim();
+    }
     var pts = pm.getElementsByTagName('Point'), pls = pm.getElementsByTagName('Polygon'), lns = pm.getElementsByTagName('LineString');
     for (var a = 0; a < pts.length; a++) { var c = coords(pts[a].getElementsByTagName('coordinates')[0].textContent)[0]; if (c) f.pontos.push({ nome: nome || 'Ponto', lon: c[0], lat: c[1] }); }
     for (var b = 0; b < pls.length; b++) {
@@ -314,7 +326,15 @@ function lerKml(txt){
       var cc = coords(ob.getElementsByTagName('coordinates')[0].textContent);
       if (cc.length >= 3) f.polys.push({ nome: nome, pts: cc });
     }
-    for (var d = 0; d < lns.length; d++) { var cl = coords(lns[d].getElementsByTagName('coordinates')[0].textContent); if (cl.length >= 2) f.linhas.push({ nome: nome, pts: cl }); }
+    for (var d = 0; d < lns.length; d++) {
+      var cl = coords(lns[d].getElementsByTagName('coordinates')[0].textContent), peca = [];
+      // GPS que pulou longe (ex.: celular ainda gravando na estrada): corta a linha onde ela salta mais de 300 m
+      for (var q = 0; q < cl.length; q++) {
+        if (peca.length && distM({ lon: peca[peca.length - 1][0], lat: peca[peca.length - 1][1] }, { lon: cl[q][0], lat: cl[q][1] }) > 300) { if (peca.length >= 2) f.linhas.push({ nome: nome, pts: peca }); peca = []; }
+        peca.push(cl[q]);
+      }
+      if (peca.length >= 2) f.linhas.push({ nome: nome, pts: peca });
+    }
   }
   return f;
 }
@@ -326,6 +346,13 @@ function bboxDe(f){
   function add(p){ if (p[0] < W) W = p[0]; if (p[0] > E) E = p[0]; if (p[1] < S) S = p[1]; if (p[1] > N) N = p[1]; }
   f.polys.forEach(function(p){ p.pts.forEach(add); });
   f.pontos.forEach(function(p){ add([p.lon, p.lat]); });
+  // linhas: entram as que ficam perto do resto (pedaço solto a mais de 1 km fica de fora)
+  if (f.linhas.length) {
+    if (W > E) { var maior = f.linhas.slice().sort(function(a, b){ return b.pts.length - a.pts.length; })[0]; maior.pts.forEach(add); }
+    var w0 = W, s0 = S, e0 = E, n0 = N, lt = (S + N) / 2, gLat = 1000 / 111320, gLon = 1000 / (111320 * Math.cos(lt * Math.PI / 180));
+    f.linhas = f.linhas.filter(function(l){ return l.pts.some(function(p){ return p[0] >= w0 - gLon && p[0] <= e0 + gLon && p[1] >= s0 - gLat && p[1] <= n0 + gLat; }); });
+    f.linhas.forEach(function(l){ l.pts.forEach(add); });
+  }
   if (W > E) return null;
   var lat = (S + N) / 2, mLat = MARGEM_M / 111320, mLon = MARGEM_M / (111320 * Math.cos(lat * Math.PI / 180));
   return [W - mLon, S - mLat, E + mLon, N + mLat];
@@ -448,9 +475,11 @@ function sugerirRes(perto, raio){
 /* ---------- contas (mesma lógica do projeto da Estrela) ---------- */
 function hw(di, dh, L){ return dh > 0 ? 0.2785 * 140 * Math.pow(di, 2.63) * Math.pow(dh / L, 0.54) * 3.6e6 : 0; } // litros por hora
 function cabDe(b){ return b.cab != null && b.cab !== '' ? +b.cab : +PRJ.cab || 0; }
+function consDe(b){ return b.cons != null && b.cons !== '' ? +b.cons : +PRJ.cons || 0; }   // consumo do lote do bebedouro; em branco = o do projeto
+function loteTxt(b){ return cabDe(b) + ' cab' + (b.cat ? ' · ' + b.cat : '') + ' · ' + fmt(consDe(b)) + ' L/cab'; }
 function calcLinha(res, b){
   var L = distM(res, b) * 1.1, zr = zP(res) + (+PRJ.base || 0), zb = zP(b), dh = zr - zb - 0.5;
-  var q32 = hw(0.0262, dh, L), q50 = hw(0.042, dh, L), dia = cabDe(b) * (+PRJ.cons || 0), prec = dia / HORAS_REPOR;
+  var q32 = hw(0.0262, dh, L), q50 = hw(0.042, dh, L), dia = cabDe(b) * consDe(b), prec = dia / HORAS_REPOR;
   var st = dh <= 0 ? 'nao' : (q32 >= prec ? 'ok32' : (q50 >= prec ? 'ok50' : 'fraco'));
   return { b: b, L: L, dh: dh, q32: q32, q50: q50, dia: dia, prec: prec, st: st };
 }
@@ -463,7 +492,7 @@ var ST = {
 function calcular(){
   var res = pontos('res')[0], ls = [];
   if (res) pontos('beb').forEach(function(b){ ls.push(calcLinha(res, b)); });
-  var dia = pontos('beb').reduce(function(s, b){ return s + cabDe(b) * (+PRJ.cons || 0); }, 0);
+  var dia = pontos('beb').reduce(function(s, b){ return s + cabDe(b) * consDe(b); }, 0);
   var caps = res ? pontos('cap').map(function(c){ var L = distM(c, res) * 1.1, sobe = zP(res) + (+PRJ.base || 0) + 1 - zP(c); return { c: c, L: L, sobe: sobe }; }) : [];
   return { res: res, ls: ls, dia: dia, dias: dia > 0 ? (+PRJ.vol || 0) / dia : 0, caps: caps };
 }
@@ -493,17 +522,70 @@ function desenharBase(){
     }
   }
   ctx.putImageData(img, 0, 0);
-  desenharCurvas(ctx);
+  var chave = bb.join(',') + '|' + W + 'x' + H, comSat = FUNDO === 'sat' && SAT && SAT.chave === chave && SAT.ok;
+  if (comSat) ctx.drawImage(SAT.cv, 0, 0);
+  else if (FUNDO === 'sat' && (!SAT || SAT.chave !== chave)) carregarSat(chave, bb, W, H);
+  desenharCurvas(ctx, comSat);
   F.polys.forEach(function(p){
     caminho(ctx, p.pts);
     if (ehMata(p)) { ctx.fillStyle = 'rgba(24,80,40,.38)'; ctx.fill(); }
     else if (ehPraca(p)) { ctx.fillStyle = 'rgba(240,190,60,.55)'; ctx.fill(); }
     ctx.lineWidth = 1.6 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
   });
+  F.linhas.forEach(function(l){   // caminho andado / linhas do arquivo
+    ctx.beginPath(); l.pts.forEach(function(p, i){ var q = proj(p[0], p[1]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    ctx.setLineDash([7 * dpr, 4 * dpr]); ctx.lineWidth = 2.6 * dpr; ctx.strokeStyle = '#e08a00'; ctx.stroke(); ctx.setLineDash([]);
+  });
+  if (comSat) { ctx.font = '600 ' + (9 * dpr) + 'px Inter,Arial'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText('Imagem: Esri', W - 4 * dpr, H - 3 * dpr); }
+  fundoBotoes();
+}
+
+/* ---------- fundo de satélite (Esri World Imagery; precisa de internet) ---------- */
+var FUNDO = 'sat', SAT = null;
+try { FUNDO = localStorage.getItem('gplAguaFundo') || 'sat'; } catch (e) {}
+function escolherFundo(f){
+  FUNDO = f; try { localStorage.setItem('gplAguaFundo', f); } catch (e) {}
+  if (V) { desenharBase(); atualizar(); }
+}
+function fundoBotoes(){
+  var bs = $('fundo').getElementsByTagName('button');
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-f') === FUNDO);
+  var av = $('fundoAviso');
+  if (FUNDO === 'sat' && SAT && SAT.erro) { av.textContent = 'Sem internet para o satélite: mostrando o relevo.'; av.classList.remove('oculto'); }
+  else if (FUNDO === 'sat' && SAT && SAT.carregando) { av.textContent = 'Carregando o satélite…'; av.classList.remove('oculto'); }
+  else av.classList.add('oculto');
+}
+function carregarSat(chave, bb, W, H){
+  var lat = (bb[1] + bb[3]) / 2, mpp = (mx(bb[2], lat) - mx(bb[0], lat)) / W;
+  var z = Math.max(12, Math.min(18, Math.ceil(Math.log(156543.03 * Math.cos(lat * Math.PI / 180) / mpp) / Math.LN2)));
+  function tx(lon, n){ return (lon + 180) / 360 * n; }
+  function ty(la, n){ var r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n; }
+  function lonDe(x, n){ return x / n * 360 - 180; }
+  function latDe(y, n){ return Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI; }
+  var n, x0, x1, y0, y1;
+  for (;;) { n = Math.pow(2, z); x0 = Math.floor(tx(bb[0], n)); x1 = Math.floor(tx(bb[2], n)); y0 = Math.floor(ty(bb[3], n)); y1 = Math.floor(ty(bb[1], n)); if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 80 || z <= 12) break; z--; }
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var c2 = cv.getContext('2d'), total = (x1 - x0 + 1) * (y1 - y0 + 1), feitos = 0, ok = 0;
+  SAT = { chave: chave, cv: cv, ok: false, carregando: true };
+  var meu = SAT;
+  function fim(){
+    if (++feitos < total || SAT !== meu) return;
+    meu.carregando = false; meu.ok = ok > 0; meu.erro = ok === 0;
+    if (V) { desenharBase(); atualizar(); }
+  }
+  for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) (function(x, y){
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function(){
+      var a = proj(lonDe(x, n), latDe(y, n)), b = proj(lonDe(x + 1, n), latDe(y + 1, n));
+      c2.drawImage(im, a[0], a[1], b[0] - a[0], b[1] - a[1]); ok++; fim();
+    };
+    im.onerror = fim;
+    im.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x;
+  })(x, y);
 }
 function proj(lon, lat){ var bb = V.bb; return [(lon - bb[0]) / (bb[2] - bb[0]) * V.w, (bb[3] - lat) / (bb[3] - bb[1]) * V.h]; }
 function passoCurva(rng){ var c = [1, 2, 5, 10, 20, 50]; for (var i = 0; i < c.length; i++) if (rng / c[i] <= 25) return c[i]; return 100; }
-function desenharCurvas(ctx){
+function desenharCurvas(ctx, claro){
   var st = V.passo, nx = G.nx, ny = G.ny, z = G.z, dpr = V.dpr;
   function P(i, j){ return proj(G.lon0 + j * G.res, G.lat0 - i * G.res); }
   for (var nv = Math.ceil(V.zmin / st) * st; nv <= V.zmax; nv += st) {
@@ -516,7 +598,9 @@ function desenharCurvas(ctx){
       for (var q = 0; q < 4; q++) { var v1 = vs[q], v2 = vs[(q + 1) % 4], p1 = ps[q], p2 = ps[(q + 1) % 4]; if ((v1 < nv) !== (v2 < nv)) { var t = (nv - v1) / (v2 - v1); e.push([p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t]); } }
       for (var k = 0; k + 1 < e.length; k += 2) { var m1 = P(e[k][0], e[k][1]), m2 = P(e[k + 1][0], e[k + 1][1]); ctx.moveTo(m1[0], m1[1]); ctx.lineTo(m2[0], m2[1]); }
     }
-    ctx.lineWidth = (forte ? 1.2 : 0.6) * dpr; ctx.strokeStyle = forte ? 'rgba(40,30,20,.55)' : 'rgba(40,30,20,.28)'; ctx.stroke();
+    ctx.lineWidth = (forte ? 1.2 : 0.6) * dpr;
+    ctx.strokeStyle = claro ? (forte ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.38)') : (forte ? 'rgba(40,30,20,.55)' : 'rgba(40,30,20,.28)');
+    ctx.stroke();
   }
 }
 function caminho(ctx, pts){ ctx.beginPath(); pts.forEach(function(p, i){ var q = proj(p[0], p[1]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); }
@@ -585,7 +669,7 @@ function atualizar(){
   R.ls.forEach(function(l){
     h += '<div class="linha"><div class="t"><b>' + esc(nomeCurto(l.b.nome)) + '</b><span class="pill ' + ST[l.st].cls + '">' + ST[l.st].txt + '</span></div>' +
       '<div class="d">' + fmt(l.L) + ' m de mangueira · ' + (l.dh > 0 ? 'queda ' + fmt(l.dh, 1) + ' m' : 'fica ' + fmt(-l.dh + 0.5, 1) + ' m acima do reservatório') +
-      ' · ' + cabDe(l.b) + ' cab (' + L0(l.dia) + ' L/dia)<br>' +
+      ' · ' + esc(loteTxt(l.b)) + ' (' + L0(l.dia) + ' L/dia)<br>' +
       (l.dh > 0 ? 'Água por hora: 32 mm ~' + L0(l.q32) + ' L · 50 mm ~' + L0(l.q50) + ' L · precisa ~' + L0(l.prec) + ' L' : 'A água não desce sozinha até aqui.') + '</div></div>';
   });
   $('linhas').innerHTML = h;
@@ -734,12 +818,17 @@ function mostrarSel(){
     '<label>Nome</label><input value="' + esc(p.nome) + '" oninput="editarSel(\'nome\',this.value)">' +
     '<div class="two"><div><label>Tipo</label><select onchange="editarSel(\'tipo\',this.value)" style="width:100%;padding:10px;border:1.5px solid var(--ln);border-radius:10px;font:500 14px Inter,Arial;background:#fff">' + opts + '</select></div>' +
     (p.tipo === 'beb' ? '<div><label>Cabeças</label><input type="number" inputmode="numeric" placeholder="' + PRJ.cab + '" value="' + (p.cab == null ? '' : p.cab) + '" oninput="editarSel(\'cab\',this.value)"></div>' : '<div></div>') + '</div>' +
+    (p.tipo === 'beb' ? '<div class="two"><div><label>Categoria</label><input placeholder="ex.: garrote" value="' + esc(p.cat || '') + '" oninput="editarSel(\'cat\',this.value)"></div>' +
+      '<div><label>Consumo (L/cab/dia)</label><input type="number" inputmode="decimal" placeholder="' + fmt(+PRJ.cons || 0) + '" value="' + (p.cons == null ? '' : p.cons) + '" oninput="editarSel(\'cons\',this.value)"></div></div>' +
+      '<p class="hint" style="margin:6px 0 0">Consumo em branco usa o do projeto (' + fmt(+PRJ.cons || 0) + ' L).</p>' : '') +
     '<div class="bt"><button class="pr" onclick="MOVER=SEL;mostrarSel()">Mudar de lugar</button><button onclick="tirarSel()">Tirar</button><button onclick="SEL=null;atualizar();$(\'toque\').classList.add(\'oculto\')">Pronto</button></div>';
   t.classList.remove('oculto');
 }
 function editarSel(k, v){
   var p = achar(SEL); if (!p) return;
   if (k === 'cab') p.cab = v === '' ? null : Math.max(0, +v);
+  else if (k === 'cons') p.cons = v === '' ? null : Math.max(0, +String(v).replace(',', '.'));
+  else if (k === 'cat') p.cat = String(v).trim();
   else if (k === 'tipo') {
     if (v === 'res') pontos('res').forEach(function(o){ if (o.id !== p.id) o.tipo = 'ref'; });
     p.tipo = v; atualizar(); mostrarSel(); return;
@@ -903,9 +992,10 @@ try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) na
 function dataHoje(){ var d = new Date(); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
 function gerarPDF(){
   var sel = SEL, tq = TOQUE; SEL = null; TOQUE = null; var R = desenhar(); var mapa = $('cv').toDataURL('image/jpeg', 0.9); SEL = sel; TOQUE = tq; desenhar();
+  var mesmoCons = pontos('beb').every(function(b){ return consDe(b) === (+PRJ.cons || 0); });
   var logo = document.querySelector('.top .lg').src, faz = PRJ.faz || 'Fazenda', ops = opiniao(R).map(function(t){ return t.replace(/<div class="bt">.*?<\/div>/g, ''); });
   var linhas = R.ls.map(function(l){
-    return '<tr><td><b>' + esc(nomeCurto(l.b.nome)) + '</b><br><span class="mu">' + cabDe(l.b) + ' cabeças</span></td><td class="n">' + (l.dh > 0 ? fmt(l.dh, 1) + ' m' : '—') + '</td><td class="n">~' + fmt(Math.round(l.L / 10) * 10) + ' m</td><td class="n">' + (l.dh > 0 ? '~' + L0(l.q32) + ' L' : '—') + '</td><td class="n">' + (l.dh > 0 ? '~' + L0(l.q50) + ' L' : '—') + '</td><td><span class="tag ' + ST[l.st].cls + '">' + ST[l.st].txt + '</span></td></tr>';
+    return '<tr><td><b>' + esc(nomeCurto(l.b.nome)) + '</b><br><span class="mu">' + esc(loteTxt(l.b)) + '</span></td><td class="n">' + (l.dh > 0 ? fmt(l.dh, 1) + ' m' : '—') + '</td><td class="n">~' + fmt(Math.round(l.L / 10) * 10) + ' m</td><td class="n">' + (l.dh > 0 ? '~' + L0(l.q32) + ' L' : '—') + '</td><td class="n">' + (l.dh > 0 ? '~' + L0(l.q50) + ' L' : '—') + '</td><td><span class="tag ' + ST[l.st].cls + '">' + ST[l.st].txt + '</span></td></tr>';
   }).join('');
   var caps = R.caps.map(function(c){ return '<li><b>' + esc(nomeCurto(c.c.nome)) + '</b> até o reservatório: ~' + fmt(Math.round(c.L / 10) * 10) + ' m de mangueira, ' + (c.sobe > 0 ? 'a bomba sobe ~' + fmt(c.sobe, 1) + ' m.' : 'a água desce sozinha.') + '</li>'; }).join('');
   var pts = PRJ.pts.filter(function(p){ return p.tipo !== 'ref'; }).map(function(p){ return '<tr><td>' + esc(nomeCurto(p.nome)) + '</td><td>' + TIPOS[p.tipo] + '</td><td class="n">' + fmt(zP(p)) + ' m</td><td class="mu">' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6) + '</td></tr>'; }).join('');
@@ -919,14 +1009,14 @@ function gerarPDF(){
     '.pb{page-break-before:always}.rod{margin-top:12px;font-size:8pt;color:#6b7b6f;text-align:right}';
   var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>' + css + '</style></head><body>' +
     '<div class="hd"><div><small>PROJETO DE ÁGUA</small><h1>' + esc(faz) + '</h1></div><img src="' + logo + '"></div>' +
-    '<div class="kp"><div><b>' + fmt(R.dia / 1000, 1) + ' mil L</b><span>por dia · ' + pontos('beb').reduce(function(s, b){ return s + cabDe(b); }, 0) + ' cab · ' + fmt(PRJ.cons) + ' L/cab</span></div><div><b>' + fmt(PRJ.vol / 1000, 0) + ' mil L</b><span>reservatório</span></div><div><b>' + fmt(R.dias, 1) + ' dias</b><span>de reserva cheio</span></div></div>' +
-    '<img class="mapa" src="' + mapa + '"><div class="leg">Quadrado escuro: reservatório · azul: captação · laranja: bebedouro · linhas: mangueira<i style="background:#2E7D32"></i>32 mm atende<i style="background:#185FA5"></i>usar 50 mm<i style="background:#c98a00"></i>água fraca<i style="background:#8a8f8b"></i>não chega</div>' +
+    '<div class="kp"><div><b>' + fmt(R.dia / 1000, 1) + ' mil L</b><span>por dia · ' + pontos('beb').reduce(function(s, b){ return s + cabDe(b); }, 0) + ' cab' + (mesmoCons ? ' · ' + fmt(PRJ.cons) + ' L/cab' : ' · consumo de cada lote na tabela') + '</span></div><div><b>' + fmt(PRJ.vol / 1000, 0) + ' mil L</b><span>reservatório</span></div><div><b>' + fmt(R.dias, 1) + ' dias</b><span>de reserva cheio</span></div></div>' +
+    '<img class="mapa" src="' + mapa + '"><div class="leg">Quadrado escuro: reservatório · azul: captação · laranja: bebedouro · linhas: mangueira' + (F.linhas.length ? ' · tracejado laranja: caminho do arquivo' : '') + (FUNDO === 'sat' && SAT && SAT.ok ? ' · imagem de satélite: Esri (pode ser antiga)' : '') + '<i style="background:#2E7D32"></i>32 mm atende<i style="background:#185FA5"></i>usar 50 mm<i style="background:#c98a00"></i>água fraca<i style="background:#8a8f8b"></i>não chega</div>' +
     '<h2>Bebedouro por bebedouro</h2><table><tr><th>Bebedouro</th><th style="text-align:right">Queda</th><th style="text-align:right">Mangueira</th><th style="text-align:right">Água/hora 32 mm</th><th style="text-align:right">Água/hora 50 mm</th><th>Recomendação</th></tr>' + (linhas || '<tr><td colspan="6">Sem bebedouros.</td></tr>') + '</table>' +
     (caps ? '<h2>Enchimento do reservatório</h2><ul>' + caps + '</ul>' : '') +
     '<div class="pb"></div><h2>O que a GPL recomenda</h2><ul>' + (ops.map(function(t){ return '<li>' + t + '</li>'; }).join('') || '<li>Tudo certo com os pontos escolhidos.</li>') + '</ul>' +
     '<h2>Pontos do projeto</h2><table><tr><th>Ponto</th><th>Tipo</th><th style="text-align:right">Altura</th><th>Coordenada</th></tr>' + pts + '</table>' +
     '<h2>Antes de executar</h2><ul><li>As alturas vêm de modelo de terreno por satélite (30 m), que pode errar <b>2 a 3 m</b>. Confira no local os bebedouros com pouca queda.</li>' +
-    '<li>A mangueira de cada bebedouro foi calculada para repor o consumo do dia do lote em ' + HORAS_REPOR + ' horas (' + fmt(PRJ.cons) + ' L por cabeça por dia).</li>' +
+    '<li>A mangueira de cada bebedouro foi calculada para repor o consumo do dia do lote em ' + HORAS_REPOR + ' horas (' + (mesmoCons ? fmt(PRJ.cons) + ' L por cabeça por dia' : 'consumo de cada lote na tabela') + ').</li>' +
     '<li>Coloque <b>registro na saída de cada linha</b> e <b>boia em cada bebedouro</b>.</li><li>Bebedouro com bom volume (1.000 a 2.000 L) segura a hora em que o lote todo bebe junto.</li>' +
     '<li>Bomba de superfície só puxa água de até <b>~7 m</b> abaixo dela.</li></ul>' +
     '<div class="av">As vazões são estimativas, com mangueira de polietileno lisa e o traçado ~10% maior que a linha reta. Curvas, conexões e mangueira de classe diferente mudam um pouco o resultado.</div>' +

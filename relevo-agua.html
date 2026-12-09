@@ -151,7 +151,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'relevo-agua v2.4';
+var APP_VER = 'relevo-agua v2.4.1';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -562,12 +562,25 @@ function carregarSat(chave, bb, W, H){
   function ty(la, n){ var r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n; }
   function lonDe(x, n){ return x / n * 360 - 180; }
   function latDe(y, n){ return Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI; }
+  SAT = { chave: chave, ok: false, carregando: true };
+  var meu = SAT, cLon = (bb[0] + bb[2]) / 2, cLat = (bb[1] + bb[3]) / 2;
+  // nem todo lugar tem foto no zoom mais perto (vem "Map data not yet available"): pergunta ao Esri e desce o zoom até ter
+  function achaZ(zz){
+    if (zz <= 12) return Promise.resolve(12);
+    var nn = Math.pow(2, zz), xx = Math.floor(tx(cLon, nn)), yy = Math.floor(ty(cLat, nn));
+    return fetch('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tilemap/' + zz + '/' + yy + '/' + xx + '/1/1')
+      .then(function(r){ return r.json(); })
+      .then(function(j){ return j && j.data && j.data[0] === 1 ? zz : achaZ(zz - 1); })
+      .catch(function(){ return Math.min(zz, 17); });
+  }
+  achaZ(z).then(function(zOk){ if (SAT === meu) baixarSat(zOk); });
+  function baixarSat(zz){
+  z = zz;
   var n, x0, x1, y0, y1;
   for (;;) { n = Math.pow(2, z); x0 = Math.floor(tx(bb[0], n)); x1 = Math.floor(tx(bb[2], n)); y0 = Math.floor(ty(bb[3], n)); y1 = Math.floor(ty(bb[1], n)); if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 80 || z <= 12) break; z--; }
   var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   var c2 = cv.getContext('2d'), total = (x1 - x0 + 1) * (y1 - y0 + 1), feitos = 0, ok = 0;
-  SAT = { chave: chave, cv: cv, ok: false, carregando: true };
-  var meu = SAT;
+  meu.cv = cv;
   function fim(){
     if (++feitos < total || SAT !== meu) return;
     meu.carregando = false; meu.ok = ok > 0; meu.erro = ok === 0;
@@ -582,6 +595,7 @@ function carregarSat(chave, bb, W, H){
     im.onerror = fim;
     im.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x;
   })(x, y);
+  }
 }
 function proj(lon, lat){ var bb = V.bb; return [(lon - bb[0]) / (bb[2] - bb[0]) * V.w, (bb[3] - lat) / (bb[3] - bb[1]) * V.h]; }
 function passoCurva(rng){ var c = [1, 2, 5, 10, 20, 50]; for (var i = 0; i < c.length; i++) if (rng / c[i] <= 25) return c[i]; return 100; }
@@ -1000,7 +1014,7 @@ function gerarPDF(){
   var caps = R.caps.map(function(c){ return '<li><b>' + esc(nomeCurto(c.c.nome)) + '</b> até o reservatório: ~' + fmt(Math.round(c.L / 10) * 10) + ' m de mangueira, ' + (c.sobe > 0 ? 'a bomba sobe ~' + fmt(c.sobe, 1) + ' m.' : 'a água desce sozinha.') + '</li>'; }).join('');
   var pts = PRJ.pts.filter(function(p){ return p.tipo !== 'ref'; }).map(function(p){ return '<tr><td>' + esc(nomeCurto(p.nome)) + '</td><td>' + TIPOS[p.tipo] + '</td><td class="n">' + fmt(zP(p)) + ' m</td><td class="mu">' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6) + '</td></tr>'; }).join('');
   var titulo = 'GPL Projeto de Agua - ' + faz + ' - ' + dataHoje().replace(/\//g, '-');
-  var css = '@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+  var css = '@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.hd{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hd img{height:26px;filter:brightness(0) invert(1)}.hd small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700;letter-spacing:.5px}.hd h1{margin:2px 0 0;font-size:16pt}' +
     'h2{font-size:12pt;margin:14px 0 6px;color:#1f6b33}.kp{display:flex;gap:8px;margin-top:10px}.kp div{flex:1;background:#f3f6f2;border-radius:10px;padding:8px;text-align:center}.kp b{display:block;font-size:14pt;color:#1f6b33}.kp span{font-size:8pt;color:#6b7b6f}' +
     'img.mapa{display:block;width:100%;max-height:135mm;object-fit:contain;border-radius:10px;margin-top:10px}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:6px 4px;vertical-align:top}td.n{text-align:right;white-space:nowrap}.mu{color:#6b7b6f;font-size:8pt}' +

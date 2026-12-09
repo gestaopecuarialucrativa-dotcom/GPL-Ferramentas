@@ -49,7 +49,7 @@ self.addEventListener('fetch', function (e) {
   // 1) a página da ferramenta: internet primeiro, sem sinal usa a guardada
   if (ehPaginaRelevo(url)) {
     e.respondWith(
-      fetch(req).then(function (r) {
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) {   // sempre confere se tem versão nova (não usa a cópia de 10 min do navegador)
         if (r && r.ok) {
           var copia = r.clone();
           caches.open(VERSAO).then(function (c) { c.put('/relevo-agua.html', copia); });

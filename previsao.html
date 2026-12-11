@@ -275,14 +275,36 @@ function mapaLinhas(){
   if(ctx.letterSpacing!==undefined)ctx.letterSpacing='3px';
   ctx.fillText('MARANHÃO',262,172);ctx.fillText('TOCANTINS',112,486);ctx.fillText('PARÁ',22,440);ctx.restore();
 }
+
+/* área de chuva pintada: cada ponto do mapa recebe a chuva das cidades próximas (peso pela distância);
+   longe de qualquer cidade some, pra não inventar chuva onde não tem dado */
+const RAMPA=[[0,139,195,74,0],[3,139,195,74,.0],[5,139,195,74,.32],[10,139,195,74,.5],[25,79,179,191,.62],[50,58,143,208,.72],[90,40,110,190,.8]];
+function corRampa(v){if(v<=RAMPA[0][0])return RAMPA[0];for(let i=1;i<RAMPA.length;i++){if(v<=RAMPA[i][0]){const p=RAMPA[i-1],q=RAMPA[i],t=(v-p[0])/(q[0]-p[0]);return [v,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t,p[3]+(q[3]-p[3])*t,p[4]+(q[4]-p[4])*t];}}return RAMPA[RAMPA.length-1];}
+function campoFeito(c){
+  if(!c._campo){
+    const W=95,H=87,off=document.createElement('canvas');off.width=W;off.height=H;
+    const o=off.getContext('2d'),img=o.createImageData(W,H),D=img.data;
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+      const x=i*4+2,y=150+j*4+2;let sw=0,sv=0,dmin=1e9;
+      for(let k=0;k<CID.length;k++){const d2=(x-CID[k].x)**2+(y-CID[k].y)**2+60;const w=1/(d2*d2);sw+=w;sv+=w*(c.v[k]||0);if(d2<dmin)dmin=d2;}
+      let v=sv/sw;const f=Math.max(0,Math.min(1,(95-Math.sqrt(dmin))/35));v*=f;
+      const r=corRampa(v),p=(j*W+i)*4;D[p]=r[1];D[p+1]=r[2];D[p+2]=r[3];D[p+3]=Math.round(r[4]*255);
+    }
+    o.putImageData(img,0,0);c._campo=off;
+  }
+  return c._campo;
+}
+/* troca suave: a área do dia anterior vai se transformando na do dia atual */
+let CENA_ANT=null;
+function campoChuva(c,p){
+  ctx.save();ctx.beginPath();ctx.rect(0,150,380,345);ctx.clip();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  if(CENA_ANT&&p<1){ctx.globalAlpha=1-p;ctx.drawImage(campoFeito(CENA_ANT),0,150,380,348);}
+  ctx.globalAlpha=p;ctx.drawImage(campoFeito(c),0,150,380,348);ctx.restore();
+}
 function cena(c,lt,ultima){
   const pin=ease(lt/0.5), pnum=ease((lt-0.15)/0.9), pout=ultima?1:1-ease((lt-(c.dur-0.3))/0.3);
-  /* manchas de chuva */
-  CID.forEach((ci,k)=>{const mm=c.v[k]; if(mm<SECO) return;
-    const [r,g,b,a]=corChuva(mm); const R=(16+Math.min(mm,70)*0.85)*(0.4+0.6*pin);
-    const gr=ctx.createRadialGradient(ci.x,ci.y,0,ci.x,ci.y,R);
-    gr.addColorStop(0,'rgba('+r+','+g+','+b+','+(a*pout)+')');gr.addColorStop(1,'rgba('+r+','+g+','+b+',0)');
-    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(ci.x,ci.y,R,0,Math.PI*2);ctx.fill();});
+  /* área de chuva contínua */
+  campoChuva(c,ease(lt/0.7));
   mapaLinhas();
   /* pontos, nomes e números */
   CID.forEach((ci,k)=>{
@@ -324,6 +346,7 @@ function desenhar(t){
   fundo(); if(!CENAS.length){mapaLinhas();return;}
   let i=CENAS.length-1; for(let k=0;k<CENAS.length;k++){if(t<CENAS[k].ini+CENAS[k].dur){i=k;break;}}
   const c=CENAS[i], lt=Math.min(t-c.ini,c.dur);
+  const ant=CENAS[i-1]; CENA_ANT=(ant&&!ant.capa&&!ant.lista)?ant:null;
   if(c.capa) capaQuadro(lt); else if(c.lista) listaQuadro(c,lt); else cena(c,lt,i===CENAS.length-1);
 }
 function periodoTxt(){const a=dt(DIAS[0]),b=dt(DIAS[DIAS.length-1]);

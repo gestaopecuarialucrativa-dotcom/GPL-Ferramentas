@@ -485,6 +485,9 @@ function hjTarefas(){
   if(atrP.length) out.push({o:3, cls:"warn", ico:"agenda", t1:atrP.length+" ação(ões) do plano com prazo vencido", t2:atrP.slice(0,2).map(function(p){ return p.acao||""; }).join(" · "), b:[["Abrir plano","irAba('plano')"]]});
   var nv=vqNovos().length+vqConferir().length;
   if(nv) out.push({o:2, cls:"warn", ico:"vivo", t1:nv+" coisa(s) do vaqueiro pra ver", t2:"mensagens do campo e tarefas pra conferir", b:[["Ver","irAba('vaqueiro')"]]});
+  // v1.10: morte / nascimento do app do campo que ainda não foi pra Inttegra — aparece aqui em cima
+  var cpF=(D.campo||[]).filter(function(c){ return c.tipo!=="Doente" && String(c.inttegra||"")!=="lançada"; });
+  if(cpF.length) out.push({o:2, cls:"warn", ico:"vivo", t1:cpF.length+" registro(s) do campo pra lançar na Inttegra", t2:cpF.slice(0,3).map(function(c){ return c.tipo+(c.brinco?" "+c.brinco:(c.cat?" · "+c.cat:"")); }).join(" · "), b:[["Ver","irAba('vaqueiro')"]]});
   return out.sort(function(a,b){ return a.o-b.o; });
 }
 function hjItem(a){
@@ -2006,9 +2009,15 @@ function cpBloco(){
     return '<div class="card" style="padding:12px 14px;border-left:4px solid '+(cor[c.tipo]||"#546E7A")+'"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(c.tipo)+' · '+(c.brinco?'brinco '+esc(c.brinco):'sem brinco')+(c.cat?' · '+esc(c.cat):'')+'</b><span class="mini">'+esc(vqQuando(c.quando))+'</span></div>'
       +'<div class="mini" style="margin-top:3px">'+esc([c.vaqueiro,c.fazenda].filter(Boolean).join(" · "))+(c.motivo?' · <b>'+esc(c.motivo)+'</b>':'')+'</div>'
       +(c.obs?'<div style="margin:6px 0;font-size:14px">'+esc(c.obs)+'</div>':'')
-      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+fot+loc+itt+'</div></div>'; }).join("");
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+fot+loc+itt+'<button class="b g" onclick="cpApagar(\''+esc(c.id)+'\')">Apagar</button></div></div>'; }).join("");
   if(!CP_TODOS && mostra.length<L.length) x+='<button class="b g" onclick="CP_TODOS=true;render()">ver todos ('+L.length+')</button>';
   return x;
+}
+async function cpApagar(id){
+  var c=(D.campo||[]).filter(function(x){ return x.id===id; })[0]; if(!c) return;
+  if(!confirm("Apagar este registro do campo?\n"+c.tipo+" · "+(c.brinco?"brinco "+c.brinco:"sem brinco")+(c.cat?" · "+c.cat:"")+" · "+vqQuando(c.quando)+"\n\nSai da planilha (aba Campo). A foto continua no Drive.")) return;
+  try{ await centralPost("tabela_salvar",{tabela:"Campo",itens:[{id:id,apagar:true}]}); D.campo=D.campo.filter(function(x){ return x.id!==id; }); render(); }
+  catch(e){ alert("Não apagou: "+e.message); }
 }
 async function cpItt(id,v){
   var c=(D.campo||[]).filter(function(x){ return x.id===id; })[0]; if(!c) return; var ant=c.inttegra; c.inttegra=v; render();

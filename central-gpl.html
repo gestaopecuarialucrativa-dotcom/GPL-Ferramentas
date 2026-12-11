@@ -219,6 +219,8 @@ async function carregarTudo(forcar){
   tarefas.push(central("tabela_ler","&tabela=Visitas").then(function(r){ D.visitas=(r&&r.ok&&r.itens)||[]; }).catch(function(){}));   // backend v1.10
   // vaqueiro (backend v1.6): mensagens do campo e cadastro dos vaqueiros; sem v1.6 só fica vazio
   tarefas.push(central("tabela_ler","&tabela=Vaqueiro").then(function(r){ D.vaq=(r&&r.ok&&r.itens)||[]; }).catch(function(){}));
+  // backend v1.9: o que o vaqueiro registrou no app do campo (morte, doente, nascimento); sem v1.9 só fica vazio
+  tarefas.push(central("tabela_ler","&tabela=Campo").then(function(r){ D.campo=(r&&r.ok&&r.itens)||[]; }).catch(function(){ D.campo=[]; }));
   tarefas.push(central("vaqueiros_ler").then(function(r){ if(r&&r.ok&&r.itens){ D.vaqueiros=r.itens; D.vaqLido=true; D.meuCanal=r.canal||""; } }).catch(function(){}));   // sem v1.3 só fica vazio
   await Promise.all(tarefas);
   D.quando=new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
@@ -998,6 +1000,7 @@ function telaPlanoLista(){
       +'<div class="it2">'+esc([p.resp,p.fazenda].filter(Boolean).join(" · "))+(p.prazo?' · '+(atr?'<b style="color:var(--danger)">atrasada, era '+p.prazo.split("-").reverse().slice(0,2).join("/")+'</b>':'até '+p.prazo.split("-").reverse().slice(0,2).join("/")):'')+(p.origem?' · '+esc(String(p.origem).replace(/\s*·\s*\d{10,13}/,"").replace(/WhatsApp (\d{2}\/\d{2}) \d{2}:\d{2}/,"mandado $1")):'')+(p.situacao==="andamento"?' · <b style="color:var(--v2)">andando</b>':(p.situacao==="travado"?' · <b style="color:var(--danger)">travou</b>':''))+'</div>'
       +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">'+(feito?'':(waMandado(p)?'<button class="b" onclick="waCobrar(\''+p.id+'\')">Cobrar no WhatsApp</button>':'<button class="b" style="background:#25D366;border-color:#25D366;color:#fff" onclick="waAbrir(\''+p.id+'\')">Mandar no WhatsApp</button>'))
       +(feito?'<button class="b g" onclick="sitPlano(\''+p.id+'\',\'aberto\')">Reabrir</button>':'<button class="b" onclick="sitPlano(\''+p.id+'\',\'feito\')">Feito</button>')
+      +plIttBotoes(p)
       +'<button class="b g" onclick="apagarPlano(\''+p.id+'\')">Apagar</button></div></div></div>'; }).join("")+'</div>';
   return x;
 }
@@ -1031,6 +1034,22 @@ async function addPlano(){
   }
   if(erros.length){ $("pAc").value=erros.map(function(x){ return x.split(": ")[0]; }).join("\n"); plContar(); m.innerHTML="Salvou "+ok+" de "+L.length+". Não salvou (ficaram na caixa para tentar de novo):<br>"+erros.map(esc).join("<br>"); m.style.color="var(--danger)"; return; }
   PL_FAZ=faz; PL_NOVA=false; render();
+}
+/* v1.10 — Inttegra: copiar a tarefa no formato do WhatsApp da Inttegra ("t ...") e marcar quando lançou */
+var ITT_OK='display:inline-block;padding:6px 10px;border-radius:9px;background:#E8F5E9;color:#2E7D32;font-weight:700;font-size:12px';
+function plIttBotoes(p){
+  if(String(p.inttegra||"")==="lançada") return '<span style="'+ITT_OK+'">Inttegra ✓</span><button class="b g" onclick="ittPlano(\''+p.id+'\',\'\')">desmarcar</button>';
+  return '<button class="b" onclick="ittCopiar(\''+p.id+'\')">Copiar p/ Inttegra</button><button class="b" onclick="ittPlano(\''+p.id+'\',\'lançada\')">Lancei na Inttegra</button>';
+}
+function ittTexto(p){ return "t "+String(p.acao||"").trim(); }
+function ittCopiar(id){
+  var p=D.plano.filter(function(x){ return x.id===id; })[0]; if(!p) return; var t=ittTexto(p);
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ alert("Copiado:\n"+t+"\n\nCole no WhatsApp da Inttegra. Depois toque em \"Lancei na Inttegra\"."); },function(){ prompt("Copie:",t); });
+  else prompt("Copie:",t);
+}
+async function ittPlano(id,v){
+  var p=D.plano.filter(function(x){ return x.id===id; })[0]; if(!p) return; var ant=p.inttegra; p.inttegra=v; render();
+  try{ await centralPost("tabela_salvar",{tabela:"Plano",itens:[p]}); }catch(e){ p.inttegra=ant; render(); alert("Não salvou: "+e.message); }
 }
 async function sitPlano(id,sit){
   var p=D.plano.filter(function(x){ return x.id===id; })[0]; if(!p) return; var ant=p.situacao; p.situacao=sit; render();
@@ -1971,12 +1990,37 @@ function vqQuadroAviso(){
     +'<button class="b p" id="cpC" onclick="vqCopiarCanal()">Copiar</button></div>'
     +'<button class="b" onclick="vqAvisoMarcar(true)">Já liguei</button></div>';
 }
+/* v1.10 — o que o vaqueiro registrou no app do campo (aba "Campo"): morte, doente, nascimento */
+var CP_TODOS=false;
+function cpBloco(){
+  var L=(D.campo||[]).slice().sort(function(a,b){ return String(b.quando).localeCompare(String(a.quando)); });
+  if(!L.length) return '';
+  var falta=L.filter(function(c){ return c.tipo!=="Doente" && String(c.inttegra||"")!=="lançada"; });
+  var mostra=CP_TODOS?L:L.filter(function(c,i){ return i<6 || (c.tipo!=="Doente" && String(c.inttegra||"")!=="lançada"); });
+  var cor={Morte:"#546E7A",Doente:"#1f6b33",Nascimento:"#1d4f91"};
+  var x='<div class="dia">Registros do campo'+(falta.length?' · '+falta.length+' falta lançar na Inttegra':'')+'</div>';
+  x+=mostra.map(function(c){
+    var fot=/^https?:/.test(c.foto||"")?'<a class="b" style="text-decoration:none" target="_blank" rel="noopener" href="'+esc(c.foto)+'">Ver foto</a>':'';
+    var loc=/^-?\d+\.\d+,-?\d+\.\d+$/.test(c.local||"")?'<a class="b" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+esc(c.local)+'">Ver no mapa</a>':'';
+    var itt=c.tipo==="Doente"?'':(String(c.inttegra||"")==="lançada"?'<span style="'+ITT_OK+'">Inttegra ✓</span><button class="b g" onclick="cpItt(\''+esc(c.id)+'\',\'\')">desmarcar</button>':'<button class="b" onclick="cpItt(\''+esc(c.id)+'\',\'lançada\')">Lancei na Inttegra</button>');
+    return '<div class="card" style="padding:12px 14px;border-left:4px solid '+(cor[c.tipo]||"#546E7A")+'"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(c.tipo)+' · '+(c.brinco?'brinco '+esc(c.brinco):'sem brinco')+(c.cat?' · '+esc(c.cat):'')+'</b><span class="mini">'+esc(vqQuando(c.quando))+'</span></div>'
+      +'<div class="mini" style="margin-top:3px">'+esc([c.vaqueiro,c.fazenda].filter(Boolean).join(" · "))+(c.motivo?' · <b>'+esc(c.motivo)+'</b>':'')+'</div>'
+      +(c.obs?'<div style="margin:6px 0;font-size:14px">'+esc(c.obs)+'</div>':'')
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+fot+loc+itt+'</div></div>'; }).join("");
+  if(!CP_TODOS && mostra.length<L.length) x+='<button class="b g" onclick="CP_TODOS=true;render()">ver todos ('+L.length+')</button>';
+  return x;
+}
+async function cpItt(id,v){
+  var c=(D.campo||[]).filter(function(x){ return x.id===id; })[0]; if(!c) return; var ant=c.inttegra; c.inttegra=v; render();
+  try{ await centralPost("tabela_salvar",{tabela:"Campo",itens:[c]}); }catch(e){ c.inttegra=ant; render(); alert("Não salvou: "+e.message); }
+}
 function telaVaqueiro(){
   var nv=vqNovos().sort(function(a,b){ return String(b.criado).localeCompare(String(a.criado)); });
   var cf=vqConferir(), ja=D.vaq.filter(function(v){ return v.situacao&&v.situacao!=="novo"; }).sort(function(a,b){ return String(b.criado).localeCompare(String(a.criado)); }).slice(0,8);
   var x=VQ.msg?'<div class="erro">'+esc(VQ.msg)+'</div>':'';
   x+=vqQuadroAviso();
   x+='<div class="dia">Chegou do campo</div>'+(nv.length?nv.map(vqCard).join(""):'<div class="vazio">Nada novo do campo.</div>');
+  x+=cpBloco();
   x+='<div class="dia">Feito, falta conferir</div>'+(cf.length?cf.map(function(p){
     return '<div class="card" style="padding:12px 14px;border-left:4px solid var(--warn)"><b>'+esc(p.acao)+'</b><div class="mini">'+esc(p.resp||"")+' · '+esc(p.fazenda)+(p.prazo?' · prazo '+brd(p.prazo):'')+'</div>'
       +(p.obs?'<div style="margin:6px 0;font-size:14px">'+vqObs(p.obs)+'</div>':'')
@@ -2036,7 +2080,7 @@ function telaVaqAjustes(){
   if(!D.vaqLido) x+='<div class="mini" style="margin-top:8px;color:var(--danger)">Não consegui ler a lista de vaqueiros. Cadastro bloqueado até o backend v1.6 estar publicado.</div>';
   x+=D.vaqueiros.map(function(v,i){ var on=v.ativo!==false;
     return '<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px"><b>'+esc(v.nome)+'</b> <span class="mini">'+esc(v.fazenda)+(v.tel?' · '+esc(v.tel):'')+' · '+(on?'ativo':'desligado')+'</span>'
-      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="b p" onclick="vqZap('+i+')">Mandar link no WhatsApp</button><button class="b" onclick="vqCopiar('+i+')">Copiar link</button><button class="b g" onclick="vqLigar('+i+')">'+(on?'Desligar':'Ligar')+'</button></div></div>'; }).join("");
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="b p" onclick="vqZap('+i+')">Mandar link no WhatsApp</button><button class="b" onclick="vqCopiar('+i+')">Copiar link</button><button class="b" style="background:#E8F5E9;border-color:#A5D6A7;color:#1B5E20" onclick="cpZap('+i+')">Mandar app GPL Campo</button><button class="b g" onclick="vqLigar('+i+')">'+(on?'Desligar':'Ligar')+'</button></div></div>'; }).join("");
   x+='<div class="lbl" style="margin-top:12px">Cadastrar vaqueiro</div><div class="linha"><input id="vqN" placeholder="Nome"><select id="vqF">'+c.fazendas.map(function(f){ return '<option>'+esc(f.nome)+'</option>'; }).join("")+'</select></div>'
     +'<input id="vqT" placeholder="WhatsApp (63) 9…" style="margin-top:8px"><button class="b p" style="width:100%;margin-top:10px;padding:11px" onclick="vqAdd()">Cadastrar</button>'
     +'<div class="mini" id="vqMsgA" style="margin-top:6px">'+esc(VQ.msgA)+'</div></div>';
@@ -2066,6 +2110,14 @@ function vqCopiar(i){
   var ok=function(){ VQ.msgA="Link de "+v.nome+" copiado."; render(); };
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(vqUrl(v)).then(ok).catch(function(){ prompt("Copie o link:",vqUrl(v)); });
   else prompt("Copie o link:",vqUrl(v));
+}
+/* v1.10 — link do APP DO CAMPO (campo-vaqueiro.html): mesmo código do vaqueiro, arquivo novo */
+function cpUrl(v){ return "https://gestaopecuarialucrativa.com.br/campo-vaqueiro.html?v="+v.token; }
+function cpZap(i){
+  var v=D.vaqueiros[i]; if(!v) return;
+  var msg="Fala, "+v.nome.split(" ")[0]+"! Esse é o app GPL Campo: serviço, morte, animal doente, nascimento e buscar brinco. Abre no Chrome com internet, toca nos 3 pontinhos e em Instalar app: "+cpUrl(v);
+  var d=String(v.tel||"").replace(/\D/g,""); if(d&&d.length<=11) d="55"+d;
+  window.open("https://wa.me/"+d+"?text="+encodeURIComponent(msg),"_blank","noopener");
 }
 
 /* ---------- abrir ---------- */

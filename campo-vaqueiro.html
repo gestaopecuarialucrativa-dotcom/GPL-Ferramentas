@@ -68,7 +68,7 @@ textarea{min-height:70px;resize:vertical}
    Usa o mesmo link (token) do vaqueiro e o backend da Central GPL v1.9.
    Não mexe no vaqueiro.html nem no app do trator.
    ===================================================================== */
-var VERSAO="v1.0";
+var VERSAO="v1.1";   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
 var URL_CENTRAL="https://script.google.com/macros/s/AKfycbzTIa9TZj69T5GtLuouKI3C5R8Hb3ceCUvjwHF7zuxp7pWJ10R9rBtGzhyn3FBsa7hh/exec";
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -144,6 +144,23 @@ async function post(action,data){ data.token=TOKEN;
   var r; try{ r=await fetch(URL_CENTRAL,{method:"POST",body:JSON.stringify({action:action,data:data}),credentials:"omit"}); }
   catch(e){ var x=new Error("sem sinal"); x.semRede=true; throw x; }
   var j=null; try{ j=JSON.parse(await r.text()); }catch(e){} if(!j||!j.ok) throw new Error((j&&j.msg)||"a Central não respondeu"); return j; }
+/* ---------- brincos: cópia no celular (pesagem do curral + pasto do lote), atualiza a cada 6 h com sinal ---------- */
+function brincosL(){ try{ return JSON.parse(localStorage.getItem("gpl_cv_brincos")||"null")||{lista:[],quando:""}; }catch(e){ return {lista:[],quando:""}; } }
+var BR=brincosL(), BR_IDX=null, BR_BUSY=false, BR_ERRO="";
+function brIdx(){ if(!BR_IDX){ BR_IDX={}; (BR.lista||[]).forEach(function(r){ BR_IDX[String(r[0]).trim().toLowerCase()]=r; }); } return BR_IDX; }
+function brAchar(b){ b=String(b||"").trim().toLowerCase(); if(!b) return null; var I2=brIdx(); return I2[b]||I2[b.replace(/^0+/,"")]||null; }
+async function buscarBrincos(forcar){
+  if(BR_BUSY||!TOKEN||!navigator.onLine) return;
+  if(!forcar && BR.quando && Date.now()-new Date(BR.quando).getTime()<6*3600e3) return;
+  BR_BUSY=true; BR_ERRO=""; if(TELA==="brinco") render();
+  try{ var j=await post("vaq_brincos",{ forcar:forcar?1:0 }); BR={ lista:j.lista||[], quando:new Date().toISOString() }; BR_IDX=null;
+    try{ localStorage.setItem("gpl_cv_brincos",JSON.stringify(BR)); }catch(e){} }
+  catch(e){ BR_ERRO=e.semRede?"Sem sinal agora.":String(e.message||e); }
+  BR_BUSY=false; if(TELA==="brinco"||TELA==="morte"||TELA==="doente") render();
+}
+function brLinha(r){ if(!r) return ""; return esc(r[1])+(r[6]?" · "+esc(r[6]):"")+(r[2]?" · "+esc(r[2]):""); }
+function brDica(){ var e=$("brDica"); if(!e) return; var v=campoVal("brinco"), r=brAchar(v);
+  e.innerHTML=!v?"":(r?'<span class="pill p-ok">'+brLinha(r)+'</span>':(BR.lista&&BR.lista.length?'<span class="s">brinco não está na última pesagem</span>':'')); }
 async function buscarInfo(){
   if(!TOKEN||!navigator.onLine) return;
   try{ var r=await fetch(URL_CENTRAL+"?acao=vaq_info&token="+encodeURIComponent(TOKEN)+"&t="+Date.now(),{credentials:"omit"}); var j=JSON.parse(await r.text());
@@ -186,7 +203,7 @@ function telaInicio(){
   var h="";
   if(!INFO.nome && !navigator.onLine) h+='<div class="aviso">Abra uma vez com internet pra carregar seus serviços. Os registros já funcionam sem sinal.</div>';
   h+='<div class="g">'
-    +'<button class="bt off" onclick="ir(\'brinco\')">'+I.busca+'Buscar brinco<small>em breve</small></button>'
+    +'<button class="bt" onclick="ir(\'brinco\')">'+I.busca+'Buscar brinco</button>'
     +'<button class="bt" onclick="ir(\'servicos\')">'+I.serv+'Serviço</button>'
     +'<button class="bt" onclick="ir(\'doente\',{tipo:\'doente\'})">'+I.doente+'Animal doente</button>'
     +'<button class="bt" onclick="ir(\'morte\',{tipo:\'morte\'})">'+I.morte+'Morte</button>'
@@ -255,7 +272,7 @@ function telaRegistro(){
   var tipo=F.tipo, tit=tipo==="morte"?"Morte":"Animal doente";
   var h='<button class="lk" onclick="ir(\'inicio\')">‹ voltar</button><div class="c">'
     +'<div style="font-size:18px;font-weight:800">'+tit+'</div><div class="s">guarda no celular se não tiver sinal</div>'
-    +'<span class="lbl">Brinco (se tiver)</span><input id="brinco" inputmode="numeric" placeholder="número do brinco" value="'+esc(F._brinco||"")+'">'
+    +'<span class="lbl">Brinco (se tiver)</span><input id="brinco" inputmode="numeric" placeholder="número do brinco" value="'+esc(F._brinco||"")+'" oninput="brDica()"><div id="brDica" style="margin-top:6px"></div>'
     +'<span class="lbl">Categoria</span><div class="chips">'+CATS.map(function(c){ return chip("cat",c); }).join("")+'</div>'
     +'<span class="lbl">'+(tipo==="morte"?"Motivo":"O que ele tem")+'</span><div class="chips">'+MOTIVOS[tipo].map(function(m){ return chip("motivo",m); }).join("")+'</div>'
     +(F.motivo==="Outros"?'<input id="outro" style="margin-top:8px" placeholder="escreva o que foi" value="'+esc(F._outro||"")+'">':'')
@@ -270,10 +287,11 @@ async function enviarRegistro(){
   guardaTexto();
   var tipo=F.tipo, brinco=String(F._brinco||"").trim(), motivo=F.motivo==="Outros"?("Outros: "+String(F._outro||"").trim()).replace(/: $/,""):(F.motivo||"");
   if(!brinco&&!F.cat){ msg("Coloque o brinco ou escolha a categoria.",true); return; }
+  var achado=brAchar(brinco), loteTxt=achado?"["+achado[1]+(achado[6]?" · "+achado[6]:"")+(achado[2]?" · "+achado[2]:"")+"] ":"";
   if(!F.motivo){ msg(tipo==="morte"?"Escolha o motivo.":"Escolha o que ele tem.",true); return; }
   if(!locOk()){ msg("Pegando o local…"); await pegarLocal(7000); }
   var n={ id:novoId(tipo==="morte"?"m":"d"), acao:"campo", foto:F.foto||null,
-    dados:{ tipo:tipo, quando:agoraTxt(), brinco:brinco, cat:F.cat||"", motivo:motivo, obs:String(F._obs||"").trim(), local:locStr() } };
+    dados:{ tipo:tipo, quando:agoraTxt(), brinco:brinco, cat:F.cat||(achado?(achado[2]||achado[1]):""), motivo:motivo, obs:(loteTxt+String(F._obs||"").trim()).trim(), local:locStr() } };
   var tt=(tipo==="morte"?"Morte":"Doente")+" · "+(brinco?"brinco "+brinco:"sem brinco")+(F.cat?" · "+F.cat:"");
   if(await porNaFila(n,tt)){ ir("ok",{ txt:navigator.onLine?"Guardado ✓ mandando pro Rogério…":"Guardado ✓ vai sozinho quando pegar sinal" }); sincronizar(); }
 }
@@ -311,7 +329,32 @@ async function enviarNovo(){
   if(await porNaFila(n,"Problema: "+(t||"foto").slice(0,40))){ ir("ok",{ txt:navigator.onLine?"Guardado ✓ mandando pro Rogério…":"Guardado ✓ vai sozinho quando pegar sinal" }); sincronizar(); }
 }
 function telaOk(){ return '<div class="c" style="text-align:center;padding:26px 14px"><div style="font-size:40px;color:var(--ok)">✓</div><div style="font-size:17px;font-weight:800;margin-top:6px">'+esc(F.txt||"Guardado")+'</div></div><button class="btn" onclick="ir(\'inicio\')">Voltar pro início</button>'; }
-function telaBrinco(){ return '<button class="lk" onclick="ir(\'inicio\')">‹ voltar</button><div class="c"><div style="font-size:18px;font-weight:800">Buscar brinco</div><div class="vazio">Chega na próxima versão: lote, pasto, última pesagem e GMD, funcionando sem internet.</div></div>'; }
+var BUSCA="";
+function telaBrinco(){
+  var n=(BR.lista||[]).length, q=BR.quando?new Date(BR.quando):null;
+  var h='<button class="lk" onclick="ir(\'inicio\')">‹ voltar</button><div class="c"><div style="font-size:18px;font-weight:800">Buscar brinco</div>'
+    +'<input id="busca" style="margin-top:10px;font-size:22px;font-weight:800;text-align:center" inputmode="numeric" placeholder="número do brinco" value="'+esc(BUSCA)+'" oninput="BUSCA=this.value;brMostrar()">'
+    +'<div id="brRes"></div></div>'
+    +'<div class="s" style="text-align:center">'+(n?n+' animais no celular · atualizado '+dm(BR.quando.slice(0,10))+' '+q.toTimeString().slice(0,5):'Ainda não tem a lista no celular.')
+    +(BR_BUSY?' · atualizando…':(navigator.onLine?' · <button class="lk" onclick="buscarBrincos(true)">atualizar agora</button>':' · sem sinal'))+'</div>'
+    +(BR_ERRO?'<div class="msg e">'+esc(BR_ERRO)+'</div>':'')
+    +(!n&&!navigator.onLine?'<div class="aviso" style="margin-top:10px">Abra uma vez com internet pra baixar a lista. Depois funciona sem sinal.</div>':'');
+  setTimeout(function(){ brMostrar(); var e=$("busca"); if(e&&!BUSCA) e.focus(); },0);
+  return h;
+}
+function brMostrar(){
+  var e=$("brRes"); if(!e) return; var b=String(BUSCA||"").trim(); if(!b){ e.innerHTML=""; return; }
+  var r=brAchar(b);
+  if(!r){ e.innerHTML='<div class="vazio" style="text-align:center">'+((BR.lista||[]).length?'Brinco '+esc(b)+' não está na última pesagem.':'A lista ainda não foi baixada.')+'</div>'; return; }
+  var kv=function(k,v){ return '<div style="display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--ln);font-size:15px"><span style="color:var(--mu)">'+k+'</span><b>'+v+'</b></div>'; };
+  var gmd=r[5]===""?'—':String(r[5]).replace(".",",")+' kg/dia';
+  e.innerHTML='<div style="margin-top:12px">'
+    +kv("Lote",esc(r[1]))
+    +kv("Pasto agora",r[6]?esc(r[6])+'<span class="s" style="font-weight:400"> desde '+dm(r[7])+'</span>':'—')
+    +(r[2]?kv("Categoria",esc(r[2])):'')
+    +kv("Última pesagem",(r[3]?String(r[3]).replace(".",",")+' kg':'—')+' <span class="s" style="font-weight:400">'+dm(r[4])+'</span>')
+    +kv("GMD",gmd)+'</div>';
+}
 
 function render(){ limparURLs();
   $("ola").textContent=INFO.nome?"Olá, "+String(INFO.nome).split(" ")[0]:"Campo do vaqueiro";
@@ -322,12 +365,13 @@ function render(){ limparURLs();
   var h=ERRO_LINK?'<div class="aviso">'+esc(ERRO_LINK)+'</div>':'';
   var T={ inicio:telaInicio, servicos:telaServicos, tarefa:telaTarefa, morte:telaRegistro, doente:telaRegistro, nascimento:telaNascimento, novo:telaNovo, ok:telaOk, brinco:telaBrinco };
   $("app").innerHTML=h+(T[TELA]||telaInicio)();
+  if(TELA==="morte"||TELA==="doente") brDica();
 }
 window.addEventListener("online",function(){ render(); sincronizar(); }); window.addEventListener("offline",render);
 (async function(){
   try{ await abrirDB(); FILA=await lerFila(); }catch(e){ $("app").innerHTML='<div class="c">Este navegador não deixou guardar dados no celular: '+esc(e.message||e)+'</div>'; return; }
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-  render(); await buscarInfo(); render(); sincronizar();
+  render(); await buscarInfo(); render(); sincronizar(); buscarBrincos(false);
 })();
 /* abrir sem internet (só esta página) */
 if("serviceWorker" in navigator && /^https?:/.test(location.protocol)){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw-campo-vaqueiro.js",{scope:"./campo-vaqueiro"}).catch(function(){}); }); }

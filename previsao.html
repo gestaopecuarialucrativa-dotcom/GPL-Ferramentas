@@ -193,16 +193,23 @@ function faixaTxt(k,v){
 }
 /* chance de a semana somar 10 mm ou mais (chuva que molha o pasto) */
 function chanceBoa(k){if(!ENS||!ENS[k]||!ENS[k].length)return null;const m=ENS[k];return Math.round(m.filter(x=>x.reduce((a,b)=>a+(b||0),0)>=10).length*100/m.length);}
+/* total de vários dias: soma cada rodada e tira a mediana (mesma conta da lista final) */
+function medTot(k,a,b){
+  if(!ENS||!ENS[k]||!ENS[k].length){let s=0;for(let d=a;d<=b;d++)s+=(MM[k][d]||0);return s;}
+  return mediana(ENS[k].map(m=>{let s=0;for(let d=a;d<=b;d++)s+=(m[d]||0);return s;}));
+}
+/* chance de somar 10 mm ou mais no período (mesmo critério da lista final) */
+const CHANCE_MM=10;
 function chance(k,a,b){
   if(!ENS||!ENS[k]||!ENS[k].length) return null;
   const mem=ENS[k]; let n=0;
-  mem.forEach(m=>{let s=0;for(let d=a;d<=b;d++)s+=(m[d]||0); if(s>=MIN_DIA) n++;});
+  mem.forEach(m=>{let s=0;for(let d=a;d<=b;d++)s+=(m[d]||0); if(s>=CHANCE_MM) n++;});
   return Math.round(n*100/mem.length);
 }
 
 function tabela(){
   let h='<table><tr><th>Cidade</th>'+DIAS.map((d,i)=>{const x=dt(d);return '<th>'+SEM[x.getDay()].slice(0,3)+'<br>'+dd(x)+(i>=TEND?'*':'')+'</th>';}).join('')+'<th>Total</th></tr>';
-  CID.forEach((c,i)=>{const t=MM[i].reduce((a,b)=>a+b,0);
+  CID.forEach((c,i)=>{const t=medTot(i,0,DIAS.length-1);
     h+='<tr><td>'+c.n+'</td>'+MM[i].map(v=>{const r=Math.round(v);return '<td class="'+(r<1?'z':'')+'">'+(r<1?'0':r)+'</td>';}).join('')+'<td class="t">'+Math.round(t)+'</td></tr>';});
   $('tab').innerHTML=h+'</table><div class="hint" style="margin-top:8px">* tendência</div>';
 }
@@ -224,7 +231,7 @@ function montarCenas(){
     grupos.push([i,j]); i=j+1;
   }
   CENAS=grupos.map(([a,b])=>{
-    const v=CID.map((c,k)=>{let s=0;for(let d=a;d<=b;d++)s+=MM[k][d];return s;});
+    const v=CID.map((c,k)=>medTot(k,a,b));
     const chuva=max.slice(a,b+1).some(m=>m>=DIA_CHUVA);
     const comChuva=v.filter(x=>x>=5).length;
     let frase;
@@ -232,7 +239,7 @@ function montarCenas(){
     else frase = comChuva>=10?'chuva em quase toda a região':'chuva em parte da região';
     return {nd:b-a+1,tit:rotulo(a,b),v,p:CID.map((c,k)=>chance(k,a,b)),tend:a>=TEND,frase,dur:chuva?3.0:2.6};
   });
-  const sem=CID.map((c,k)=>MM[k].reduce((x,y)=>x+y,0));
+  const sem=CID.map((c,k)=>medTot(k,0,DIAS.length-1));
   CENAS.push({tit:'na semana toda',v:sem,p:CID.map((c,k)=>chance(k,0,DIAS.length-1)),tend:false,frase:'previsão muda,\nconfere de novo na quinta',dur:3.2,fim:true});
   CENAS.unshift({capa:true,dur:2.0});
   CENAS.push({lista:true,v:sem,dc:CID.map((c,k)=>MM[k].filter(x=>x>=MIN_DIA).length),dur:5.0});

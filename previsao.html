@@ -125,6 +125,8 @@ const SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const DIA_CHUVA=10;     /* dia de chuva = pelo menos 3 cidades com 10 mm ou mais */
 const MIN_CID=3;
+const MIN_DIA=3;        /* dia com menos de 3 mm conta como seco (o modelo inventa garoa) */
+const limpa=v=>(v==null||v<MIN_DIA)?0:v;
 const SECO=2;           /* abaixo disso mostra sol */
 const TEND=4;           /* a partir do 5º dia (índice 4) = tendência */
 
@@ -149,11 +151,11 @@ async function buscar(){
     if(!r.ok) throw new Error('resposta '+r.status);
     let j=await r.json(); if(!Array.isArray(j)) j=[j];
     DIAS=j[0].daily.time;
-    MM=j.map(x=>x.daily.precipitation_sum.map(v=>v==null?0:Math.max(0,v)));
+    MM=j.map(x=>x.daily.precipitation_sum.map(v=>limpa(v)));
     const h=new Date();
     $('st').textContent='Atualizada hoje às '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0')+' · modelo europeu';
     tabela(); montarCenas(); desenhar(0);
-    $('bPlay').disabled=$('bRec').disabled=false;
+    $('bPlay').disabled=false;
     buscarChance();
   }catch(e){
     $('st').textContent='Sem previsão';
@@ -171,16 +173,29 @@ async function buscarChance(){
     const r=await fetch(url,{cache:'no-store'}); if(!r.ok) throw new Error(r.status);
     let j=await r.json(); if(!Array.isArray(j)) j=[j];
     ENS=j.map(x=>{const d=x.daily||{}; return Object.keys(d).filter(k=>/^precipitation_sum/.test(k))
-      .map(k=>(d[k]||[]).map(v=>v==null?0:Math.max(0,v)));});
+      .map(k=>(d[k]||[]).map(v=>limpa(v)));});
     if(!ENS.length||!ENS[0].length) throw new Error('vazio');
-    montarCenas(); desenhar(0);
-    $('st').textContent+=' · chance de chuva ok';
-  }catch(e){ ENS=null; $('st').textContent+=' · sem chance de chuva agora'; }
+    MM=ENS.map(mem=>DIAS.map((_,d)=>mediana(mem.map(m=>m[d]||0))));
+    tabela(); montarCenas(); desenhar(0);
+    $('st').textContent+=' · mediana das '+ENS[0].length+' rodadas';
+  }catch(e){ ENS=null; $('st').textContent+=' · sem as rodadas agora (números de 1 rodada só)'; aviso('Não consegui as 51 rodadas do modelo agora. Os números estão mais altos que o normal: melhor tentar de novo antes de gravar.'); }
+  $('bRec').disabled=false;
 }
+function mediana(a){const s=a.slice().sort((x,y)=>x-y),n=s.length;if(!n)return 0;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;}
+function pct(a,p){const s=a.slice().sort((x,y)=>x-y);if(!s.length)return 0;const i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo);}
+/* faixa da semana: entre 25% e 75% das rodadas */
+function faixaTxt(k,v){
+  if(!ENS||!ENS[k]||!ENS[k].length) return v<MIN_DIA?'seco':Math.round(v)+' mm';
+  const tot=ENS[k].map(m=>m.reduce((x,y)=>x+(y||0),0));
+  const a=Math.round(pct(tot,.25)), b=Math.round(pct(tot,.75));
+  if(b<MIN_DIA) return 'seco'; if(a<MIN_DIA) return 'até '+b+' mm'; if(a===b) return a+' mm'; return a+' a '+b+' mm';
+}
+/* chance de a semana somar 10 mm ou mais (chuva que molha o pasto) */
+function chanceBoa(k){if(!ENS||!ENS[k]||!ENS[k].length)return null;const m=ENS[k];return Math.round(m.filter(x=>x.reduce((a,b)=>a+(b||0),0)>=10).length*100/m.length);}
 function chance(k,a,b){
   if(!ENS||!ENS[k]||!ENS[k].length) return null;
   const mem=ENS[k]; let n=0;
-  mem.forEach(m=>{let s=0;for(let d=a;d<=b;d++)s+=(m[d]||0); if(s>=1) n++;});
+  mem.forEach(m=>{let s=0;for(let d=a;d<=b;d++)s+=(m[d]||0); if(s>=MIN_DIA) n++;});
   return Math.round(n*100/mem.length);
 }
 
@@ -219,7 +234,7 @@ function montarCenas(){
   const sem=CID.map((c,k)=>MM[k].reduce((x,y)=>x+y,0));
   CENAS.push({tit:'na semana toda',v:sem,p:CID.map((c,k)=>chance(k,0,DIAS.length-1)),tend:false,frase:'previsão muda,\nconfere de novo na quinta',dur:3.2,fim:true});
   CENAS.unshift({capa:true,dur:2.0});
-  CENAS.push({lista:true,v:sem,dc:CID.map((c,k)=>MM[k].filter(x=>x>=SECO).length),dur:5.0});
+  CENAS.push({lista:true,v:sem,dc:CID.map((c,k)=>MM[k].filter(x=>x>=MIN_DIA).length),dur:5.0});
   let t=0; CENAS.forEach(c=>{c.ini=t;t+=c.dur;}); TOTAL=t;
   $('dur').textContent=Math.round(TOTAL)+' s · '+CENAS.length+' quadros';
 }
@@ -339,15 +354,15 @@ function listaQuadro(c,lt){
   texto('CHUVA NA SEMANA',24,52,'left','800 23px Inter','#fff',a0,332);
   pilula(periodoTxt(),24,64,16,a0);
   let y=130, n=0;
-  texto('mm',250,y,'right','800 11px Inter','#FFD54F',a0); texto('DIAS COM CHUVA',356,y,'right','800 11px Inter','#9FE1CB',a0); y+=6;
+  texto('PODE CHOVER',262,y,'right','800 11px Inter','#FFD54F',a0); texto('CHANCE DE',356,y-12,'right','800 10px Inter','#9FE1CB',a0); texto('10 mm OU MAIS',356,y,'right','800 10px Inter','#9FE1CB',a0); y+=6;
   for(const est in LISTA_EST){
     y+=22; texto(est,24,y,'left','800 12px Inter','#FFD54F',a0);
     ctx.save();ctx.globalAlpha=a0;ctx.strokeStyle='rgba(255,213,79,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(24,y+5);ctx.lineTo(356,y+5);ctx.stroke();ctx.restore();
     LISTA_EST[est].forEach(nome=>{const k=CID.findIndex(ci=>ci.n===nome); if(k<0) return; y+=23; n++;
       const ar=ease((lt-0.1-n*0.04)/0.3);
-      texto(nome+(CID[k].sub?' / '+CID[k].sub:''),24,y,'left','500 15px Inter','#fff',ar,190);
-      texto(Math.round(c.v[k])+' mm',250,y,'right','800 15px Inter','#fff',ar);
-      texto(c.dc[k]+' de '+DIAS.length,356,y,'right','800 14px Inter','#9FE1CB',ar);});
+      texto(nome+(CID[k].sub?' / '+CID[k].sub:''),24,y,'left','500 15px Inter','#fff',ar,138);
+      texto(faixaTxt(k,c.v[k]),262,y,'right','800 14px Inter','#fff',ar,96);
+      {const ch=chanceBoa(k); texto(ch==null?'—':ch+'%',356,y,'right','800 14px Inter','#9FE1CB',ar);}});
   }
   texto('previsão muda, confere de novo na quinta',24,y+32,'left','600 13px Inter','rgba(255,255,255,.85)',ease((lt-0.8)/0.4),250);
   texto('@gestaopecuarialucrativa',24,645,'left','800 12px Inter','#fff',.95);

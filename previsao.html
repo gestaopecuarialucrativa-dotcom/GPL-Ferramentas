@@ -394,10 +394,18 @@ function listaQuadro(c,lt){
 }
 
 /* ---------- prévia ---------- */
-function tocar(onFrame){
-  return new Promise(res=>{const t0=performance.now();
-    (function f(){const t=(performance.now()-t0)/1000; desenhar(Math.min(t,TOTAL)); if(onFrame) onFrame(t/TOTAL);
-      if(t<TOTAL) requestAnimationFrame(f); else res();})();});
+/* relógio do vídeo: só anda com a página na frente. Se a tela apagar ou a pessoa sair,
+   pausa (e pausa a gravação junto); quando volta, continua de onde parou */
+function tocar(onFrame,ganchos){
+  return new Promise(res=>{let acc=0,last=performance.now(),parado=false,acabou=false;
+    const vis=()=>{ if(acabou) return;
+      if(document.hidden){ if(!parado){parado=true; if(ganchos&&ganchos.pausa) ganchos.pausa();} }
+      else if(parado){ parado=false; last=performance.now(); if(ganchos&&ganchos.volta) ganchos.volta(); requestAnimationFrame(f); } };
+    document.addEventListener('visibilitychange',vis);
+    function f(){ if(parado||acabou) return; const now=performance.now(); acc+=Math.min(now-last,100); last=now;
+      const t=acc/1000; desenhar(Math.min(t,TOTAL)); if(onFrame) onFrame(t/TOTAL);
+      if(t<TOTAL) requestAnimationFrame(f); else { acabou=true; document.removeEventListener('visibilitychange',vis); res(); } }
+    requestAnimationFrame(f);});
 }
 $('bPlay').onclick=async()=>{if(rodando)return;rodando=true;await prontoFontes();await tocar();rodando=false;};
 async function prontoFontes(){try{await Promise.all([document.fonts.load('800 23px Inter'),document.fonts.load('500 14px Inter'),document.fonts.load('700 14px Inter'),document.fonts.load('500 13px Oswald')]);}catch(e){}}
@@ -445,8 +453,13 @@ $('bRec').onclick=async()=>{
     const tipo=tipoVideo(); const rec=new MediaRecorder(new MediaStream(tracks),tipo?{mimeType:tipo,videoBitsPerSecond:8000000}:{videoBitsPerSecond:8000000});
     const partes=[]; rec.ondataavailable=e=>{if(e.data&&e.data.size)partes.push(e.data);};
     const fim=new Promise(r=>rec.onstop=r);
+    let trava=null; try{ if(navigator.wakeLock) trava=await navigator.wakeLock.request('screen'); }catch(e){}
     rec.start(250); if(src) src.start();
-    await tocar(p=>{$('prog').firstElementChild.style.width=Math.min(100,p*100)+'%';});
+    await tocar(p=>{$('prog').firstElementChild.style.width=Math.min(100,p*100)+'%';},{
+      pausa:()=>{ try{ if(rec.state==='recording') rec.pause(); }catch(e){} try{ if(ac) ac.suspend(); }catch(e){} },
+      volta:()=>{ try{ if(ac) ac.resume(); }catch(e){} try{ if(rec.state==='paused') rec.resume(); }catch(e){}
+        try{ if(navigator.wakeLock&&(!trava||trava.released)) navigator.wakeLock.request('screen').then(x=>trava=x).catch(()=>{}); }catch(e){} }});
+    try{ if(trava) trava.release(); }catch(e){}
     await new Promise(r=>setTimeout(r,300)); rec.stop(); await fim;
     if(src) try{src.stop();}catch(e){} if(ac) ac.close&&ac.close();
     const mime=(rec.mimeType||tipo||'video/webm').split(';')[0]; const ext=mime.indexOf('mp4')>=0?'mp4':'webm';

@@ -68,6 +68,7 @@ td.t{font-weight:800;color:var(--vm)}
 
 <button class="btn" id="bRec" disabled>● Gravar vídeo</button>
 <div id="prog"><i></i></div>
+<div id="passo" style="font-size:13px;color:#5b6b5e;margin-top:6px;min-height:16px"></div>
 <div class="hint" id="recInfo" style="margin:6px 14px 0;display:none">Gravando… deixe esta tela aberta até terminar.</div>
 
 <div class="sec" id="out">
@@ -394,18 +395,10 @@ function listaQuadro(c,lt){
 }
 
 /* ---------- prévia ---------- */
-/* relógio do vídeo: só anda com a página na frente. Se a tela apagar ou a pessoa sair,
-   pausa (e pausa a gravação junto); quando volta, continua de onde parou */
-function tocar(onFrame,ganchos){
-  return new Promise(res=>{let acc=0,last=performance.now(),parado=false,acabou=false;
-    const vis=()=>{ if(acabou) return;
-      if(document.hidden){ if(!parado){parado=true; if(ganchos&&ganchos.pausa) ganchos.pausa();} }
-      else if(parado){ parado=false; last=performance.now(); if(ganchos&&ganchos.volta) ganchos.volta(); requestAnimationFrame(f); } };
-    document.addEventListener('visibilitychange',vis);
-    function f(){ if(parado||acabou) return; const now=performance.now(); acc+=Math.min(now-last,100); last=now;
-      const t=acc/1000; desenhar(Math.min(t,TOTAL)); if(onFrame) onFrame(t/TOTAL);
-      if(t<TOTAL) requestAnimationFrame(f); else { acabou=true; document.removeEventListener('visibilitychange',vis); res(); } }
-    requestAnimationFrame(f);});
+function tocar(onFrame){
+  return new Promise(res=>{const t0=performance.now();
+    (function f(){const t=(performance.now()-t0)/1000; desenhar(Math.min(t,TOTAL)); if(onFrame) onFrame(t/TOTAL);
+      if(t<TOTAL) requestAnimationFrame(f); else res();})();});
 }
 $('bPlay').onclick=async()=>{if(rodando)return;rodando=true;await prontoFontes();await tocar();rodando=false;};
 async function prontoFontes(){try{await Promise.all([document.fonts.load('800 23px Inter'),document.fonts.load('500 14px Inter'),document.fonts.load('700 14px Inter'),document.fonts.load('500 13px Oswald')]);}catch(e){}}
@@ -432,11 +425,14 @@ function tipoVideo(){
   const L=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
   for(const t of L){try{if(MediaRecorder.isTypeSupported(t))return t;}catch(e){}} return '';
 }
+function passo(t){ $('passo').textContent='Passo: '+t; }
 $('bRec').onclick=async()=>{
   if(rodando)return; rodando=true; aviso('');
   $('bRec').disabled=$('bPlay').disabled=true; $('prog').style.display='block'; $('recInfo').style.display='block'; $('out').style.display='none';
+  passo('1 de 5 · preparando');
   try{
     await prontoFontes(); desenhar(0);
+    passo('2 de 5 · carregando a música');
     const vs=cv.captureStream(30); const tracks=[...vs.getVideoTracks()];
     let ac=null, src=null;
     if($('cMus').checked){
@@ -452,21 +448,14 @@ $('bRec').onclick=async()=>{
     }
     const tipo=tipoVideo(); const rec=new MediaRecorder(new MediaStream(tracks),tipo?{mimeType:tipo,videoBitsPerSecond:8000000}:{videoBitsPerSecond:8000000});
     const partes=[]; rec.ondataavailable=e=>{if(e.data&&e.data.size)partes.push(e.data);};
-    const fim=new Promise(r=>{rec.onstop=r; rec.onerror=r;});
-    /* tela acesa: só tenta, NUNCA espera (no atalho da tela inicial do iPhone o pedido pode não responder nunca) */
-    let trava=null; try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(x=>trava=x).catch(()=>{}); }catch(e){}
+    const fim=new Promise(r=>rec.onstop=r);
     $('prog').firstElementChild.style.width='0%';
+    passo('3 de 5 · gravando');
     rec.start(250); if(src) src.start();
-    await tocar(p=>{$('prog').firstElementChild.style.width=Math.min(100,p*100)+'%';},{
-      pausa:()=>{ try{ if(rec.state==='recording') rec.pause(); }catch(e){} try{ if(ac) ac.suspend(); }catch(e){} },
-      volta:()=>{ try{ if(ac) ac.resume(); }catch(e){} try{ if(rec.state==='paused') rec.resume(); }catch(e){}
-        try{ if(navigator.wakeLock&&(!trava||trava.released)) navigator.wakeLock.request('screen').then(x=>trava=x).catch(()=>{}); }catch(e){} }});
-    try{ if(trava) trava.release(); }catch(e){}
-    await new Promise(r=>setTimeout(r,300));
-    try{ if(rec.state!=='inactive'){ try{rec.requestData();}catch(e){} rec.stop(); } }catch(e){}
-    /* o iPhone às vezes não avisa que terminou: espera no máximo 5 s e usa o que já foi gravado */
-    await Promise.race([fim,new Promise(r=>setTimeout(r,5000))]);
-    if(!partes.length) throw new Error('o aparelho não entregou o vídeo. Tente gravar no Chrome do computador');
+    await tocar(p=>{$('prog').firstElementChild.style.width=Math.min(100,p*100)+'%';});
+    passo('4 de 5 · finalizando o arquivo');
+    await new Promise(r=>setTimeout(r,300)); rec.stop(); await fim;
+    passo('5 de 5 · montando o vídeo');
     if(src) try{src.stop();}catch(e){} if(ac) ac.close&&ac.close();
     const mime=(rec.mimeType||tipo||'video/webm').split(';')[0]; const ext=mime.indexOf('mp4')>=0?'mp4':'webm';
     const blob=new Blob(partes,{type:mime}); const url=URL.createObjectURL(blob);
@@ -478,7 +467,8 @@ $('bRec').onclick=async()=>{
     if(navigator.canShare&&navigator.canShare({files:[arq]})){$('bShare').style.display='flex';$('bShare').onclick=()=>navigator.share({files:[arq]}).catch(()=>{});}
     if(ext!=='mp4') aviso('Este navegador gravou em WEBM. Se o Instagram não aceitar, grave pelo Chrome atualizado ou pelo iPhone.');
     $('out').scrollIntoView({behavior:'smooth'});
-  }catch(e){ aviso('A gravação não deu certo ('+e.message+'). Tente de novo com esta tela aberta.'); }
+    passo('pronto');
+  }catch(e){ passo('parou com erro'); aviso('A gravação não deu certo ('+e.message+'). Tente de novo com esta tela aberta.'); }
   $('prog').style.display='none'; $('recInfo').style.display='none'; $('bRec').disabled=$('bPlay').disabled=false; rodando=false;
 };
 $('bAtu').onclick=buscar;

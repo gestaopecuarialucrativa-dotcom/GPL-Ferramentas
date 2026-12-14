@@ -592,7 +592,7 @@ function telaVisita(){
     h+='<div class="c"><div class="lbl">Visitas feitas</div>'+(L.length?L.map(function(x){ var d=new Date(x.ini);
       return '<div class="it" style="cursor:default"><div class="tx"><b>'+esc(x.fazenda)+'</b><span class="mini">'+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+fmtKm(kmVis(x))+' km · '+durTxt(horasVis(x).fim-horasVis(x).ini)+(x.auto?' · fechou sozinha':'')+'</span></div>'
         +'<button class="lk" style="color:var(--v1);font-weight:800" onclick="pdfVisita(\''+x.id+'\')">PDF</button><button class="lk" onclick="editarVisita(\''+x.id+'\')">editar</button><button class="lk" onclick="apagarVisita(\''+x.id+'\')">apagar</button></div>'
-      +'<div style="margin:-4px 0 8px">'+btTrilha(x)+'</div>'+(EDV===x.id?'<div style="display:flex;gap:6px;margin-bottom:10px"><select id="edvF">'+fazendas().map(function(f){ return '<option'+(f===x.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select><button class="btn" style="width:auto;padding:10px 14px" onclick="salvarEdVisita(\''+x.id+'\')">Salvar</button></div>':''); }).join(''):'<div class="vazio">Nenhuma visita ainda.</div>')+'</div>';
+      +'<div style="margin:-4px 0 8px">'+btTrilha(x)+' <button class="lk" style="color:#1d4f91;font-weight:800" onclick="abrirFG(\''+x.id+'\')">📷 fotos da galeria'+(FGN[x.id]?' ('+FGN[x.id]+')':'')+'</button></div>'+(FG===x.id?painelFG(x):'')+(EDV===x.id?'<div style="display:flex;gap:6px;margin-bottom:10px"><select id="edvF">'+fazendas().map(function(f){ return '<option'+(f===x.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select><button class="btn" style="width:auto;padding:10px 14px" onclick="salvarEdVisita(\''+x.id+'\')">Salvar</button></div>':''); }).join(''):'<div class="vazio">Nenhuma visita ainda.</div>')+'</div>';
     return h;
   }
   var ns=notasDaVisita(v);
@@ -614,9 +614,36 @@ function finalizarVisita(){ var v=visAtiva(); if(!v) return; if(!confirm("Finali
   var L=visitas(); L.forEach(function(x){ if(x.id===v.id) x.fim=Date.now(); }); salvarVisitas(L); localStorage.removeItem(VIS_AT); telaAcordada(false); desligarGPS();
   render(); if(confirm("Visita finalizada: "+fmtKm(kmVis(v))+" km. Gerar o PDF agora?")) pdfVisita(v.id); }
 var EDV=null;
+/* v2.2 — fotos da galeria (rebanho, cocho, pasto) que entram no PDF da visita. Ficam guardadas só no celular (banco separado). */
+var FG=null, FGC={}, FGN=(function(){ try{ return JSON.parse(localStorage.getItem("gpl_campo_fgn")||"{}")||{}; }catch(e){ return {}; } })(), FG_MAX=8, _DBF=null;
+function dbFotos(){ if(_DBF) return Promise.resolve(_DBF); return new Promise(function(res,rej){ var r=indexedDB.open("gpl_campo_fotos",1);
+  r.onupgradeneeded=function(){ r.result.createObjectStore("fotos",{keyPath:"id"}); }; r.onsuccess=function(){ _DBF=r.result; res(_DBF); }; r.onerror=function(){ rej(r.error); }; }); }
+function txF(modo,fn){ return dbFotos().then(function(db){ return new Promise(function(res,rej){ var t=db.transaction("fotos",modo), st=t.objectStore("fotos"), out=fn(st);
+  t.oncomplete=function(){ res(out&&out.result!==undefined?out.result:out); }; t.onerror=function(){ rej(t.error); }; t.onabort=function(){ rej(t.error||new Error("o celular recusou guardar")); }; }); }); }
+async function fotosG(vid){ var L=await txF("readonly",function(st){ return st.getAll(); });
+  return (L||[]).filter(function(f){ return f.visita===vid; }).sort(function(a,b){ return a.ordem-b.ordem; }).map(function(f){ f.blob=deBuf(f.blob); return f; }); }
+function contarFG(vid,n){ FGN[vid]=n; try{ localStorage.setItem("gpl_campo_fgn",JSON.stringify(FGN)); }catch(e){} }
+async function abrirFG(vid){ if(FG===vid){ FG=null; render(); return; } FG=vid; try{ FGC[vid]=await fotosG(vid); contarFG(vid,FGC[vid].length); }catch(e){ FGC[vid]=[]; alert("Não abriu as fotos: "+(e.message||e)); } render(); }
+function painelFG(v){ var L=FGC[v.id]||[];
+  var h='<div style="background:#f3f6f2;border-radius:10px;padding:10px;margin:0 0 12px"><div class="mini" style="margin-bottom:8px">Saem no PDF em "Fotos da visita", duas por linha. Escreva embaixo de qual lote ou pasto é. Até '+FG_MAX+' fotos. <b>Depois que gerar o PDF, elas saem do app</b> (a galeria do celular não é mexida).</div>';
+  h+=L.map(function(f){ return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><img src="'+urlDe(f.blob)+'" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none">'
+    +'<input placeholder="Legenda (ex.: Lote 2 · M5/P3)" value="'+esc(f.leg||"")+'" onchange="legFG(\''+f.id+'\',this.value)" style="flex:1"><button class="lk" onclick="tirarFG(\''+v.id+'\',\''+f.id+'\')">tirar</button></div>'; }).join('');
+  h+=(L.length<FG_MAX?'<label class="btn" style="display:block;text-align:center;background:#fff;color:var(--v1);border:1.5px solid var(--v2);cursor:pointer">Pôr fotos da galeria<input type="file" accept="image/*" multiple style="display:none" onchange="porFG(\''+v.id+'\',this)"></label>'
+     :'<div class="mini" style="color:var(--warn);font-weight:700">Chegou em '+FG_MAX+' fotos. Mais que isso deixa o PDF pesado e o dono não olha tudo.</div>')+'</div>';
+  return h; }
+async function porFG(vid,inp){ var fs=Array.prototype.slice.call(inp.files||[]), L=FGC[vid]||[], cabe=FG_MAX-L.length; if(!fs.length) return;
+  if(fs.length>cabe) alert("Só cabem mais "+cabe+" foto(s). Entraram as primeiras "+cabe+".");
+  try{ for(var k=0;k<Math.min(cabe,fs.length);k++){ var b=await reduzirFoto(fs[k]), f={ id:"g"+Date.now().toString(36)+k, visita:vid, ordem:Date.now()+k, leg:"", blob:await paraBuf(b) };
+      await txF("readwrite",function(st){ st.put(f); }); } }
+  catch(e){ alert("Não guardou a foto: "+(e.message||e)); }
+  FGC[vid]=await fotosG(vid); contarFG(vid,FGC[vid].length); render(); }
+async function legFG(id,t){ var L=[]; Object.keys(FGC).forEach(function(k){ L=L.concat(FGC[k]); }); var f=L.filter(function(x){ return x.id===id; })[0]; if(!f) return; f.leg=String(t||"").trim();
+  var c=Object.assign({},f); c.blob=await paraBuf(f.blob); await txF("readwrite",function(st){ st.put(c); }); }
+async function apagarFG(vid){ try{ var L=await fotosG(vid); for(var i=0;i<L.length;i++){ var id=L[i].id; await txF("readwrite",function(st){ st.delete(id); }); } }catch(e){} FGC[vid]=[]; contarFG(vid,0); if(FG===vid) FG=null; if(ABA==="visita") render(); }
+async function tirarFG(vid,id){ if(!confirm("Tirar esta foto do relatório? (Ela continua na galeria do celular.)")) return; await txF("readwrite",function(st){ st.delete(id); }); FGC[vid]=await fotosG(vid); contarFG(vid,FGC[vid].length); render(); }
 function editarVisita(id){ EDV=EDV===id?null:id; render(); }
 function salvarEdVisita(id){ var f=($("edvF")||{}).value; if(!f) return; var L=visitas(); L.forEach(function(x){ if(x.id===id) x.fazenda=f; }); salvarVisitas(L); EDV=null; render(); }
-function apagarVisita(id){ if(!confirm("Apagar esta visita (o caminho)? As anotações continuam na lista.")) return; salvarVisitas(visitas().filter(function(x){ return x.id!==id; })); render(); }
+function apagarVisita(id){ if(!confirm("Apagar esta visita (o caminho)? As anotações continuam na lista.")) return; salvarVisitas(visitas().filter(function(x){ return x.id!==id; })); apagarFG(id); render(); }
 function blobDataURL(b){ return new Promise(function(res){ var r=new FileReader(); r.onload=function(){ res(r.result); }; r.onerror=function(){ res(""); }; r.readAsDataURL(b); }); }
 /* dados da Central pro relatório (com internet); sem internet devolve null */
 async function lerTabela(t,ms){ var c=centralL(); if(!c.senha||!navigator.onLine) return null; var u=c.url||URL_CENTRAL;
@@ -644,6 +671,7 @@ async function pdfVisita(id){
     var para=n.status==="mandada"&&n.mandada?('Enviado para <b>'+esc(prim(md.para))+'</b> '+(md.como==="app"?'no app':'no WhatsApp')+(pz?' · fazer até '+dmIso(pz):'')):'Só anotado (não virou tarefa)';
     itens+='<div class="it"><div class="nu">'+(i+1)+'</div><div class="tx"><div class="hd"><b>'+hr(n.criado)+(pst?' · '+esc(pst):'')+'</b>'+(n.loc?' · <a href="https://maps.google.com/?q='+n.loc.lat.toFixed(6)+','+n.loc.lon.toFixed(6)+'">ver no mapa</a>':'')+(n.audios&&n.audios.length?' · tem áudio':'')+'</div>'
       +'<div class="t">'+esc(n.texto||"(sem texto)")+'</div><div class="pa">'+para+'</div>'+(fotos?'<div class="fo">'+fotos+'</div>':'')+'</div></div>'; }
+  var fgal=""; try{ var FGL=await fotosG(v.id); for(var g=0;g<FGL.length;g++){ var ug=await blobDataURL(FGL[g].blob); if(ug) fgal+='<div class="fg"><img src="'+ug+'">'+(FGL[g].leg?'<div>'+esc(FGL[g].leg)+'</div>':'')+'</div>'; } }catch(e){}
   var tarefas=ns.filter(function(n){ return n.status==="mandada"; });
   var tabT=function(L){ return '<table><tr><th>Tarefa</th><th>Pra quem</th><th>Fazer até</th><th>Situação</th></tr>'+L.map(function(n){ var md=n.mandada||{}, p=PL["n"+n.id], st=plano?sitTarefa(p,md.prazo):null, pz=(p&&p.prazo)||md.prazo;
       return '<tr'+(st&&st.bg?' style="background:'+st.bg+'"':'')+'><td>'+esc(txtTarefa(n))+'</td><td>'+esc(prim(md.para))+'<div class="mi">'+(md.como==="app"?'no app':'WhatsApp')+'</div></td><td>'+(pz?dmIso(pz):'—')+'</td><td style="color:'+(st?st.c:'#6b7b6f')+';font-weight:700">'+(st?st.t:'—')+'</td></tr>'; }).join('')+'</table>'
@@ -658,6 +686,7 @@ async function pdfVisita(id){
     +'.tx{flex:1}.hd{font-size:8.5pt;color:#6b7b6f}.hd b{color:#16261a}.hd a{color:#1d4f91}.t{font-size:11pt;margin:2px 0}.pa{font-size:8.5pt;color:#1f6b33}.fo{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fo img{width:48%;border-radius:6px;object-fit:cover;max-height:90mm}svg{max-height:150mm}'
     +'.ob{font-size:8.5pt;color:#5c4300;background:#fff6dc;border-radius:8px;padding:6px 9px;margin-top:6px}.ch{display:inline-block;background:#f3f6f2;border-radius:999px;padding:3px 9px;margin:0 4px 5px 0;font-size:8.5pt}.ch b{color:#1f6b33}'
     +'table{width:100%;border-collapse:collapse;font-size:9pt}th{text-align:left;font-size:8pt;color:#6b7b6f;font-weight:700;border-bottom:1.5px solid #cfdacb;padding:4px 5px}td{border-bottom:1px solid #e6ebe5;padding:5px;vertical-align:top}.mi{font-size:7.5pt;color:#6b7b6f}'
+    +'.fgs{display:flex;flex-wrap:wrap;gap:8px}.fg{width:calc(50% - 4px);page-break-inside:avoid}.fg img{width:100%;border-radius:6px;object-fit:cover;max-height:95mm;display:block}.fg div{font-size:9pt;font-weight:700;margin:3px 0 4px}'
     +'.rod{margin-top:14px;font-size:8pt;color:#6b7b6f;text-align:right}';
   var html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>GPL Visita - '+esc(v.fazenda)+' - '+dt.replace(/\//g,"-")+'</title><style>'+css+'</style></head><body>'
     +'<div class="hdr"><div><small>RELATÓRIO DE VISITA</small><h1>'+esc(v.fazenda)+'</h1></div>'+(logo?'<img src="'+logo+'">':'')+'</div>'
@@ -666,11 +695,13 @@ async function pdfVisita(id){
     +(SV.fora&&SV.lim?'<div class="ob">O caminho fora do mapa da fazenda (estrada, cidade) não entra no desenho nem nos km.'+(v.auto?' A visita fechou sozinha às '+hr(v.fim)+', quando saiu da fazenda.':'')+'</div>':'')
     +(PV.length?'<h2>Por onde passei</h2><div>'+PV.map(function(x){ return '<span class="ch">'+(x.ini?'<b>'+hr(x.ini)+'</b> ':'')+esc(x.n)+(x.ini&&x.fim>x.ini?' · '+durTxt(x.fim-x.ini):'')+'</span>'; }).join('')+'</div>':'')
     +'<h2>O que eu vi</h2>'+(itens||'<p>Nenhuma anotação nesta visita.</p>')
+    +(fgal?'<h2>Fotos da visita</h2><div class="fgs">'+fgal+'</div>':'')
     +(tarefas.length?'<h2>Tarefas passadas nesta visita</h2>'+tabT(tarefas):'')
     +(tAnt.length?'<h2>Tarefas da visita anterior ('+pad(new Date(ant.ini).getDate())+'/'+pad(new Date(ant.ini).getMonth()+1)+')</h2>'+tabT(tAnt):'')
     +(oh.length?'<h2>Controle de pragas · pastos olhados</h2><table><tr><th>Pasto</th><th>Praga</th><th>Por quê</th><th>O que vi</th></tr>'+oh.map(function(o){ return '<tr><td><b>'+esc(o.pasto)+'</b></td><td>'+esc(o.praga)+'</td><td>'+esc(o.tipo==="repetiu"?"aplicou de novo antes de 90 dias":"60 dias depois da aplicação")+'</td><td>'+esc(o.obs||"—")+'</td></tr>'; }).join('')+'</table>':'')
     +'<div class="rod">Rogério · Consultor GPL · '+dt+'</div></body></html>';
   w.document.open(); w.document.write(html); w.document.close();
+  if(fgal) apagarFG(v.id);   /* gerou o PDF, acabou: a cópia das fotos sai do app (a galeria do celular não é mexida) */
   setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} },900);
 }
 /* ===== MAPA DA FAZENDA (pastos) — embutido (Estrela/Canaã) + aba "Mapas" da planilha ===== */

@@ -157,12 +157,25 @@ async function trEnviarPend(msg){
   }
   TR_ENV=false; trCarregar(); }
 window.addEventListener("online",function(){ if(OPM) trEnviarPend(); });
+/* v2.1: o envio não depende mais de o GPS mexer. A cada minuto confere: se passou 15 min, manda o caminho guardado
+   e um "sinal de vida" com o estado do GPS (esse vai só pra aba Registro: token "diag-", não grava nada em Rotas). */
+var TR_DIAG_ULT=0;
+function trEstadoGps(){ var tk=trAtivo(), r=tk?rotaL("T"+tk):null, n=r&&r.pts?r.pts.length:0;
+  return "v2.1 | gps "+(VGPS?("ok, ultimo ponto ha "+Math.round((Date.now()-VGPS.t)/60000)+" min, precisao "+VGPS.acc+" m"):"sem nenhum ponto")+
+    (VGPS_ERR?(" | erro GPS "+(VGPS_ERR===1?"permissao negada":VGPS_ERR)):"")+" | pontos guardados "+n+
+    " | "+(TR_DENTRO===null?"cerca ?":(TR_DENTRO?"dentro da fazenda":"fora da fazenda"))+
+    " | "+(NATIVO?(BGEO?"app nativo":"app sem plugin GPS"):"navegador")+" | gravando "+(IR?"sim":"nao"); }
+async function trDiag(){ if(TR_VER||!OPM||!navigator.onLine) return; if(Date.now()-TR_DIAG_ULT<15*60000) return; TR_DIAG_ULT=Date.now();
+  try{ await fetch("https://script.google.com/macros/s/"+OPM.a+"/exec",{method:"POST",body:JSON.stringify({ acao:"enviar_rota", data:{ token:"diag-"+(trAtivo()||"sem-servico"), km:0, min:0, ini:trEstadoGps(), fim:"", coords:"", paradas:"" } }),credentials:"omit"}); }catch(e){ TR_DIAG_ULT=0; } }
+function trTick(){ if(!OPM) return; trDiag(); trAuto(); }
+window.addEventListener("online",function(){ trTick(); });
+setInterval(trTick,60000);
 setInterval(function(){ var e=$("trKm"); if(e&&IR) e.textContent=trKmTxt(); },3000);
 function render(){
   $("ola").textContent="Olá"+(TR_NOME?", "+String(TR_NOME).split(" ")[0]:""); $("kick").textContent="GPL · trator"; $("app").innerHTML=telaTrator(); }
 (function(){
   try{ localStorage.setItem("gpl_app_trator","1"); }catch(e){}
-  var at=trAtivo(); if(at){ IR="T"+at; gpsLigar(); acordar(); } render(); trCarregar(); trEnviarPend();
+  var at=trAtivo(); if(at){ IR="T"+at; gpsLigar(); acordar(); } render(); trCarregar(); trEnviarPend(); setTimeout(trTick,5000);
 })();
 /* abrir sem internet (só esta página) */
 if("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw-trator.js",{scope:"./operador-trator"}).catch(function(){}); }); }

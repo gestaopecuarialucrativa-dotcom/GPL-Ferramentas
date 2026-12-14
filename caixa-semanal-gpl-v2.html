@@ -295,6 +295,9 @@ body{padding-bottom:60px}
 .menu-sem button.perigo{color:var(--red)}.menu-sem button.perigo svg{stroke:var(--red)}
 .itens-lista{padding:0}
 .item-row{gap:10px;padding:9px 12px 9px 10px;border-bottom:1px solid #f2f4f1}
+.item-ok{width:18px;height:18px;flex-shrink:0;margin:0;cursor:pointer;accent-color:#2e7d32}
+.item-row.lancado-int{background:#f1f7ef}
+.item-row.lancado-int .item-desc,.item-row.lancado-int .item-val{color:#7a8a76}
 .item-dt{width:34px;flex-shrink:0;text-align:center;font-size:10px;color:var(--fraco);line-height:1.1}
 .item-dt b{display:block;font-size:15px;color:var(--text)}
 .item-desc{font-size:13.5px}
@@ -834,6 +837,14 @@ function criarCardResumo(sem){
   return div;
 }
 
+// Marca pessoal "já lancei no Inttegra" — fica só neste navegador, não vai pra planilha
+var MARCAS_INT={};
+try{ MARCAS_INT=JSON.parse(localStorage.getItem('gpl_caixa_marcas_int')||'{}')||{}; }catch(e){ MARCAS_INT={}; }
+function marcarLancadoInt(itemId,el){
+  if(el.checked) MARCAS_INT[itemId]=1; else delete MARCAS_INT[itemId];
+  try{ localStorage.setItem('gpl_caixa_marcas_int',JSON.stringify(MARCAS_INT)); }catch(e){}
+  var row=el.closest('.item-row'); if(row) row.classList.toggle('lancado-int',el.checked);
+}
 function renderItens(lista,sem){
   lista.innerHTML='';
   var temAlgo=false;
@@ -858,7 +869,10 @@ function renderItens(lista,sem){
     var dataTag=it.obs?'<div class="item-data-tag">'+esc(it.obs)+'</div>':'';
     var dtBloco='';
     if(it.dataISO){ var pd=String(it.dataISO).split('-'); dtBloco='<b>'+pd[2]+'</b>'+(MESES_CURTOS[parseInt(pd[1],10)-1]||''); }
+    var marcado=!!MARCAS_INT[it.id];
+    if(marcado) row.className='item-row lancado-int';
     row.innerHTML=
+      '<input type="checkbox" class="item-ok" title="Já lancei no Inttegra"'+(marcado?' checked':'')+' onchange="marcarLancadoInt(\''+it.id+'\',this)">'+
       '<span class="item-dt">'+dtBloco+'</span>'+
       '<div class="item-corpo">'+
         '<div class="item-desc editavel" contenteditable="true" spellcheck="false" '+

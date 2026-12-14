@@ -473,7 +473,7 @@ function visAtiva(){ var id=localStorage.getItem(VIS_AT); return id?visitas().fi
 function distM(a,b){ var la=(a[1]+b[1])/2*Math.PI/180, dx=(b[0]-a[0])*111320*Math.cos(la), dy=(b[1]-a[1])*110574; return Math.sqrt(dx*dx+dy*dy); }
 function rotaVis(v){ return (v.trilha&&v.trilha.length>1)?v.trilha:(v.pts||[]); }
 /* v2.0 — rastreio só DENTRO do mapa da fazenda (folga de 200 m da cerca). Estrada e cidade não entram no desenho nem nos km. */
-var DENTRO_M=200, FORA_MIN=30, _SEGC={};
+var DENTRO_M=200, FORA_MIN=30, PARADO_M=15, _SEGC={};
 var _POLC={};
 function polsFaz(nome){ var c=_POLC[nome]; if(c&&Date.now()-c.t<5000) return c.P;
   var P=((mapaFaz(nome).pastos)||[]).filter(function(q){ return q.c&&q.c.length>2; }); _POLC[nome]={t:Date.now(),P:P}; return P; }
@@ -492,11 +492,14 @@ function pastoPerto(nome,p){ var n=pastoDe(nome,p); if(n) return n; var P=polsFa
 function segsVis(v){ var R=rotaVis(v), k=R.length+"|"+(v.trilha?1:0)+"|"+v.fazenda+"|"+(R.length?R[R.length-1][2]:0), id=v.id||"_";
   if(_SEGC[id]&&_SEGC[id].k===k) return _SEGC[id].r;
   var lim=limiteFaz(v.fazenda), S=[], cur=null, ent=0, sai=0, dentro=0;
-  R.forEach(function(p){ if(naFaz(lim,p)){ if(!cur){ cur=[]; S.push(cur); } cur.push(p); dentro++; if(p[2]){ if(!ent) ent=p[2]; sai=p[2]; } } else cur=null; });
+  /* v2.1: parado, o GPS fica "pulando" uns metros e risca o mapa: só anda quando sair 15 m do último ponto */
+  R.forEach(function(p){ if(naFaz(lim,p)){ dentro++; if(p[2]){ if(!ent) ent=p[2]; sai=p[2]; }
+      if(!cur){ cur=[]; S.push(cur); cur.push(p); } else if(distM(cur[cur.length-1],p)>=PARADO_M) cur.push(p); } else cur=null; });
   var r={ segs:S, ent:ent, sai:sai, fora:R.length-dentro, lim:!!lim }; _SEGC[id]={k:k,r:r}; return r; }
 function kmVis(v){ var L=0; segsVis(v).segs.forEach(function(s){ for(var i=1;i<s.length;i++) L+=distM(s[i-1],s[i]); }); return L/1000; }
 /* hora que chegou e saiu da fazenda (pelo GPS); sem hora no caminho, usa início/fim da visita */
-function horasVis(v){ var r=segsVis(v); return { ini:r.ent||v.ini, fim:r.sai||v.fim||Date.now() }; }
+function horasVis(v){ var r=segsVis(v); if(!r.ent&&v.trilha&&(v.pts||[]).length) r=segsVis({id:v.id+'|gps',fazenda:v.fazenda,pts:v.pts}); /* caminho importado sem hora: usa a hora do GPS do app */
+  return { ini:r.ent||v.ini, fim:r.sai||v.fim||Date.now() }; }
 /* pastos por onde passou, na ordem (passagem de menos de 2 min não conta) */
 function pastosVis(v){ var runs=[], u=null;
   segsVis(v).segs.forEach(function(s){ u=null; s.forEach(function(p){ var n=pastoDe(v.fazenda,p); if(!n){ return; } if(u&&u.n===n){ if(p[2]) u.fim=p[2]; return; } u={ n:n, ini:p[2]||0, fim:p[2]||0 }; runs.push(u); }); });
@@ -658,7 +661,7 @@ async function pdfVisita(id){
     +'.rod{margin-top:14px;font-size:8pt;color:#6b7b6f;text-align:right}';
   var html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>GPL Visita - '+esc(v.fazenda)+' - '+dt.replace(/\//g,"-")+'</title><style>'+css+'</style></head><body>'
     +'<div class="hdr"><div><small>RELATÓRIO DE VISITA</small><h1>'+esc(v.fazenda)+'</h1></div>'+(logo?'<img src="'+logo+'">':'')+'</div>'
-    +'<div class="kp"><div><b>'+dt+'</b><span>na fazenda '+hr(HV.ini)+' às '+hr(HV.fim)+'</span></div><div><b>'+durTxt(HV.fim-HV.ini)+'</b><span>de visita</span></div><div><b>'+fmtKm(kmVis(v))+' km</b><span>'+(v.trilha?'percorridos (Geo Tracker)':'rodados na fazenda')+'</span></div><div><b>'+PV.map(function(x){ return x.n; }).filter(function(x,i,a){ return a.indexOf(x)===i; }).length+'</b><span>pastos percorridos</span></div><div><b>'+tarefas.length+'</b><span>tarefas passadas</span></div></div>'
+    +'<div class="kp"><div><b>'+dt+'</b><span>na fazenda '+hr(HV.ini)+' às '+hr(HV.fim)+'</span></div><div><b>'+durTxt(HV.fim-HV.ini)+'</b><span>de visita</span></div><div><b>'+fmtKm(kmVis(v))+' km</b><span>'+(v.trilha?'percorridos (arquivo importado)':'rodados na fazenda')+'</span></div><div><b>'+PV.map(function(x){ return x.n; }).filter(function(x,i,a){ return a.indexOf(x)===i; }).length+'</b><span>pastos percorridos</span></div><div><b>'+tarefas.length+'</b><span>tarefas passadas</span></div></div>'
     +'<h2>Caminho da visita</h2>'+mapaSVG(v,ns,700,null)
     +(SV.fora&&SV.lim?'<div class="ob">O caminho fora do mapa da fazenda (estrada, cidade) não entra no desenho nem nos km.'+(v.auto?' A visita fechou sozinha às '+hr(v.fim)+', quando saiu da fazenda.':'')+'</div>':'')
     +(PV.length?'<h2>Por onde passei</h2><div>'+PV.map(function(x){ return '<span class="ch">'+(x.ini?'<b>'+hr(x.ini)+'</b> ':'')+esc(x.n)+(x.ini&&x.fim>x.ini?' · '+durTxt(x.fim-x.ini):'')+'</span>'; }).join('')+'</div>':'')
@@ -735,27 +738,34 @@ async function textoArquivo(file){
   } else txt=new TextDecoder().decode(buf);
   return txt; }
 /* caminho gravado no Geo Tracker (ou SW Maps): GPX, KML ou KMZ */
-async function lerTrilha(file){
-  var doc=new DOMParser().parseFromString(await textoArquivo(file),"text/xml"), P=[];
-  var tk=doc.getElementsByTagName("trkpt"); if(!tk.length) tk=doc.getElementsByTagName("rtept");
-  Array.prototype.forEach.call(tk,function(e){ var t=e.getElementsByTagName("time")[0]; P.push([+e.getAttribute("lon"),+e.getAttribute("lat"),t?Date.parse(t.textContent):0]); });
-  if(!P.length){ var co=doc.getElementsByTagNameNS("*","coord"), wh=doc.getElementsByTagNameNS("*","when");
-    Array.prototype.forEach.call(co,function(e,i){ var a=e.textContent.trim().split(/\s+/); P.push([+a[0],+a[1],wh[i]?Date.parse(wh[i].textContent):0]); }); }
-  if(!P.length){ Array.prototype.forEach.call(doc.getElementsByTagName("LineString"),function(ls){ var c=ls.getElementsByTagName("coordinates")[0]; if(!c) return;
-      c.textContent.trim().split(/\s+/).forEach(function(s){ var a=s.split(","); P.push([+a[0],+a[1],0]); }); }); }
-  P=P.filter(function(p){ return isFinite(p[0])&&isFinite(p[1])&&p[0]&&p[1]; });
-  if(P.length<2) throw new Error("o arquivo não tem caminho gravado");
+async function lerTrilha(file,dia){
+  /* v2.1: o arquivo pode ter VÁRIOS caminhos (o SW Maps exporta todos do projeto). Lê cada um separado e fica com
+     o que tem o dia da visita no nome ("visita dia 14", "14/12"…); se nenhum tiver, fica com o mais comprido. Nunca emenda um no outro. */
+  var doc=new DOMParser().parseFromString(await textoArquivo(file),"text/xml"), T=[];
+  var nomeDe=function(el){ for(var e=el;e&&e.getElementsByTagName;e=e.parentNode){ if(e.tagName&&/^(Placemark|trk|rte)$/i.test(e.tagName)){ var n=e.getElementsByTagName("name")[0]; return n?n.textContent.trim():""; } } return ""; };
+  Array.prototype.forEach.call(doc.getElementsByTagName("trkseg"),function(sg){ var P=[]; Array.prototype.forEach.call(sg.getElementsByTagName("trkpt"),function(e){ var t=e.getElementsByTagName("time")[0]; P.push([+e.getAttribute("lon"),+e.getAttribute("lat"),t?Date.parse(t.textContent):0]); }); T.push({n:nomeDe(sg),P:P}); });
+  Array.prototype.forEach.call(doc.getElementsByTagName("rte"),function(rt){ var P=[]; Array.prototype.forEach.call(rt.getElementsByTagName("rtept"),function(e){ P.push([+e.getAttribute("lon"),+e.getAttribute("lat"),0]); }); T.push({n:nomeDe(rt),P:P}); });
+  Array.prototype.forEach.call(doc.getElementsByTagNameNS("*","Track"),function(tr){ var co=tr.getElementsByTagNameNS("*","coord"), wh=tr.getElementsByTagNameNS("*","when"), P=[];
+    Array.prototype.forEach.call(co,function(e,i){ var a=e.textContent.trim().split(/\s+/); P.push([+a[0],+a[1],wh[i]?Date.parse(wh[i].textContent):0]); }); T.push({n:nomeDe(tr),P:P}); });
+  Array.prototype.forEach.call(doc.getElementsByTagName("LineString"),function(ls){ var c=ls.getElementsByTagName("coordinates")[0]; if(!c) return; var P=[];
+    c.textContent.trim().split(/\s+/).forEach(function(x){ var a=x.split(","); P.push([+a[0],+a[1],0]); }); T.push({n:nomeDe(ls),P:P}); });
+  T.forEach(function(t){ t.P=t.P.filter(function(p){ return isFinite(p[0])&&isFinite(p[1])&&p[0]&&p[1]; }); var L=0; for(var i=1;i<t.P.length;i++) L+=distM(t.P[i-1],t.P[i]); t.km=L/1000; });
+  T=T.filter(function(t){ return t.P.length>=2; });
+  if(!T.length) throw new Error("o arquivo não tem caminho gravado");
+  var esc1=null; if(dia){ var dd=new Date(dia), D=dd.getDate(), M=dd.getMonth()+1, re=new RegExp("(^|\\D)0?"+D+"([/\\-.]0?"+M+"(\\D|$)|\\D*$)|dia\\s*0?"+D+"(\\D|$)","i");
+    var cand=T.filter(function(t){ return re.test(t.n||""); }); if(cand.length) esc1=cand.sort(function(a,b){ return b.km-a.km; })[0]; }
+  var tr=esc1||T.slice().sort(function(a,b){ return b.km-a.km; })[0], P=tr.P;
   var out=[P[0]]; for(var i=1;i<P.length;i++){ if(distM(out[out.length-1],P[i])>=5) out.push(P[i]); }
   if(out[out.length-1]!==P[P.length-1]) out.push(P[P.length-1]);
-  return out.map(function(p){ return [+p[0].toFixed(6),+p[1].toFixed(6),p[2]||0]; }); }
+  var r=out.map(function(p){ return [+p[0].toFixed(6),+p[1].toFixed(6),p[2]||0]; }); r.nome=tr.n; r.total=T.length; return r; }
 async function importarTrilha(id,inp){ var f=inp.files&&inp.files[0]; if(!f) return;
-  try{ var T=await lerTrilha(f); var L=visitas(); L.forEach(function(x){ if(x.id===id){ x.trilha=T; x.trilhaNome=f.name; } }); salvarVisitas(L);
-    var v=L.filter(function(x){ return x.id===id; })[0]; alert("Caminho do arquivo lido: "+fmtKm(kmVis(v))+" km."); }
+  try{ var v0=visitas().filter(function(x){ return x.id===id; })[0]; var T=await lerTrilha(f,v0?v0.ini:0), nmT=T.nome, tot=T.total; T=Array.prototype.slice.call(T); var L=visitas(); L.forEach(function(x){ if(x.id===id){ x.trilha=T; x.trilhaNome=f.name+(nmT?' · '+nmT:''); } }); salvarVisitas(L);
+    var v=L.filter(function(x){ return x.id===id; })[0]; alert("Caminho lido"+(tot>1?": o arquivo tinha "+tot+" caminhos, usei \""+(nmT||"o mais comprido")+"\"":"")+". Dentro da fazenda: "+fmtKm(kmVis(v))+" km."); }
   catch(e){ alert("Não li o arquivo: "+(e.message||e)); }
   render(); }
 function tirarTrilha(id){ if(!confirm("Tirar o caminho importado desta visita?")) return; var L=visitas(); L.forEach(function(x){ if(x.id===id){ delete x.trilha; delete x.trilhaNome; } }); salvarVisitas(L); render(); }
 function btTrilha(v){ return v.trilha?'<span class="mini" style="color:var(--v1);font-weight:700">caminho do arquivo ✓</span> <button class="lk" onclick="tirarTrilha(\''+v.id+'\')">tirar</button>'
-  :'<label class="lk" style="color:#1d4f91;font-weight:800;cursor:pointer">importar caminho (Geo Tracker)<input type="file" accept=".gpx,.kml,.kmz,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/octet-stream,text/xml" style="display:none" onchange="importarTrilha(\''+v.id+'\',this)"></label>'; }
+  :'<label class="lk" style="color:#1d4f91;font-weight:800;cursor:pointer">importar caminho (SW Maps / Geo Tracker)<input type="file" accept=".gpx,.kml,.kmz,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/octet-stream,text/xml" style="display:none" onchange="importarTrilha(\''+v.id+'\',this)"></label>'; }
 async function lerKMZ(file){
   var txt=await textoArquivo(file);
   var doc=new DOMParser().parseFromString(txt,"text/xml"), out=[];

@@ -339,6 +339,38 @@ body{padding-bottom:60px}
   .semanas-grid{grid-template-columns:1fr}
   #sg-saldo{font-size:28px}
 }
+/* ABA INTTEGRA */
+.toast.aviso-toast{background:#FFF3CD;color:#7a5a00}
+#intLista{max-width:640px;margin:0 auto}
+.int-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
+.int-hd{display:flex;justify-content:space-between;padding:12px 14px;font-size:14px;font-weight:800;color:var(--v);background:#f3f8f2}
+.int-row{display:flex;align-items:center;border-top:1px solid #eef2ec;padding-right:14px}
+.int-card>.int-row:first-child{border-top:0}
+.int-ok{display:flex;align-items:center;justify-content:center;width:48px;min-height:56px;flex-shrink:0;cursor:pointer}
+.int-ok .item-ok{width:22px;height:22px}
+.int-corpo{flex:1;min-width:0;background:none;border:0;text-align:left;font-family:inherit;color:var(--text);padding:10px 8px 10px 0;cursor:pointer}
+.int-corpo b{display:block;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.int-corpo span{display:block;font-size:12.5px;color:var(--fraco);margin-top:2px;overflow-wrap:anywhere}
+.int-val{font-size:14px;font-weight:800;white-space:nowrap}
+.int-row.feito .int-corpo b,.int-row.feito .int-val{color:#7a8a76}
+.int-feito{display:flex;justify-content:space-between;align-items:center;background:#E8F5E9;color:var(--v);border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:12px;font-size:14px}
+.int-feito button{background:#fff;border:1px solid #c8e6c9;border-radius:9px;color:var(--v);font-weight:800;font-size:14px;padding:10px 14px;font-family:inherit;cursor:pointer}
+.int-ver,.int-link{background:none;border:0;color:var(--v2);font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}
+.int-ver{display:block;width:100%;padding:14px}.int-link{text-decoration:underline}
+.int-vazio{text-align:center;padding:40px 20px;color:var(--fraco)}
+.int-vazio b{display:block;font-size:15px;margin-bottom:6px}.int-vazio span{font-size:13px}
+.comp-seg{display:flex;gap:4px;background:#e6ece3;border-radius:11px;padding:3px}
+.comp-seg button{flex:1;border:0;background:none;border-radius:9px;padding:11px 4px;font-size:13.5px;font-weight:700;color:var(--fraco);font-family:inherit;cursor:pointer}
+.comp-seg button.on{background:var(--v2);color:#fff}
+#compCorpo{display:flex;flex-direction:column}
+#compCorpo>*{flex-shrink:0}
+#compDestino{margin-bottom:14px;order:-2}
+#compCorpo.modo-caixa .so-int,#compCorpo.modo-int .so-caixa{display:none}
+#compCorpo.modo-int .bx-banco{order:-1;margin:0 0 12px}
+#compCorpo.modo-int .bx-banco .comp-seg{margin-top:6px}
+.comp-excluir{background:none;border:0;color:var(--fraco);text-decoration:underline;font-size:13px;padding:14px;font-family:inherit;cursor:pointer}
+body.na-inttegra .acoes,body.na-inttegra #semanasGrid{display:none}
+body:not(.na-inttegra) #intLista{display:none}
 @media print{
   body>*:not(#print-area){display:none!important}
   #print-area{display:block!important}
@@ -397,7 +429,11 @@ body{padding-bottom:60px}
   <div class="aba-switch">
     <button class="aba-btn ativa" id="aba-ativas" onclick="trocarAba('ativas')">Ativas</button>
     <button class="aba-btn" id="aba-validadas" onclick="trocarAba('validadas')">Validadas</button>
+    <button class="aba-btn" id="aba-inttegra" onclick="abrirAbaInt()">Inttegra</button>
   </div>
+
+  <!-- PENDENTES INTTEGRA -->
+  <div id="intLista"></div>
 
   <!-- GRID -->
   <div class="semanas-grid" id="semanasGrid">
@@ -699,6 +735,9 @@ function trocarAba(aba){
   abaAtual=aba;
   document.getElementById('aba-ativas').className='aba-btn'+(aba==='ativas'?' ativa':'');
   document.getElementById('aba-validadas').className='aba-btn'+(aba==='validadas'?' ativa':'');
+  document.getElementById('aba-inttegra').className='aba-btn'+(aba==='inttegra'?' ativa':'');
+  document.body.classList.toggle('na-inttegra',aba==='inttegra');
+  if(aba==='inttegra'){ renderInt(); return; }
   renderSemanas();
 }
 
@@ -1591,7 +1630,10 @@ function lerComprovante(txt){
   var r = { banco:'', valor:0, dataISO:'', favorecido:'', idPix:'' };
   var t = semAc(txt);
   r.tipo = /cartao|estabelecim|codigo de autoriza|\bnsu\b/.test(t) && !/\bpix\b/.test(t) ? 'Cartão' : 'Pix';
-  r.banco = /pagbank|pagseguro/.test(t) ? 'PagBank'
+  // Bancos do Rafael primeiro, pelas marcas do próprio comprovante (o banco de quem RECEBEU não conta)
+  r.banco = /app bradesco|alo bradesco|ouvidoria bradesco/.test(t) ? 'Banco Bradesco'
+          : /daycoval/.test(t) && /dados do (pagador|destinatario)/.test(t) ? 'Daycoval'
+          : /pagbank|pagseguro/.test(t) ? 'PagBank'
           : /nu pagamentos|nubank/.test(t) && /destino/.test(t) ? 'Nubank'
           : /caixa/.test(t) && /recebedor/.test(t) ? 'Caixa' : '';
 
@@ -1622,6 +1664,36 @@ function lerComprovante(txt){
   var mi = colado.match(/E\d{20}[0-9A-Za-z]{11}/g);
   if(mi) r.idPix = mi[mi.length-1]; // o último costuma vir inteiro numa linha só
 
+  // Código quebrado em duas linhas com o título no meio (Daycoval)
+  if(!r.idPix){
+    for(var q=0;q<linhas.length && !r.idPix;q++){
+      var mq=linhas[q].replace(/[£€]/g,'E').match(/(E\d{20}[0-9A-Za-z]{0,10})$/);
+      if(!mq) continue;
+      for(var w=q+1;w<Math.min(q+3,linhas.length);w++){
+        var fim=linhas[w].split(/\s+/).pop();
+        if(/^[0-9A-Za-z]+$/.test(fim) && mq[1].length+fim.length===32){ r.idPix=mq[1]+fim; break; }
+      }
+    }
+  }
+
+  // Comprovantes do Rafael (Bradesco e Daycoval): nome dentro do bloco de quem recebeu / de quem pagou
+  var nomeDoBloco=function(reTitulo){
+    for(var a=0;a<linhas.length;a++){
+      if(!reTitulo.test(semAc(linhas[a]))) continue;
+      for(var b=a+1;b<Math.min(a+10,linhas.length);b++){
+        var l=linhas[b], sl=semAc(l);
+        if(/^dados d/.test(sl)) break;
+        l=l.replace(/^nome\s*:?\s*/i,'');
+        if(!l || /^(cpf|cnpj|institui|agencia|conta|chave|valor|tipo|data|id|solicitado)/.test(semAc(l))) continue;
+        l=l.replace(/^[\d.\/\-\s]+(?=[A-Za-zÀ-ú])/,'').trim();   // MEI vem com o número do CNPJ na frente
+        if(/^[A-Za-zÀ-ú][A-Za-zÀ-ú0-9 .&'\-]{2,}$/.test(l)) return l;
+      }
+    }
+    return '';
+  };
+  if(r.banco==='Banco Bradesco'||r.banco==='Daycoval') r.favorecido=nomeDoBloco(/^dados (de quem recebeu|do destinatario|do recebedor)/);
+  r.pagoPeloRafael = /^rafael\b/.test(semAc(nomeDoBloco(/^dados (de quem fez|do pagador)/))) || r.banco==='Banco Bradesco' || r.banco==='Daycoval';
+
   // FAVORECIDO: bloco "Para" / "Destino" / "Recebedor" → nome (pode vir quebrado em 2 linhas)
   var ROTULO = /^(cpf|cnpj|cnpu|instituic|instituig|chave|identificador|tipo|valor|origem|pagador|de$|\*)/;
   for(var k=0;k<linhas.length && !r.favorecido;k++){
@@ -1646,6 +1718,169 @@ function lerComprovante(txt){
   }
   r.raw = txt;
   return r;
+}
+
+// ══════════════════════════════════════════════════
+//  ABA INTTEGRA — comprovantes pagos pelo Rafael, esperando lançamento
+//  Vive numa aba própria da planilha. Não entra no saldo do caixa.
+// ══════════════════════════════════════════════════
+var BANCOS_INT=['Banco Bradesco','Daycoval'];
+var INT={itens:[],carregado:false,erro:false,verLancados:false,desfazer:null};
+try{ INT.itens=JSON.parse(localStorage.getItem('gpl_caixa_pend_int')||'[]')||[]; }catch(e){ INT.itens=[]; }
+
+function escA(s){ return esc(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function avisoInt(msg){
+  var el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast show aviso-toast';
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(function(){ el.className='toast'; },4500);
+}
+function guardarInt(lista){
+  INT.itens=lista; INT.carregado=true; INT.erro=false;
+  try{ localStorage.setItem('gpl_caixa_pend_int',JSON.stringify(lista)); }catch(e){}
+  renderInt();
+}
+function carregarInt(){
+  return fetch(SCRIPT_URL+'?acao=pendentes_int')
+    .then(function(r){ return r.json(); })
+    .then(function(d){ if(!d.ok||!Array.isArray(d.pendentes)) throw new Error(d.msg||'Resposta inválida'); guardarInt(d.pendentes); })
+    .catch(function(err){ INT.erro=true; renderInt(); console.warn('Pendentes Inttegra:',err.message); });
+}
+function enviarInt(corpo){
+  return fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(corpo)})
+    .then(function(r){ return r.json(); },function(){ throw new Error('Não consegui salvar na planilha. Confira a internet e tente de novo.'); })
+    .then(function(d){
+      if(Array.isArray(d.pendentes)) guardarInt(d.pendentes);
+      if(!d.ok) throw new Error(d.msg||'Não consegui salvar na planilha.');
+      return d;
+    });
+}
+function chavePix(id){ return String(id||'').replace(/^pix:/,'').toUpperCase().replace(/[OQ]/g,'0').replace(/[IL]/g,'1'); }
+function acharPendInt(idPix,foraId){
+  var k=chavePix(idPix); if(!k) return null;
+  return INT.itens.filter(function(p){ return p.id!==foraId && chavePix(p.idPix)===k; })[0]||null;
+}
+function acharParecidoInt(valor,dataISO,foraId){
+  return INT.itens.filter(function(p){ return p.id!==foraId && p.dataISO===dataISO && Math.abs(p.valor-valor)<0.005; })[0]||null;
+}
+
+function linhaInt(p){
+  return '<div class="int-row'+(p.lancado?' feito':'')+'">'+
+    '<label class="int-ok"><input type="checkbox" class="item-ok" aria-label="Já lancei no Inttegra"'+(p.lancado?' checked':'')+' onchange="marcarInt(\''+escA(p.id)+'\',this.checked)"></label>'+
+    '<button class="int-corpo" onclick="editarInt(\''+escA(p.id)+'\')"><b>'+esc(p.fornecedor)+'</b><span>'+isoParaExibicao(p.dataISO)+(p.desc?' · '+esc(p.desc):'')+(p.lancado&&p.banco?' · '+esc(p.banco):'')+'</span></button>'+
+    '<span class="int-val">'+fmtBRL(p.valor)+'</span></div>';
+}
+function renderInt(){
+  var faltam=INT.itens.filter(function(p){ return !p.lancado; });
+  document.getElementById('aba-inttegra').innerHTML='Inttegra<span class="aba-count">'+faltam.length+'</span>';
+  var box=document.getElementById('intLista'); if(!box) return;
+  var porData=function(a,b){ return a.dataISO<b.dataISO?-1:a.dataISO>b.dataISO?1:0; };
+  var h='';
+  if(INT.desfazer) h+='<div class="int-feito"><span>Lançado no Inttegra</span><button onclick="desfazerInt()">Desfazer</button></div>';
+  if(INT.erro) h+='<div class="comp-aviso" style="margin:0 0 12px">Não consegui atualizar com a planilha agora. A lista pode estar desatualizada. <button class="int-link" onclick="carregarInt()">Tentar de novo</button></div>';
+  var bancos=BANCOS_INT.slice();
+  faltam.forEach(function(p){ if(bancos.indexOf(p.banco)<0) bancos.push(p.banco); });
+  bancos.forEach(function(b){
+    var its=faltam.filter(function(p){ return p.banco===b; }).sort(porData);
+    if(!its.length) return;
+    h+='<div class="int-card"><div class="int-hd"><span>'+esc(b||'Sem banco')+'</span><span>'+fmtBRL(its.reduce(function(s,p){ return s+p.valor; },0))+'</span></div>'+its.map(linhaInt).join('')+'</div>';
+  });
+  if(!faltam.length) h+='<div class="int-vazio"><b>'+(INT.carregado||INT.erro?'Nada pendente':'Carregando...')+'</b><span>Compartilhe o comprovante do Rafael pelo WhatsApp e ele aparece aqui.</span></div>';
+  var feitos=INT.itens.filter(function(p){ return p.lancado; }).sort(function(a,b){ return a.lancadoEm<b.lancadoEm?1:-1; });
+  if(feitos.length){
+    h+='<button class="int-ver" onclick="INT.verLancados=!INT.verLancados;renderInt()">'+(INT.verLancados?'Esconder lançados':'Ver lançados ('+feitos.length+')')+'</button>';
+    if(INT.verLancados) h+='<div class="int-card">'+feitos.slice(0,100).map(linhaInt).join('')+'</div>';
+  }
+  box.innerHTML=h;
+}
+function marcarInt(id,lancado){
+  var p=INT.itens.filter(function(x){ return x.id===id; })[0]; if(!p) return;
+  p.lancado=lancado;
+  clearTimeout(INT.timer);
+  INT.desfazer=lancado?id:null;
+  if(lancado) INT.timer=setTimeout(function(){ INT.desfazer=null; renderInt(); },12000);
+  renderInt();
+  setSyncStatus('sync');
+  // um de cada vez: marcar vários seguidos não embaralha a resposta
+  INT.fila=(INT.fila||Promise.resolve()).then(function(){
+    return fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'marcar_int',id:id,lancado:lancado})})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d.ok) throw new Error(d.msg);
+        try{ localStorage.setItem('gpl_caixa_pend_int',JSON.stringify(INT.itens)); }catch(e){}
+        setSyncStatus('ok');
+      })
+      .catch(function(){
+        p.lancado=!lancado; if(INT.desfazer===id) INT.desfazer=null;
+        setSyncStatus('erro'); renderInt();
+        avisoInt('Não salvou na planilha. Voltei como estava. Confira a internet.');
+      });
+  });
+}
+function abrirAbaInt(){ trocarAba('inttegra'); INT.fila=(INT.fila||Promise.resolve()).then(carregarInt); }
+function desfazerInt(){ if(INT.desfazer) marcarInt(INT.desfazer,false); }
+
+function trocarDestino(d){
+  compAtual.dest=d;
+  document.getElementById('compCorpo').className='modal-body'+(d==='int'?' modo-int':' modo-caixa');
+  document.querySelectorAll('#compDestino button').forEach(function(b){ b.className=b.getAttribute('data-d')===d?'on':''; });
+  checarComp();
+}
+function escolherBancoInt(b){
+  compAtual.bancoInt=b;
+  document.querySelectorAll('#compBancoInt button').forEach(function(x){ x.className=x.getAttribute('data-b')===b?'on':''; });
+  checarComp();
+}
+function editarInt(id){
+  var p=INT.itens.filter(function(x){ return x.id===id; })[0]; if(!p) return;
+  montarComp({valor:p.valor,dataISO:p.dataISO,favorecido:p.fornecedor,banco:p.banco,tipo:'Pix',idPix:p.idPix,raw:'',imp:p.idPix?'pix:'+p.idPix:'',editId:p.id,desc:p.desc});
+}
+function checarCompInt(){
+  var av=document.getElementById('compAviso'), btn=document.getElementById('btnComp');
+  var valor=parseNum(document.getElementById('compValor').value), data=document.getElementById('compData').value;
+  var msg='', ja=acharPendInt(compAtual.idPix,compAtual.editId);
+  if(ja) msg='<div class="comp-aviso erro">Esse comprovante já está '+(ja.lancado?'lançado no Inttegra':'na lista de pendentes')+' ('+esc(ja.fornecedor)+'). Não vou guardar de novo.</div>';
+  else{
+    var par=acharParecidoInt(valor,data,compAtual.editId);
+    if(!(valor>0)) msg='<div class="comp-aviso">Não consegui ler o valor. Digite o valor acima.</div>';
+    else if(par) msg='<div class="comp-aviso">Atenção: já tem '+fmtBRL(valor)+' no dia '+isoParaCurto(data)+' ('+esc(par.fornecedor)+'). Confira se não é o mesmo.</div>';
+    if(!compAtual.editId){
+      var sem=acharLancado(compAtual.imp);
+      if(sem) msg+='<div class="comp-aviso">Esse comprovante também está no caixa, na semana '+esc(sem.data)+'.</div>';
+    }
+    if(!compAtual.bancoInt) msg+='<div class="comp-aviso">Toque no banco que pagou.</div>';
+  }
+  av.innerHTML=msg;
+  btn.disabled=!!ja||!(valor>0);
+  btn.textContent=ja?'Já guardado':(compAtual.editId?'Salvar alteração':'Guardar como pendente');
+}
+function confirmarCompInt(){
+  var btn=document.getElementById('btnComp'); if(btn.disabled) return;
+  var forn=document.getElementById('compFav'), desc=document.getElementById('compDesc');
+  if(!compAtual.bancoInt){ avisoInt('Toque no banco que pagou'); return; }
+  if(!forn.value.trim()){ forn.focus(); avisoInt('Escreva o fornecedor'); return; }
+  if(!desc.value.trim()){ desc.focus(); avisoInt('Escreva o que foi'); return; }
+  // mesmo id se tocar em "Tentar de novo": a planilha atualiza em vez de duplicar
+  if(!compAtual.novoId) compAtual.novoId=compAtual.editId||gerarId();
+  var item={id:compAtual.novoId,dataISO:document.getElementById('compData').value||dataHojeISO(),
+    valor:Math.round(parseNum(document.getElementById('compValor').value)*100)/100,
+    fornecedor:forn.value.trim(),desc:desc.value.trim(),banco:compAtual.bancoInt,idPix:compAtual.idPix||''};
+  var edicao=!!compAtual.editId;
+  btn.disabled=true; btn.textContent='Salvando...'; setSyncStatus('sync');
+  enviarInt({acao:'salvar_int',item:item}).then(function(){
+    setSyncStatus('ok'); fecharComp(); trocarAba('inttegra');
+    toast(edicao?'Alteração salva':'Guardado · '+fmtBRL(item.valor));
+  }).catch(function(err){
+    setSyncStatus('erro');
+    btn.disabled=false; btn.textContent='Tentar de novo';
+    document.getElementById('compAviso').innerHTML='<div class="comp-aviso erro">'+esc(err.message)+'</div>';
+  });
+}
+function excluirInt(el){
+  if(!el.getAttribute('data-ok')){ el.setAttribute('data-ok','1'); el.textContent='Toque de novo pra excluir'; return; }
+  el.disabled=true; el.textContent='Excluindo...';
+  enviarInt({acao:'excluir_int',id:compAtual.editId}).then(function(){ fecharComp(); toast('Excluído'); })
+    .catch(function(err){ el.disabled=false; el.removeAttribute('data-ok'); el.textContent='Excluir'; avisoInt(err.message); });
 }
 
 var compAtual=null;
@@ -1682,7 +1917,8 @@ function sugestaoDesc(fav){
     var its=(semanas[i].itens||[]);
     for(var j=its.length-1;j>=0;j--){ if(its[j].fav && semAcentoCx(its[j].fav)===alvo) return its[j].desc||''; }
   }
-  return '';
+  var pi=INT.itens.filter(function(p){ return p.desc && semAcentoCx(p.fornecedor)===alvo; });
+  return pi.length?pi[pi.length-1].desc:'';
 }
 
 function acharLancado(imp){
@@ -1707,28 +1943,36 @@ function acharParecido(valor,dataISO,fav){
 
 function abrirComprovante(txt){
   var r=lerComprovante(txt);
+  r.imp=r.idPix?('pix:'+r.idPix):'';
+  montarComp(r);
+}
+function montarComp(r){
   compAtual=r;
-  compAtual.imp=r.idPix?('pix:'+r.idPix):'';
+  compAtual.bancoInt=BANCOS_INT.indexOf(r.banco)>=0?r.banco:'';
   document.getElementById('compBanco').textContent=(r.banco?r.banco+' · ':'')+(r.tipo||'Pix');
-  var sug=sugestaoDesc(r.favorecido);
+  var sug=r.editId?'':sugestaoDesc(r.favorecido);
   var h='';
+  if(!r.editId) h+='<div class="comp-seg" id="compDestino"><button data-d="caixa" onclick="trocarDestino(\'caixa\')">Caixa semanal</button><button data-d="int" onclick="trocarDestino(\'int\')">Lançar no Inttegra</button></div>';
+  h+='<div class="so-int bx-banco"><div class="comp-lb">Banco que pagou</div><div class="comp-seg" id="compBancoInt">'+
+     BANCOS_INT.map(function(b){ return '<button data-b="'+b+'" class="'+(b===compAtual.bancoInt?'on':'')+'" onclick="escolherBancoInt(\''+b+'\')">'+b+'</button>'; }).join('')+'</div></div>';
   h+='<div class="comp-lb">Valor</div>'+
      '<input class="comp-big" id="compValor" type="text" inputmode="decimal" value="'+(r.valor?fmtNum(r.valor):'')+'" placeholder="0,00" oninput="mascaraMoeda(this);checarComp()">';
-  h+='<div class="comp-linha">Data <input type="date" id="compData" value="'+(r.dataISO||dataHojeISO())+'" onchange="montarSemanasComp();checarComp()"> · lido do comprovante</div>';
-  h+='<div class="comp-box"><div class="comp-lb">Pago para (como está no comprovante)</div>'+
-     '<input class="comp-in" id="compFav" type="text" value="'+esc(r.favorecido)+'" placeholder="Nome de quem recebeu" oninput="checarComp()"></div>';
-  h+='<div class="comp-box"><div class="comp-lb">Nome fantasia / o que foi</div>'+
-     '<input class="comp-in destaque" id="compDesc" type="text" list="desc-autocomplete" autocomplete="off" value="'+esc(sug)+'" placeholder="Ex.: Supermercado Mateus · rancho" onkeydown="if(event.key===\'Enter\')confirmarComp()">'+
-     (sug?'<div class="comp-sug">Da última vez você chamou esse favorecido de “'+esc(sug)+'”. Pode mudar.</div>':'<div class="comp-sug">Primeira vez com esse favorecido: escreva o nome que você conhece.</div>')+
+  h+='<div class="comp-linha">Data <input type="date" id="compData" value="'+(r.dataISO||dataHojeISO())+'" onchange="montarSemanasComp();checarComp()">'+(r.editId?'':' · lido do comprovante')+'</div>';
+  h+='<div class="comp-box"><div class="comp-lb"><span class="so-caixa">Pago para (como está no comprovante)</span><span class="so-int">Fornecedor</span></div>'+
+     '<input class="comp-in" id="compFav" type="text" value="'+escA(r.favorecido)+'" placeholder="Nome de quem recebeu" oninput="checarComp()"></div>';
+  h+='<div class="comp-box"><div class="comp-lb"><span class="so-caixa">Nome fantasia / o que foi</span><span class="so-int">O que foi</span></div>'+
+     '<input class="comp-in destaque" id="compDesc" type="text" list="desc-autocomplete" autocomplete="off" value="'+escA(r.desc||sug)+'" placeholder="Ex.: Supermercado Mateus · rancho" onkeydown="if(event.key===\'Enter\')confirmarComp()">'+
+     (sug?'<div class="comp-sug">Da última vez você chamou esse favorecido de “'+esc(sug)+'”. Pode mudar.</div>':'<div class="comp-sug so-caixa">Primeira vez com esse favorecido: escreva o nome que você conhece.</div>')+
      '</div>';
-  h+='<div class="comp-box"><div class="comp-lb">Lançar na semana</div><select class="comp-in" id="compSemana"></select></div>';
+  h+='<div class="comp-box so-caixa"><div class="comp-lb">Lançar na semana</div><select class="comp-in" id="compSemana"></select></div>';
   h+='<div id="compAviso"></div>';
-  h+='<div class="comp-rodape">Se esse comprovante já foi lançado, o sistema avisa e não duplica.</div>';
+  if(r.editId) h+='<button class="comp-excluir" onclick="excluirInt(this)">Excluir</button>';
+  else h+='<div class="comp-rodape">Se esse comprovante já foi lançado, o sistema avisa e não duplica.</div>';
   document.getElementById('compCorpo').innerHTML=h;
   montarSemanasComp();
-  checarComp();
+  trocarDestino(r.editId||r.pagoPeloRafael?'int':'caixa');
   document.getElementById('modalComp').classList.add('open');
-  setTimeout(function(){ var d=document.getElementById('compDesc'); if(d){ d.focus(); if(d.value) d.select(); } },250);
+  if(!r.editId) setTimeout(function(){ var d=document.getElementById('compDesc'); if(d){ d.focus(); if(d.value) d.select(); } },250);
 }
 function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; }
 
@@ -1748,6 +1992,7 @@ function montarSemanasComp(){
 function checarComp(){
   var av=document.getElementById('compAviso'), btn=document.getElementById('btnComp');
   if(!av||!compAtual)return;
+  if(compAtual.dest==='int'){ checarCompInt(); return; }
   var valor=parseNum(document.getElementById('compValor').value);
   var data=document.getElementById('compData').value;
   var fav=document.getElementById('compFav').value;
@@ -1768,6 +2013,7 @@ function checarComp(){
 
 function confirmarComp(){
   if(!compAtual)return;
+  if(compAtual.dest==='int'){ confirmarCompInt(); return; }
   var btn=document.getElementById('btnComp'); if(btn.disabled)return;
   var valor=Math.round(parseNum(document.getElementById('compValor').value)*100)/100;
   var data=document.getElementById('compData').value||dataHojeISO();
@@ -1835,7 +2081,8 @@ document.getElementById('modalComp').addEventListener('click',function(e){ if(e.
 document.getElementById('modalOverlay').addEventListener('click',function(e){ if(e.target===this)fecharModal(); });
 document.addEventListener('click',function(e){ if(!e.target.closest||!e.target.closest('.semana-menu'))fecharMenus(); });
 window.addEventListener('hashchange',abrirComprovanteDaURL);
-carregarDoSheets().then(abrirComprovanteDaURL);
+renderInt();
+Promise.all([carregarDoSheets(),carregarInt()]).then(abrirComprovanteDaURL);
 carregarCategoriasSheets();
 // Pré-carrega libs de PDF em segundo plano (não trava a página)
 setTimeout(function(){ carregarLibsPDF(function(){}); }, 1500);

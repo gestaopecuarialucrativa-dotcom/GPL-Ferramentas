@@ -78,13 +78,14 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 .fundo button.on{border-color:var(--vm);background:var(--okb);color:var(--vm)}
 .dica{margin-bottom:8px;padding:8px 12px;border-radius:10px;background:var(--wab);color:var(--wa);font-size:12.5px;font-weight:700}
 .modo{margin-bottom:8px;padding:9px 12px;border-radius:10px;background:var(--wab);color:var(--wa);font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.obs{display:flex;gap:5px;margin-top:8px}.obt{flex:1;min-width:0;background:#fff;border:1.5px solid var(--ln);border-radius:10px;padding:10px 2px;font:700 12px Inter,Arial;color:var(--tx);cursor:pointer}.obt small{display:block;font-weight:500;font-size:10.5px;color:var(--mu)}.obt.on{border-color:var(--vm);background:var(--okb);color:var(--vm)}.par .obt{padding:8px 2px;font-size:11.5px}.osub{font-weight:800;font-size:13.5px;margin:18px 0 2px;color:var(--vm)}#secOrc select{width:100%;padding:10px 6px;border:1.5px solid var(--ln);border-radius:10px;font:500 14px Inter,Arial;background:#fff;color:var(--tx)}
 </style>
 </head>
 <body>
 <div class="top"><img class="lg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAACoCAMAAAAPds0SAAAAwFBMVEUAAAAbXSAcYiEHVggAfgAaXR4APgAbYSAZWx0A/wAbYCAaXiAQWCUbYSAaXB4ZXCEaXSAaXh4aXR4aXiAbYCEaXSAaXh4aYSEaXiAaXR4bYCAPZRAoVSgsZywTSxQUYiYaYB4aYR0bYB4APDwHSSUbYB4AqgAkSCQbYB8bYB8Afz8AVVUnVwoAf383NwA5OTktZQskSAAbYB8qKiogXCAAAFUAAH8AKioAqlU/fwAqfypVVVVVqgD//wAAAAAAAAAmbbLwAAAAQHRSTlMA/vwHAvkE0C0BsMkRk0sxbc5vszhSj06PsXMMCQcME28xjAQJTgMHrsoEAwoCBAQKB+wGJgMCBgMEBgMDAQAAOEfBkAAALU5JREFUeNrtfYdi47qSJQSAOYjKEmVLznb3vfPCzGze/f/fWgQCKIAARUtyX78e4b3b7bYCSRygUPEUQtcZBLVT9sdt/KaDogYnd+yv2/hN8a1xhHNy28K/K74pxpMJrm5b+DcdJMHRhCHcoPg2Gb/jBs4FvpMIr257+DfcvmiOJ3LghNwQ/v3271ThyxBe3Gyl3w5gsjAAR+wYviH8mwnoRh7Aag+n319I306Rz4wjxgDf6PsLaX575Ibx6M2wtjaw0KS/O8LTkv0Zl7ezZMxuSOH+FTK6KOm3XpEPOPr3qmSm3eKG8HgTGCL88I3dHRQtMR/FboJzlN0QPDUee/hGeHb/fe83Rls8SSYMYq7w307ik9O1diX0V5/ClJCYaB2JggHeEndhj4w6I+N3XEzTikGcW9Ev9qE4vulevTMY9wGesMONfBW6p00dekLukmXKdf/NhlgrVf90wxgeaCsPvsIW/hKE2ZcelvPtettO5fcf06kZe/W2tFlX7VL8BF9nIz12IG42jl0cL5v19qnlqN9Ur0EVq3NnxV+CL6kSoSKxY7Th2+4Brq+p3NUkF+/YoP9J0c5Zf3jNPkSZbpXgPcnAulnlE/nFSZXeTmYw5RPfDo6Yfvol+NYM3kkkBt4idg48gPWFHxkylEcuJxFHkv/DCzD3nkdsARD9vY8L9b0c5hV6uyHbbeCNbwOzeZyQr7hagwV20swhegfjbvCt98aU5EhEtTIO8Kzb7/pdOw4wYW/CC7VRCZom+nsZzBi3tz2spnwLdojlkF5efY66oCTGs2reLhgIbwrgQo5EiOg4YfZPMiUZEfeXzNgQt1SwH4rkAfF4Jimw1hNENkqkvldIJDy/ncPdnIM4Ei4iIKO/YIqWYu6TV/EP4WaUADORCu+JY5csu6NVDm7KMQFuNOZXtlPZEpEA37MlEfEzm49pjqW0vyHMB5sbYBtF4B9b9HxlaUF3fJ/xhAKizGANMNToErEdd9VGpR5IWx3XADO+LnGxl6ug4f/g8p19L0H/4Ajj2S3ziHsRhEJj9JfCivvHVxYWwueNyw61nxzlDuANgI4Iw00cqMlGGssaYKoOFpmgIN0xmXgG7ZohSP37dgyrXEqF6TwH/9hdWcYRoTzhB7S3vBM9gNlNtVJXYhhXBHkAJp33TdxjzNGOwO3yBGClbd8AnkKA6w+jUhsd9WqDWdxYJxOQNE2nKfUAzMbjNsdS3/54J32AtdzhalYsVDf2osHzMMFCC78B7OzgaWUBfGUthcy4dkzMysJslymAY8ctdUhX/JiVup4DMPe+RXzXRkwesMOc37XtecvllW4ymtpncGoDfGURRzginSTN0JTvMgWwG9qQYYeKvxT1d3AmAFzP2R8Fkb44jKcGTmrLiv/iEFsAA7fS9c+wAwe4E/wc4AkAOD688GFhTFDegW8DTNEj376rlP9ZsyO928EA4I8vAvhfb8VAO5hNSYO/0g5OjIi2AZ4keZLz8QiDTVKdZu95tgEW8eBJVDJ7mS+YOwkwPIPjQm3u3x1e+scfRAz2lzcGFwNPFsZkDrJn/RuAiu/qvvOT0yOAkCavA7DyVXLvxsFow8tOklgAi2OFl8l1OzfjSrNwbBt7TGrY9NqbAU3/9s33a0x6N73SUpkBbEKHOOkL6MvirLEEQupuDsBYA7zcCqlr7WAbYMLLIHlGgjSPHkREO+K+8+729mLRXjvriN11mn9VEPXssWqrqsrZf+t2M92Le3MzHkw0iQFcYy2hW2d+RAJAXD5u2Fcudrt8V1Xtpx42Q0fhgGjYV1GapfAMngkBnVcpt46SIw8HUnby7rxnMDtVoknUbDbthEvimEhAdyiLaZYRIszgCT5edSZj9MKt8+23ktNcmzSDbcpqnkoHMBxac7Z38NRKhuE/l6ttnkzAN+LPEQKoWMNcXL+EWvSrmsYfWFZHidFiGdXKIMBScMtNL413RB/F927vulUtzKuHa+41KrYvFob3NxoxUkpTFKk5mVVpjCzHYO3bwTiH88N+LDcfKmwnv4xH5T6pp1IiHCm4WKWErCLh75YAb+ditHvpzUyaPXuDsoOpZSZ1XiwMzLlSPidO2pQcahEYxrv76201trwPVbecFt8p0hwb8HQ4kB1X+eon0AiptoQtgB+h1YHSlqdhRHbk+NOuBJqVogiZSxM88Z/BG7FPsHwL06Hyd6Yc2mdwguEO5pvqnr/OPZvcEBM/Jfvr5dOyi660Mcmk1ts3EtFpP6GOz0NSI6Bz1j2AI1wZzy7TWivsT8z77IFERTKOyLqQF9xwORxNuhSPaPLIBax0QwsRwXXlzhfNjt2l2MwrrmJVZVqy/8/5z3MUE5lJYD5WXu2sZM8vpXM3Mx/f6hR+TzzAcIg/HoFvftGdwjjtAGZ7k+rADZ87f17e9tN6Kvu2eYLVJs353pvDQz1lKrBQtOQ7eNaWApiNVyGiE/lGMVLxKXZKU/Ro9I2k/Y+roRDzJYjh3E2/EcJ2voYFDlNmlddfl67gaVdlaFyHhMfP/d8R9UIE43Rp0n7M2DcW1aPYHhum4qtRpdLarAp2zVn+Sjo5S1Fdbatqyv9J1uzH9kCJSJJu2T/WXBUgKK6rgkmB2aItr+mTSK3nx/hbFdcKkzGADq4O3Z3GqnoUp63k6dgZfGsc+IZzs7bEMbo/CmOY+k9q9sexLP9XT98/ZacidH9PyOc+dmI57isYjGFCZz79Zq6NWWALT4QvqAvtlEKSR7huu3Q3HbZpQx+3zulP3hOFf2UEDGBy67+UA828aqoi4O/ZC5n81dW2r+3nw0U7/W4h5jf0FNqAExNQIzIqHOFW2MQ6NWYIXyeD5vOS+tI3/JojbqqUFpxsa+6nfP5eDmlPaaiF8Lt6G0+eZXsy5ybkWovuh+DqEElPv380rvN3Y7zYiNyg7/fEPNHNVq4imDmZv0uxFst0mmIi4j3yd8ROmY4cXeuiDfyvMijllVv5XBzs5HsuQcvXgWcJxMnEYCjq0rG4s4H4jGimYCTWNx3Rf4FB0apNHX3gu92hVXuE57Wt9tcqw0IpWl1NUkZik4En0t9WuSXev98GprE23unzNW8u23/rUyR19iFJPwzEuNAJyjIGM/s76dSzObQPKrKxfCa42F9jCim51tboEgWeS0LKWLmgrvPFlN/m+NVAydlH9VmzQWWpDwBrhV4T3CPForygQPj9uh0dmShTvvwfT/YRfE5g9EicsUc9c0jf9Z6Ex5/9meFaQ1pvd3nCRp6v5+ke2FHiYqQcuLd7oi9IPcdckgee9o5YN7o/dosrHrzGnvr34jypzjAfMpJgx8URc/ebgu9e2Xw7bLxTMeA2ZL+bJtYigfkT4xfa0lHoo1myqx5EmTBxbaRyNmCfLZxZICIcMsPWKKqlkF8RsNuDO+teJy7horcO6PMCByph7hfOMxVFnrd1iTxxd1Anya7hw5FnqpyRSAaTNpR5NEWpjiF1e5YDrD2tINuSO+7nrgadfF4MKeqU3ki2ry7EGUonODQYBlnm+LBWObYcxmJdJmxtd95q8bEhgHk5lHzXpPQdctp2dDaw+pwz8mbvrlqR/da9zGDMPD4Lngy8PkO1iXseabaJ0SHXgQUEAN50tSIy9M9+8YRKbh275f8UXbyDu0C1iA4crOfKRFZV2AKHALPP8TjDpE8kI6JM5otOAazGsQfwEw9CekOjdwUOuPrx09SGGKY3egGmKpv7jLP7j7zHhJWnIu14AlKdoIju7oYf2Cs3IhWdle7kB1gHMFcwQPAJgGNEth54OzXh8wDj6NiLjkRAOXEATgKBGD517Qv8CBTRPoCpPE3OZL8pE8cnxZbkXB6zyqf8BgDuJpi96fG5wr2PnpUxHQa4kymlebLxABNz1vRO6oyiKwCsEo0K34dDAHeyMQUTdQpgqfXwyoDsnMklLsJcN36WmS7y1BEipAM4Fk5oXi7gmb4zWf+HAZbTQT4LcByOdgmD/goAo/dOmPkK4gcBnvAINhkJcIb23T2cFW+mnR/D0bVSuTg3MtcJAix2M05XuP+pJ3RmmHAY4AggPBZggl4nvaQkBRQPJl8OsPYjeNWfYYCjCQgenwBYp1edWVEikmX6K6x9wkqPBgALtxab8FWFfYkC55nxXoBt2yspdfHRIMBKiyZuzplK5uJ/5HLVXgowVfE4r5o1DLCTOjEsopXH8dyKDPaZp95pyqZB1gsRrWStBANGKlIdPeKZLYAzc85sgLXxYtMY3/sA7hshcnrs2lfxvkW7mU6nm3aHVQrmxSK61J9vhwHGvmea6NTiYYAztIzMmjg36rzyIBYpQwkATFQBff/YTs/OKYQA48U0ZWM1d9KBlESDAOMidcb0UfkEbe9pMjdJy+WcdAL2MoBNM4vIp2YZgPFkyp9pWq+dcE5Bsuw0wNCxdDaBVSxyGn26gExq0gDHWe2jr2QSPT4/wmABvFa/Tbf2Jky7whYIcNCBA32w7OaIcOZSyqkwzQl6GcAU+KpgKrEHYOUgIfY+Umf3CRFdAos6PTfdgUqXz8S1GoU4A3YwdSj+u5yG6qJkNgvgrciZE/VwU6gbMCOhv4Nf4tj2RXdFpJCDkTvnYHihcwZfCrAVqhHMbAMA82cS1V9kjfteoUGAKdQmLijcpWx3bnJVoAC8HkzwGoCJfbZFMoO1vZAC0gZYPYLMunbJDG2A/WQ/9B0yxiR+39rlAMOS+L6a5dvBPPJRY8tvPwJgENQVDHHni2mElnNTYqT90XsN8LHzQ0dGE0qqmlzaJMEPMJ8OssNOrvUIgGO0wQGXwhUBtogePfydXoB5fSPckJP9aRF9jGyJekFynwicEqZpLnazRFdwrdCLOoN/3svVxLdtUiyq5jU9oMsJXEMAK9ojUw6TjdrBMF8UB/C9FGCCGkthmo05gyXCoA2GNJWGAKZMxbIyqS7L66Yqu+j+SB6FRiCCDGoHSx81O3Jf01LxvpPL00WDANslVMJIOA0wdQ7HPfoKgFHphAPdgyAEMDvnCmyznQwAnGWHZPg656VSyO/Yd3hOFcCCH0EoLWL2CblOLmEYYPYSmI258LScAhjy1A8ELy8DuJeT2vNmBQGOwZ7kDpxBgHtFgtfjR6E8q6KRfmexWnEqXd5caYnpNZOTBwCOgSQUVuBJgCmkYBygtr4UYDsZpq9mBQFG6B8RNEPJ8Bmc48vqNgdHl32FZ+IhC9w5Da+dUjcAMNwp+McYgK1PDJTQXCii9y6XtuuoHQAY6MUiQXEI4NTj4bxiDUXX2a5Tt7r9e/UajQGAEQiF4OIwCuA5HpOKcxHABOYdqjjHOCXLNrCMn8ELcOy5Tn7lua8uzqi7DOB3e6JGAGxNX/wlANO7BfZkEdBRAMfAWST2/cAO/tOTF5JetXiHWJdw+EJ/BcDG5sFROcoONqfWUP7QJQDH1jHgV3+GAZ6MAhjGxPAX0dDZHrn8S2haBwHeG5UpImMAjpNRDa0vAZgCepodoLmA3zIS4NUQwMCLhdfa9ZQcrjr7lshLv4SFYtBMAmfwj1EAHwwiQ469CwDO0F47bHG5xiCV74wzOA4CDJ4VTw4mffe6dNfEtAC/PkPcCC26/qSZhMhk8sUAg0MUF/rnyA5uDWnRBbZiwiGAYUAyBz9fmc2ZULV2voqkdRBgbW/KFMDTABvf7WCi6SUi2qTAsE8u/c1KggBDTxs3OrMQwBkyQRN2VpvrTJZX3sIrlTGCvmYMAJztsR26HA4X8qig8QRyYrwvANiytJkda2QnVH8GPFlP2ObODwAMvVicECrBX8X2K2s8+A6KfzHAe+h2FALEAnjmRQ4AXA4qWfiTie8Rcc9Q7go1XAeWUhcCOLa01vmgL9qoWMU7vGpBrkxzkGCQBv8LAbZjazvkKlmTyh2tayaREbrFYIzGaPF4duid8lv0bgCz1KwAwATB6IEsBwoBnMLrWNqIz74nF8x/FyQ86eQQTVzjN191JjkD4D1PL4jsemUr6c5TzUQp1FHnYZkDq9jD3qHM1eId79IKxRkQ4otTShZBz6BMpauV8wMMrsNp4AgohoHXAVN8UOOlfDnDUMIDPF/UZiOmz+w8LA/gcIw/vYN5Zk0NiYqKXtKdpsHTgz35HroqP8KiDLYsCKvbnmUAvFiiWTYEHKhZ3pwsgvZ5v8beDzCFZw1y6sj66i6pEjA+ZUkpgJOA5FfokeNy1TTrxWIxS3pjNXBq2AD/5HoTZ3EpHyzCgdde0p038d0644b0zQxylITeBzKiukIey4sl+6stbVHqAZjrgjGfphpGd/Gi7KiMPABbIrkRzTjTcNCQd/KE41Mp6rFibD34MgTE16ebpsqLcF0nQ2o6egd3B9BDYqVMLChFYwCmGQyoD+ibFtNVKKxoCfxGNje1HD/Eco4CNQsCrBLcV3bqqsrF9AIMc7HUdQocMgBjZDnHP5fZQxXArhzLRAE+Wa0LlcXFeXoif/XJa/gYthLfo3Wz2syrBXYy16c9706gdOUnbEw/wFsN29fiovRGuDOYeSUEaobuDE16fgcLaidW50uQ+B4tmmbTzneJP9XbC3Bm6tN5z3VZmd1iy2S0HmaHz44JKY4OB2Bx0Wmbd+y90WS4vOhhJMDeIgDDzHQaYIIewWV3waVMwftCUVbrfBVGl/UbqcNR3jhAY/FvWQ9g80yRRyb5AYY5X92qIUYf6On91NnB6edEtAS4uHe04rLNcb8AV5D/9qd+UKFdnqrjeRhZfFawjWgnmg61K09A7gzxbnKCYf4Uf88d0JKIYkBY9y0zpzapX4SelxkKApyhFyPio45YMo4/ginwVikHk3f0HIBjozQjdP+aT3yZ8vDcHZlLdBJgUIlnOzqmy3oJxyYVX/eKrb25D+sWEfB19Oj5KPlvZqlIdqjYWM9s4vOuuTFTP3q5WSeKzzgdKA0DbBXPRQt9HeyvxM7sEtFOXeJWKxmBdA9g7nxpE0fiSGijSZJXVdOs6rqe46sAHFk64WlPFru5d2hr8hJYesoEkpqq/TYmDJ5cM81Kd5941rJWs07UB++Ak82rZC3wZPA6ljeLOjs4mZYlYCgiwyys3artAOa7N20d0Sx8DMW22UyBpk2wXXlyJsC8ITRBXoCLl/f3Ozjej647n9/bHPIxZXHm06P5HiaQton9SJ5wT4kgk8nJ0yQeAXB+GAZ4GZ26DtQaKBAs3aQlPHN9yyD5z0NnzJITXls845RTvAlHZfPW8H/lbVpqwcYkA433xJYau5FKVk/iVwR+cmTxmV0CtOOSO/Z4XO6st+VL8zYqCFzg6f7iSvUgk9M4Eb3X3ab6AHtysSZDuVm0l8ULNn2UV82U6LN1CGBu9ZIGY0tKTZJ1LZ1MXOIbl+Uf9xbAs7BeFwJYECmldlmbDTA/CayRdte/+2GxNOJKsZ+hfZ0/mMrrxn2b8vHRtMLYrcLz5mIFcrNOFYDjZF4Gd7BDYOYf/+l1rPs4X/hE7rabEvkpsw3Ae3RobW1N9KsR4Bps9SqZWcfCn2gcwGDt5fyeiGOZDhaAJ8qcdXqOYFys282mfuDGqNGY4WndvY0Jtc2q5aa9pQdsZVwvPT3vXdDNWwBum/bJbuUvPqOoHnEdYB9Qmg4TRohbiPKHVL47ADBCm8Smsa82d8iw6Spsj+m0bqs8dxK2CRnjyVpM59v1brdeN0vB1EvRAMBBjg6nDBKUy2HodKHORov8xfhR14qEQhJ111XnpBlAT1a9adgzrbfzLXZJL4gf4HzEdYoj8Ei0DqNd5LFWBcvfnE9rTH0AL0ATDkFg1UA2XSqUF5Ju1ovES1iQho4Av6sS+eXJWBIW2ifZiXQXsMXf4bPhPjmIa/upap0SprvbcQ7XT+iNJv38sMlB/QCzZ/z3YDzFPTUEVmkVMlb5s9h8pDgXdAdx1hPwUQR3b76JzUoQugtdzqsk0k5Lt1cWbqcoQC9qF4DziCOJn/2a/SdolKY4qLoZVy3xNZBy7bREOjwtL1aRlnDs1zB3LHMAJjLaQBzOqgDAUDXAOwIvcyyrXqxM+JucaWge2orJ0KLDGixZIaTyVQz6k5iTxzQjzVdAfHIo4mWVYIyHuaEE+/0n02bPBVjSUgxrut3TnVSHlHcKkjY0btoLhqnpJFAALrtwDgNMQGJo1LsO1KY4JWJd9b2JRgzyYuBOpDraq6DMpN4TnMFbc0VP24vs6Z6S0w5pIdar9FcBzCbq721gxcFGkkS0bxtYltW78kim1uRai5X8fQFjWD+DAX+46vwAH610dye1m4KEEM5nkmMP3RveCf1lr7SpMp2724+rx2UnqPcOcXiyMacp/4rOJd1TVbwskdjDB/9FAHd9fT33oVoV67fV3rdpqkzV28BUFCq+Jm82O+cEJpCM1ErZief6Whrghb2D83AyUdy1zVbhD+8ss3WR5I3QG8q7n1LQkuV84UCMn1Iuhm2iNEFZo3Yvh2JaebxaOFnP6+POxyHr6akE6IRHATwQdu7TCdc77KEVaRw1Ml7ZcZOoW6Yfr4A9iIArz3vmm/1q/J4YRcfJi35UniKwg/V7Uy6FzXADu7ydD3w1CnuImMnHmzlJApg/hHusgVuRq0tP3AraABJ4TocFWFLQqyMipFerlm4FP8D9sBIDOJl1I2lOhaqPRTELjR8uXyeVhOB2DCSvS0/G2LRxMhYmxVNKrVad6i5/JH1mlwxtzUOsaXa/ULdZzFx6aDTtbkkBvFYfLbjt05gv6tPJZ6gyL29RUH9QBDmpSsuQ7A3LbWJD3KYgcUZI572ZOkeyiZ276jim4/29lzHZn5v5otTE+P+ein1kZXjEf/Oki/E9s5kvFtI72wjTvTdvgvn/cdWsd/x9yWI9Xy3dZMF7fZcvXmUxtl6O9bv33ltaNc1W0Ws9649y2/Y9Hnkd9s35CUZM3pRNE+dT4Wze5DbEYPtyt7AOUqOl25uxkF4ttlRoxgwnv7vtugXMozJSlDr4Qt5D5jUw4GL2vjv7V1cf1/vi/JSNJ/xRtfZfic28WUCHidm+r1o6s7+moEGLUEaeHpHyagmz+LnxO5inf0HTHbbe5PMRMtTEKiM/qfK4/vziXmbsXHz+efkl1kFeeccq0lxmQoFa9okNefhD+5tlX/MI6txEZfGILzgsqyIQQEjR79/37tcNb9SJaXm5G/FL2r0O25BOe3Jc28g0hgaci5Hwamm3B//zrq6SkM9jsJzkNj49/FEJtovSlWUVRR3ERENst7tiuu8dUcpVmWvNOZI8s8opQrp8V78RrAC+jS8HWJiBaZPYchYbQS0gbrHFyZbJHFG0spQw7tWiRJvFqzwKoyt8uP/nr5iHTHiDOQVYfHlnVPqXiCD/Vb1hQlEnyLec1Jido5RafqCJ7nFWIZFeb/EOQ68W+/OwSjAeTnkIZHbQrBto6MWBkjr9HjpCaSW9LxZfTs9hdrO/wz9o/xmzoWca88DaNe11NiRaY15Wtr6VT00GBfsbGsHC6K6tOPbDnwDef66ARIhCZ/D2V1tJMju/nm+rPM+r7XxzqhP7qS2e5u0fl97U2C+g4KqVj5uj9NuiynnGH35a2WexbexOwSZOlneA+18evsZp+ZpYJ3ORD+U7uJ6sH11iaLG46zmZpuq12ZaEpmE6U2/Kbe98xq62f1gk0EU1k+4dtEwKOBaLj21b3ymvRzDfa4t18jNFaXF6zIpHdIfqH909/lhTVBddKix33VHnArW6r0WieKh5BNFfNJr4ZXSNDipOz2NBlkkL7F20FyexXhegrayUznqdca9+FwGWevX/W+NTiSYeXzSOiCdpVyfkkHBaoB4WwFQEw3WEWgSpRWsH2eXaV0Qlej4PcT+IVark1gaPGTW65z0hVWMJCu93dnBnw3imTeOOuAiUqfuTxHjWptqmIg+2shUnYgLiFPii4elrNnpG7YAb+/wjgfRH1tJq+5MHokl98kFAZICTIHPs1FtlT/2hQO4Pp24bc+jBre6CBPYiGK/LTb3f4XXP3gOyllw2J/JXbVkFq7O93tVYsEv3RYv4on4tiYiC6XIQKkQxSOI3MTI+wy5zrsxFB14tbhZHIDWR3ebPnv4udk/k6W5wDYBTH8Ds741Ppce4DAGsnHvtIVRuKPIq1c4ikHv8BMCQMQdSFzg8tRYPXmuVp3n7BtY4UM2F81dk7WKgPjEAn44gjPJe4X6OgxbPh97BzLsmVy4bqxzbv1H0iwCm6KXy6vSqWVBw90VWszVvfpoq/DwPYAqZRPDeXvOmvlyd9V3as/+IWj7M17s8T/q+R6Exa5wo+scayln2Ymx2QmuF/Jmys9cvLRMIb9195XHipIgm+WK9bjbZcMrOFQEmnqZ9sJZ8ULxGvPfcm+9Kkq+986ifC7C9T23lKe2blG/du32RuG5C3wmsw/DpwUJltmwgc12miq4AYI1xh3BKaRBuaktpj8cWET3PSiSHeMAW+AKAaV8L0Oln5YjzE/ubfUoaYdXMt9eAObBaejuY2qWg8HHnuFcz2yVp+dlz6c9YhscOE+w5bZiuBM6s/2ihtG0DR/+DOX5JDqOJ2tdpN6biSo3Q155/kl8GcLafOXlmol6H/131FSSMe1XOPk4SPf2dmsUB9tdT2lr0ymGto1ZdVPQIg0yAOeQeqFiqYDVsvrunopqQJryJKwT8Wib5sDN1OB0G7JmxAlZxbU9uSUey7FwNYOKW523raUkISeuqE00WwIvF7mNXOLmH/SOPatYzub/Zus8XuR4L8+EC/vojRe8OwOCZYZILgaRMhgFAX7UZ4keeBuJ3TE5r/oI97FUUCWtKT7TGPhI1t5afC/Nz2VRSwMz80wxqXwCw3RSFCaP7nuMSANxVsdGp3VAPLwgJXmfn8WqCou1VaO9rkczULHX5xR0FbpTIKdNnyBlP/j7sZiP0IxQctjdxY7sniW8P1wzhuwrDA8ucWG6t26kQ8PUBtu6AF9NzWMUqpsQ8jwF4tqddpbTVfE43PdcfAQQsXeIC1QN2TMSNaOCmhgdgCjkaTBJEDMmwlLbYeo5l3yzUjowGSaBWOfLUblZk9rA+h7kCv8wNTaidg0YcwojZSYfrtQG2isq4LhH7PgQA7lSHmKI/19Bb94et9ZMIh7NDLdI0V5Z6ACZGzWo1lhtIJU1c0KPhFtyu33JmHaBa5MCjNYKOA5D5jWcNWAV2Ca97GPiar34twHa/v9ZfE+UBWHruthb/KXG8WGbZ9kiHPgWwkMb6pmNjhVmMAshhc8CT45CaZZWgRfjB6MyyDF5P+D636EmoZ7KBeH6wHXt8A1vaKPnVAGcE3H8VIDH3A8x//xHg2bKrg3tm1CcBtojNlIwG36A0L5shqZeQHfByypk/6q3KG0K/gOP2GRw2YFrjnt0XCXvZxnc1mn7lawCO0SPM/g/E50MAc+4JeEJlnqvIc41eBLDls1p3hEw1dnPXHNQGSc5jp5sTd9kBRcnumANIjT/2gMPYLkTt99nJ3uxmbNEAxeUXAXwPVdEgAVsQYPiMNqPYerADzWcBhk9WdPFbQyC81RFJe8bZfnoLT+QjdnOUuc4cgb1o8kNaWIhDoQU0sRXU2OvM09f4cTJL9toAQ5rRj4HAbgBgi5IdRmvJxF65T5cBTEHrZ2WbGxY9vS0OBT5R+gNvIbcnPyEx9yUDYwco061Npq++Anp4ffim2I0Pxr8aYOAsWA30tguJaHTMcd+Ed4lRIr3tzhXRRqWSvzMFbJHmrOo7Q/GgjHZ840IQgNoypi9phPewXcIcmsNAfX5xxC+lrqo+gjbx6gA3YxrrhAGOwcRX6N/UXT67tVaOmvVpgAH5EU90YPbywqNiObULgzuGOvpPl9pxAFXjLdzDW5+BTcGtzl0WuTenU9pfAzDoajTkFxgDcK4AJu75xr89oxcpWcjYG2xr/W/wFJj01sCABxU46fJegGXKM5BaDOhkqMdhgUHJNNGCnkfOnUmb97Ts7S8X0UQzYQz7bsMAz/ukn7Bngr8M5/MAQ615QQGVuVaxYAcffNKbRZEnZJiQjFCIMDhvuW890k5LlYrGzMzuGaNeNoLH33262uy6AJfonwUO2arn72CjAOF1gn35R2fs4Ay0UmGS7ofWd3Xei+rsxzZKhwVX7kJPtMKeWGX+B28VvMGe0ACImUeAzNz4VtjGBlLKT2iCk7sTQvraABuHoutMHmkHa9eCWe5wK03VXraN0jMABkFDdtwtDX01uEe9AJRm0U9MBH6OyJsFz73zG+gZjX0a1Qp4pcFqAhLdm8MZdbzZvxBgI0Trob46AYAdoBSDuwKdobrxLqBzzmB9sPPfPujNZFSshelYOO1pYO4T/QjmolMKaMuh5AFqWUcGJoW0Tqg3kSLRMCYKXID8SoAP0Zg2fwOOjk2vgQ28wtYAyU7OywDOkGHO0v06+HNSpWJhrS5qWhc8KzPfLFZB2qi1feDDeYmN34LdmMFdy4tFF6SIgylQ7JE26FcG/OPitD4yADAxO0FrrMTMHvcOLbDHRjgHYPh0Mw3mWm9g7YvgV90OPRaFve/65QaEF203Pg8d+VvuUVmoTojp1niooL/zZ14pHkzGadHheR4BsJUVpc0so2Jx90arhekaUlmfIaLR3qxGQNHUfWmsZ5nPywYPBg3JQFmYCAiDaBio4oVJ5Zhk+revSrsr7mmX7xEFAa4G29IOAmyBd+eXuDE8SEro0d2h508CbGmKaquAlu5icveRx/d/FsB94uAILzTh5srqOPqnltG+FPjhDE+B8F4LgQiESsxEREBIE911iO9rAmtKPVrWBVo0BDiUGgLnn3PitqC34Od80YTCej1c6AKfBfQaw8bNr8CLewbAsIuLe0BSEyjkIQZoiTeeo4cACi2fFK2ZuNhDz0oMdOae1ghMJT6J7RC+p4r6BwG2pi3QDsjqyI3e7S5/o1yVL7x4WLSuamART6M28COQEJklMRbov18kommvRCAhvaCH8GzRU4cVdUINrk9LUNon/YMcJJdI3vPut2ox4DkZ5Ho5SbsyCDAyPfvCkRSgVm3RHWxzkw/0TXKT7hA6bD58sVdiaISFAmS1xdNS5TyAY7dIXzuP4JEp7RAfOtZE3g/3EUiW0C5jSzVzdyuwoN50iheeJIMZ5M1F8WDYtIZnCmeDn+fhozeYA+GrhUL9vOimnj7Wq3Xidibr+iVqFSuS3QlhHEhDeR7AsEehUrHcFKtIqrcmnh91ud2e42yYDraytYm4l8WC8bHvqcaDPVOeTpKuDANsNfHztteCfd2iktP8rEBPs5iMANjbCWiuvVhzcKjz5MyYvmL3nD4XYGKrWSCYuAKKhWh9nU0nbjSir20OEywkc23wRUYMEF7A63qfuSJ9umwD54fLAv7I6tfrO86tBpKSJBS2L2wCfZNOlX4C90xpLEVd7THrScszAbZpxk0EG8ghs18XJ8Io8ZCi1dUGrwrcO8mhmFQmMtNJRnSowHenWZNOAJxB9tVFj2HB8pCqltqN1Xc4PgNgE1azchhm+UKMXQTiQPQigK1KTJ0FZuWmFovuqgU4rQIGRW4xXPkgjnwuRpU4wrsBUl75wxMfAkX8sFh4TBvMEwDbeaNbp/x+j2KQsIAVm1th5b76BPswwMAQsQHwNE/o1KxzAX4DC8hEVy1+Yt9VA6prdpeYAOPMh/AEe4L18Gx+lBTvaeUPLeBFYQiR52MoV2yAaQwaS3dM6xCu6oCIqWsWtD+wQR3prQkmV18MP6XHvvc791CmGe1PSKlG6WJnimga73C/CuSlGOQZDVkUXRamKCycvpPtsIK0QGUsSz6MASX48FOXBBxUihoW2tMZs32AYzS8hSfCYud0tsJsdWh/CIj4ARrcBddM6VssFK7DfpSI/iBeJcjzztmFZzDMxcpRFo7t2mUppb/ntowPMXiXonh4M2w51UYSav0M15vcz2UXCXqLuGOEECon+iTAUdO0ZjSikYftDOAyYiW3NintlstGrlI79MFVi05zSJuk6uoPoRbtw60R3dzo8ylVo/PRnw0w9HSrI4162bYDh4g7nexSnEeDTRJ9E43qBhbyfLV63B9tDW4Sas+AO0ZLfo9pPhlLS+ntH6wra+O+rch+v9htt1u3i/TizpSgOBRhovfXeiv4lCKhx1gAJ9Gk3wiILYvYVrH8HW6YWnLRDjZmNf5RZr3U3dBVi3AfqnQJ+uZxGo8hNZjTI80WedXmkL7Ub2Slqh2PoO45oHEj3LtQGQ3ieZ32P3271aLBFO5xz0e0gWt5skg63dT1Jk3ttjc/Yrule6hHldBVLgG4gxMECkFIK3TVoIcwg8SHGeF1ggMHsTU3p9wkIH8nQ2NpZYeaU3Yi620ommFOf2Ipp6uAbJKtWS1f9Lv6lF0nwovCjJWKiwqOPLJ91heIaB3MWOrpKwJXrYxTLexCok5LCtKemr2Jt623Pb81ys5j6RwBsORDG/RL9NooxOgxoGCIeI0FMNfMOVOlfRkGMCzjNdMvx872Zl1yBnctmvN+GWnk1pKvYS71yAmmJ3StEYOHBN8Q+jKAuRjLwxBb5G3me8s8oOrTUDw4hqICJ8/oYEJpxTOs6iYwyYl7sy4AuKv3108LvVgFT3vVw2LYmn9iik82eBve39yZdjZT/yiAee+bBxwksH/wHQg8jpl4vTkrriUYJQvoKzFa6o4GOHm3OTNiv+4rq/EvAdgl0JuGC83fZyaH6h+j53jvp2gZv4HTCzoxjANY8BtXUoM3NpPsT/2U+g98vlEb+yPyE1sJ8MSbsvPPtiO3xMkLrO5wlBqQ5SZSEU4A3AwDzBaSdgvx+saJbUeAdz6Z1+rRc0yyCwGuLyDqp1YrKJfGM4azxJsgqRZa6jl37QB7KH+p+eh0RNzRKa1fiU0kWhzcVSHpaRNUmlvpNyEDHEoN1yrLBLTGor0dbL4o89zngnMAdy/E5ovyl95SMC9Wn5jj/BKAvRyjnxjHdOofKXFip+yPaV3lyYRz20ZJXq1MQwH/k4k2A/WWfWQiPtHU2t2lrppOM3dV3KXzKs+39DhN/bcipKW+7VQ4ZI6P+s19pgWSdi+my0BVgqka2qdqTPtX5fekxifmOLnsDDYlHl88JJbvhJQlEe17ED21tDofVrk/klK2mTwpbX595x+2Cr/0oi/RRWq05JC/ALbQ8O1JGMIno1owsI9k+kfTGllfxZeESpUTfuhNzot06L6Hvqhv2GhypqEXRx+LGXoMEa+OE9zjbbKrjRENDTwenm88vvLugpEVLye6dyHc+l195xH36nqVfdfMm2b9tF1vxViz/wWY3Dd/ybl1G2N38MpLjb727Mq9hyOf7fTlbQd/79H2u9Hx/KA9ia1BDv1mWzx69/rND7jbYHZaVdhxfH9CVQzLFCPThfg2vruU5u2j1qZ1WSjrJ0P3JiGbu4V4H3FyO4D/BSAWGG+qjhcbJ0ca0MhkQjRHtxLd0uMbvP8iQ3S7I5sn4e1chos+Ku4HTtYbMsotdBvfydoWu/FY58lQSdE+T9a17vV9G3/Z+P9SxE9S6w/DcAAAAABJRU5ErkJggg==" alt="GPL"><small>PROJETOS DA FAZENDA · GPL</small><h1 id="topTit">O que vamos fazer?</h1><button class="troca oculto" id="btTroca" onclick="escolherModo(null)">Trocar</button></div>
 
 <div class="sec" id="secModo">
-  <button class="modo-op" onclick="escolherModo('agua')"><i class="ib"></i><span><b>Projeto de bebedouro</b><small>Reservatório, bebedouros e mangueira</small></span></button>
+  <button class="modo-op" onclick="escolherModo('agua')"><i class="ib"></i><span><b>Projeto de bebedouro</b><small>Reservatório, bebedouros, mangueira e orçamento</small></span></button>
   <button class="modo-op" onclick="escolherModo('cerca')"><i class="ic2"></i><span><b>Cerca nova</b><small>Estaca, esticador e arame</small></span></button>
   <div class="salvos">
     <div class="h" style="margin:14px 0 4px">Projetos salvos <span><button class="mini" style="padding:4px 8px;font-size:11px" onclick="listarNuvem()">Atualizar</button></span></div>
@@ -220,6 +221,16 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
   <div id="opiniao"></div>
 </div>
 
+<div class="sec oculto" id="secOrc">
+  <div class="h">6. Orçamento <span>os metros vêm do mapa</span></div>
+  <div id="orcEsc"></div>
+  <div class="osub" style="font-size:15px;margin-top:22px">O que comprar</div>
+  <div id="orcRes" style="margin-top:8px"></div>
+  <details style="margin-top:14px"><summary>Preços (mude aqui quando vier outra cotação)</summary><div id="orcPre"></div></details>
+  <button class="btn" onclick="orcPDF(true)">PDF com preço, pro dono</button>
+  <button class="btn o" onclick="orcPDF(false)">PDF sem preço, pra cotar na loja</button>
+</div>
+
 <div class="oculto" id="secBtn">
   <button class="btn" onclick="salvarNuvem()">Salvar projeto</button>
   <button class="btn o" style="width:calc(100% - 28px);margin:10px 14px" onclick="gerarPDF()">Gerar PDF do projeto</button>
@@ -228,7 +239,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'projetos-fazenda v3.8';
+var APP_VER = 'projetos-fazenda v3.9';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -916,7 +927,7 @@ function atualizar(){
       fmt(c.L) + ' m de mangueira · ' + (c.sobe > 0 ? 'a bomba sobe ~' + fmt(c.sobe, 1) + ' m' : 'a água desce sozinha (' + fmt(-c.sobe, 1) + ' m de queda)') + '</div></div>';
   }).join('');
   $('opiniao').innerHTML = opiniao(R).map(function(o){ return '<div class="op">' + o + '</div>'; }).join('') || '<div class="op">Tudo certo com os pontos de agora.</div>';
-  salvarPrj();
+  salvarPrj(); orcAtual();
 }
 var _ALT = null;
 function opiniao(R){
@@ -1250,7 +1261,7 @@ function escolherModo(m){
 function aplicarModo(){
   var tem = !!MODO, mapa = !!V, ag = MODO === 'agua', ce = MODO === 'cerca';
   vis('secModo', !tem); vis('btTroca', tem); vis('secArq', tem);
-  ['secDados', 'secRes', 'secOp', 'secBtn'].forEach(function(id){ vis(id, ag && mapa); });
+  ['secDados', 'secRes', 'secOp', 'secOrc', 'secBtn'].forEach(function(id){ vis(id, ag && mapa); });
   ['secCerca', 'secCercaBtn'].forEach(function(id){ vis(id, ce && mapa); });
   vis('secMapa', tem && mapa); vis('secCampo', tem && mapa);
   vis('ferr', ag); vis('legAgua', ag); vis('hintAgua', ag); vis('hintCerca', ce);
@@ -1459,6 +1470,179 @@ function cercaPDF(){
 }
 
 /* =====================================================================
+   ORÇAMENTO DO BEBEDOURO (16/12/2026) — os metros vêm do mapa; medida e preço são os que o Rogério digita.
+   Escolhas ficam no projeto (PRJ.orc); preços ficam no aparelho e vão junto quando salva o projeto.
+   ===================================================================== */
+var LS_OPR = 'gplAguaPrecos';
+/* mangueira pela medida de fora (como se compra); por dentro = fora - 2 x parede */
+var O_MANG = [
+  { id: 'm25_15', ext: 25, par: 1.5, pol: '3/4"', p: '142' }, { id: 'm25_20', ext: 25, par: 2, pol: '3/4"', p: '171' }, { id: 'm25_25', ext: 25, par: 2.5, pol: '3/4"', p: '227' },
+  { id: 'm32_20', ext: 32, par: 2, pol: '1"', p: '227' }, { id: 'm32_25', ext: 32, par: 2.5, pol: '1"', p: '255' }, { id: 'm32_30', ext: 32, par: 3, pol: '1"', p: '341' }, { id: 'm32_40', ext: 32, par: 4, pol: '1"', p: '425' },
+  { id: 'm50_25', ext: 50, par: 2.5, pol: '1 1/2"', p: '497' }, { id: 'm50_30', ext: 50, par: 3, pol: '1 1/2"', p: '540' }, { id: 'm50_40', ext: 50, par: 4, pol: '1 1/2"', p: '710' },
+  { id: 'c50', ext: 50, di: 0.048, c: 150, cano: true, p: '' }];
+var O_LONA = [{ id: 'l20', m3: 20, v: '2100', c: '2320' }, { id: 'l50', m3: 50, v: '3800', c: '4300' }, { id: 'l100', m3: 100, v: '6700', c: '7500' }];
+var O_TIRA = [{ id: 't1520', n: '1,5 × 20 m', f: { v: '850', c: '1200' }, g: { v: '1650', c: '1900' } }, { id: 't1516', n: '1,5 × 16 m', f: { v: '700', c: '960' }, g: { v: '1400', c: '1590' } }, { id: 't1810', n: '1,8 × 10 m', f: { v: '540', c: '720' }, g: { v: '1150', c: '1300' } }];
+/* estrutura do tanque redondo: lista do fornecedor da lona (dez/2026), por enquanto só a de 50 mil L. As outras ele digita. */
+var O_MED = { l50: { diam: 7.3, alt: 1.2 } };
+var O_KIT = [{ id: 'kPoste', n: 'Poste de madeira (7 a 10 cm de grossura) ou tubo galvanizado', c: 'Poste (1 a cada 80 cm)', u: 'un', cada: 0.8, q: {} }, { id: 'kCabo', n: 'Cabo de aço 3/16"', c: 'Cabo de aço (m)', u: 'm', q: { l50: 93 } },
+  { id: 'kEstic', n: 'Esticador pra cabo de aço 3/16"', c: 'Esticador', u: 'un', q: { l50: 4 } }, { id: 'kClip', n: 'Clips pra cabo de aço 3/16"', c: 'Clips', u: 'un', q: { l50: 24 } },
+  { id: 'kPres', n: 'Presilha de nylon', c: 'Presilha de nylon', u: 'un', q: { l50: 140 } }, { id: 'kFlan', n: 'Flange de saída (na bitola da linha)', c: 'Flange de saída', u: 'un', q: { l20: 1, l50: 1, l100: 1 } },
+  { id: 'kDreno', n: 'Flange inox 75 mm (dreno)', c: 'Flange do dreno', u: 'un', p: '250', q: { l20: 1, l50: 1, l100: 1 } }];
+function oTanque(o){
+  var k = (o.kit || {})[o.lona] || {}, md = O_MED[o.lona] || {}, D = oNum(k.diam), A = oNum(k.alt); if (D == null) D = md.diam || null; if (A == null) A = md.alt || null;
+  var tela = oNum(k.tela), sug = D ? Math.round((Math.PI * D + 0.57) * 2) / 2 : null;   // volta + emenda (a lista usa 23,5 m pra 22,93 m de volta)
+  return { diam: D, alt: A, md: md, k: k, telaSug: sug, tela: tela != null ? tela : sug, itens: O_KIT.map(function(x){ var v = oNum(k[x.id]), p = x.cada ? (D ? Math.ceil(Math.PI * D / x.cada - 1e-6) : null) : x.q[o.lona]; return { id: x.id, n: x.n, c: x.c, u: x.u, sug: p == null ? '' : String(p), v: k[x.id] == null ? '' : k[x.id], q: v != null ? v : (p == null ? null : p) }; }) };
+}
+function oKit(c, v){ oGrava(function(o){ o.kit = o.kit || {}; (o.kit[o.lona] = o.kit[o.lona] || {})[c] = v; }); }
+var O_ESP = { f: '0,5 mm', g: '1,5 mm' };
+function oNum(v){ v = String(v == null ? '' : v).replace(/R\$|\s/g, ''); if (v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); return v === '' || isNaN(+v) || +v < 0 ? null : +v; }
+function oPrecos(){
+  var o = { rolo: '100', barra: '6', desc: '', tela: '', manta: '', registro: '', boia: '', ventosa: '' };
+  O_KIT.forEach(function(x){ o[x.id] = x.p || ''; });
+  O_MANG.forEach(function(m){ o[m.id] = m.p; }); O_LONA.forEach(function(l){ o[l.id + 'v'] = l.v; o[l.id + 'c'] = l.c; });
+  O_TIRA.forEach(function(t){ ['f', 'g'].forEach(function(e){ o[t.id + e + 'v'] = t[e].v; o[t.id + e + 'c'] = t[e].c; }); });
+  try { var s = JSON.parse(localStorage.getItem(LS_OPR) || '{}') || {}; Object.keys(s).forEach(function(k){ o[k] = s[k]; }); } catch (e) {}
+  return o;
+}
+function oPreco(k, v){ var s = {}; try { s = JSON.parse(localStorage.getItem(LS_OPR) || '{}') || {}; } catch (e) {} s[k] = v.trim(); try { localStorage.setItem(LS_OPR, JSON.stringify(s)); } catch (e) {} orcResultado(); }
+function orc(){
+  var o = PRJ.orc = PRJ.orc || {};
+  o.lin = o.lin || {}; o.pecas = o.pecas || {}; o.cochos = o.cochos || []; o.extras = o.extras || [];
+  if (!o.pag) o.pag = 'v'; if (o.sobra == null) o.sobra = '5'; if (!o.res) o.res = 'lona';
+  if (!o.lona) { var v = (+PRJ.vol || 0) / 1000; o.lona = (O_LONA.filter(function(l){ return l.m3 >= v; })[0] || O_LONA[O_LONA.length - 1]).id; }
+  o.cav = o.cav || { prof: '1,5', tal: '1', borda: '0,2', sobra: '0,5' };
+  return o;
+}
+function oMang(id){ return O_MANG.filter(function(m){ return m.id === id; })[0] || null; }
+function oDi(m){ return m.di || (m.ext - 2 * m.par) / 1000; }
+function oNomeM(m){ return m.cano ? 'Cano azul 50 mm' : 'Mangueira ' + m.ext + ' mm' + (m.pol ? ' (' + m.pol + ') parede ' + fmt(m.par, 1) + ' mm' : ''); }
+/* as linhas do projeto: reservatório -> cada bebedouro, e captação -> reservatório */
+function oLinhas(R){
+  var zr = R.res ? zP(R.res) + (+PRJ.base || 0) : 0;
+  return R.ls.map(function(l){ var mz = Infinity;
+    for (var i = 1; i < l.cs.length; i++) { var a = l.cs[i - 1], c = l.cs[i], n = Math.max(1, Math.ceil(distM(a, c) / 10)); for (var k = 0; k <= n; k++) { var z = zEm(a.lon + (c.lon - a.lon) * k / n, a.lat + (c.lat - a.lat) * k / n); if (z < mz) mz = z; } }
+    return { id: l.b.id, nome: nomeCurto(l.b.nome), L: l.L, l: l, queda: isFinite(mz) ? zr - mz : 0 }; })
+    .concat(R.caps.map(function(c){ return { id: c.c.id, nome: nomeCurto(c.c.nome) + ' até o reservatório', L: c.L, cap: true }; }));
+}
+/* cavado quadrado: acha o fundo que dá o volume com a água abaixo da borda; manta = fundo + 2 paredes + 2 sobras */
+function oCavado(c){
+  var h = oNum(c.prof), t = oNum(c.tal), f = oNum(c.borda), s = oNum(c.sobra), V1 = (+PRJ.vol || 0) / 1000;
+  if (!h || t == null || f == null || s == null || f >= h || !V1) return { erro: 'Preencha a fundura, a parede e as sobras do reservatório cavado.' };
+  var a = h - f, disc = V1 / a - t * t * a * a / 3;   // volume = a·b² + 2·t·a²·b + 4·t²·a³/3  ->  b = -t·a + raiz(V/a - t²·a²/3)
+  var b = disc < 0 ? -1 : -t * a + Math.sqrt(disc); if (b < 0.5) return { erro: 'Com essa fundura e essa parede o fundo não fecha. Use menos fundura ou parede mais em pé.' };
+  b = Math.ceil(b * 10 - 1e-6) / 10; var m = Math.ceil((b + 2 * h * Math.sqrt(1 + t * t) + 2 * s) * 10 - 1e-6) / 10;
+  return { fundo: b, boca: b + 2 * t * h, manta: m, area: m * m };
+}
+function orcCalc(R){
+  var o = orc(), P = oPrecos(), L1 = oLinhas(R), it = [], av = [], sob = 1 + (oNum(o.sobra) || 0) / 100, pg = o.pag, soma = {}, sem = [];
+  L1.forEach(function(l){ var m = oMang(o.lin[l.id]); if (m) soma[m.id] = (soma[m.id] || 0) + l.L; else sem.push(l.nome); });
+  if (sem.length) av.push('Escolha a mangueira de: ' + sem.join(', ') + '.');
+  var ds = oNum(P.desc) || 0;
+  O_MANG.forEach(function(m){ if (!soma[m.id]) return; var mt = soma[m.id] * sob, un = oNum(m.cano ? P.barra : P.rolo), p = oNum(P[m.id]); if (!un) { av.push('Digite os metros por ' + (m.cano ? 'barra de cano.' : 'rolo.')); return; }
+    if (p != null && !m.cano && pg === 'v') p = p * (1 - ds / 100);
+    it.push({ n: oNomeM(m) + ' · ' + fmt(mt) + ' m, ' + (m.cano ? 'barra' : 'rolo') + ' de ' + fmt(un) + ' m', q: Math.ceil(mt / un - 1e-6), u: m.cano ? 'barras' : 'rolos', p: p }); });
+  if (o.res === 'lona') {
+    var lo = O_LONA.filter(function(x){ return x.id === o.lona; })[0]; it.push({ n: 'Lona redonda ' + lo.m3 + ' mil L (0,5 mm)', q: 1, u: 'un', p: oNum(P[lo.id + pg]) });
+    var tq = oTanque(o), fk = [];
+    if (tq.tela) it.push({ n: 'Tela de alambrado' + (tq.alt ? ' ' + fmt(tq.alt, 1) + ' m de altura' : '') + ', malha 15x5, fio 2,1 mm ou mais', q: tq.tela, u: 'm', d: tq.tela % 1 ? 1 : 0, p: oNum(P.tela) }); else fk.push('tela');
+    tq.itens.forEach(function(x){ if (x.q) { var br = x.id === 'kDreno' && o.brinde && lo.m3 >= 50; it.push({ n: x.n + (br ? ', brinde' : ''), q: x.q, u: x.u, d: x.q % 1 ? 1 : 0, p: br ? 0 : oNum(P[x.id]) }); } else if (x.q == null) fk.push(x.c.replace(/ \(.*/, '').toLowerCase()); });
+    if (fk.length) av.push('Falta a quantidade de: ' + fk.join(', ') + '. Peça ao fornecedor a lista do tanque de ' + lo.m3 + ' mil L.');
+    if (Math.abs(lo.m3 * 1000 - (+PRJ.vol || 0)) > 1) av.push('O projeto está com ' + fmt(+PRJ.vol || 0) + ' L e a lona é de ' + lo.m3 + ' mil L.');
+  } else if (o.res === 'cavado') { var c = oCavado(o.cav); if (c.erro) av.push(c.erro); else it.push({ n: 'Manta do reservatório ' + fmt(c.manta, 1) + ' × ' + fmt(c.manta, 1) + ' m', q: Math.ceil(c.area), u: 'm²', p: oNum(P.manta) }); }
+  var fr = false;
+  o.cochos.forEach(function(k){ var t = O_TIRA.filter(function(x){ return x.id === k.t; })[0], q = oNum(k.q); if (!t || !q) return; if (k.e === 'f') fr = true; it.push({ n: 'Manta pra cocho ' + t.n + ' (' + O_ESP[k.e] + ')', q: q, u: 'un', p: oNum(P[t.id + k.e + pg]) }); });
+  oPecas(R).forEach(function(x){ if (x.q) it.push({ n: x.n, q: x.q, u: 'un', p: oNum(P[x.id]) }); });
+  o.extras.forEach(function(x){ var q = oNum(x.q); if ((x.n || '').trim() && q) it.push({ n: x.n.trim(), q: q, u: 'un', p: oNum(x.p), d: q % 1 ? 1 : 0 }); });
+  var tot = 0, sp = []; it.forEach(function(x){ if (x.p != null) { x.tot = x.q * x.p; tot += x.tot; } else sp.push(x.n.split(' · ')[0].split(' (')[0].replace(/^Tela de alambrado.*/, 'Tela')); });
+  var qd = Math.max.apply(null, [0].concat(L1.map(function(l){ return l.queda || 0; })));
+  return { itens: it, total: tot, semPreco: sp, avisos: av, linhas: L1, queda: qd, freteCocho: fr, temManta: o.res !== 'tenho' || o.cochos.length > 0, semLinha: sem };
+}
+function oPecas(R){ var o = orc(), nb = R.ls.length, nv = R.ls.reduce(function(s, l){ return s + (l.trava ? 0 : l.vent.length); }, 0);
+  return [['registro', 'Registro', nb], ['boia', 'Boia', nb], ['ventosa', 'Ventosa (saída de ar)', nv]].map(function(x){ var v = o.pecas[x[0]], q = v == null || v === '' ? x[2] : oNum(v); return { id: x[0], n: x[1], sug: x[2], q: q || 0, v: v == null ? '' : v }; }); }
+/* ---------- tela ---------- */
+function oBt(t, on, cl, sm){ return '<button type="button" class="obt' + (on ? ' on' : '') + '" onclick="' + cl + '">' + t + (sm ? '<small>' + sm + '</small>' : '') + '</button>'; }
+function oIn(l, v, cb, ph){ return '<div><label>' + l + '</label><input inputmode="decimal" value="' + esc(v == null ? '' : v) + '" placeholder="' + (ph || '') + '" oninput="' + cb + '"></div>'; }
+function oMuda(f){ f(orc()); orcTela(); }
+function oGrava(f){ f(orc()); orcResultado(); }
+function oLin(id, ext, cano){ oMuda(function(o){ var a = oMang(o.lin[id]), c = O_MANG.filter(function(m){ return m.ext === ext && !!m.cano === !!cano; }); if (a && a.ext === ext && !!a.cano === !!cano) return; o.lin[id] = (c[1] && c[1].par ? c[1] : c[0]).id; }); }
+function oTodas(id){ oMuda(function(o){ oLinhas(calcular()).forEach(function(l){ if (!l.cap) o.lin[l.id] = o.lin[id]; }); }); }
+function orcTela(){
+  if (!PRJ || MODO !== 'agua') return;
+  var R = calcular(), o = orc(), P = oPrecos(), L1 = oLinhas(R), h = '';
+  if (!L1.length) h = '<div class="st wa">Ponha o reservatório e os bebedouros no mapa. Os metros vêm de lá.</div>';
+  L1.forEach(function(l){ var m = oMang(o.lin[l.id]), g = function(e, c){ return m && m.ext === e && !!m.cano === !!c; };
+    h += '<div class="linha"><div class="t"><b>' + esc(l.nome) + '</b><span style="font-size:12px;color:var(--mu)">' + fmt(l.L) + ' m</span></div><div class="obs">' +
+      oBt('Mang. 25', g(25), "oLin('" + l.id + "',25)") + oBt('Mang. 32', g(32), "oLin('" + l.id + "',32)") + oBt('Mang. 50', g(50), "oLin('" + l.id + "',50)") + oBt('Cano 50', g(50, 1), "oLin('" + l.id + "',50,1)") + '</div>';
+    if (m && m.par) h += '<div class="obs par">' + O_MANG.filter(function(x){ return x.ext === m.ext && x.par; }).map(function(x){ return oBt('parede ' + fmt(x.par, 1), x.id === m.id, "oMuda(function(o){o.lin['" + l.id + "']='" + x.id + "'})"); }).join('') + '</div>';
+    if (m && l.l) { var q = hw(oDi(m), l.l.dh, l.l.L, m.c), ok = q >= l.l.prec;
+      h += '<div class="d">' + (l.l.trava || l.l.dh <= 0 ? 'A água não chega sozinha nesse caminho. Veja o Resultado.' : 'Passa ~' + L0(q) + ' L por hora; precisa de ~' + L0(l.l.prec) + '. <span class="pill ' + (ok ? 'ok' : 'wa') + '">' + (ok ? 'atende' : 'água fraca') + '</span>') + '</div>';
+      if (R.ls.length > 1) h += '<button type="button" class="mini" style="margin-top:6px" onclick="oTodas(\'' + l.id + '\')">Usar em todos os bebedouros</button>'; }
+    h += '</div>'; });
+  h += '<div class="two">' + oIn('Sobra de mangueira (%)', o.sobra, 'oGrava(function(o){o.sobra=event.target.value})') + oIn('Metros por rolo', P.rolo, "oPreco('rolo',this.value)") + '</div>';
+  // reservatório
+  h += '<div class="osub">Reservatório</div><div class="obs">' + oBt('Lona redonda', o.res === 'lona', "oMuda(function(o){o.res='lona'})", 'com tela') + oBt('Cavado', o.res === 'cavado', "oMuda(function(o){o.res='cavado'})", 'no chão') + oBt('Já tem', o.res === 'tenho', "oMuda(function(o){o.res='tenho'})", 'não orçar') + '</div>';
+  if (o.res === 'lona') { var lo = O_LONA.filter(function(x){ return x.id === o.lona; })[0];
+    h += '<div class="obs par">' + O_LONA.map(function(x){ return oBt(x.m3 + ' mil L', x.id === o.lona, "oMuda(function(o){o.lona='" + x.id + "'})"); }).join('') + '</div>';
+    if (Math.abs(lo.m3 * 1000 - (+PRJ.vol || 0)) > 1) h += '<div class="st wa">O projeto está com ' + fmt(+PRJ.vol || 0) + ' L.<br><button type="button" class="mini" style="margin-top:6px" onclick="$(\'iVol\').value=' + lo.m3 * 1000 + ';mudouDado();orcTela()">Passar o projeto pra ' + lo.m3 + ' mil L</button></div>';
+    var tq = oTanque(o), kc = tq.itens.map(function(x){ return oIn(x.c, x.v, "oKit('" + x.id + "',this.value)", x.sug); });
+    h += '<div class="two">' + oIn('Diâmetro (m)', tq.k.diam, "oKit('diam',this.value)", tq.md.diam ? fmt(tq.md.diam, 1) : '') + oIn('Altura (m)', tq.k.alt, "oKit('alt',this.value)", tq.md.alt ? fmt(tq.md.alt, 1) : '') + '</div><div id="orcTq"></div>' +
+      '<details style="margin-top:10px"><summary>Material da estrutura</summary><div class="two">' + oIn('Tela (m)', tq.k.tela, "oKit('tela',this.value)", tq.telaSug ? fmt(tq.telaSug, 1) : '') + kc[0] + '</div><div class="two">' + kc[1] + kc[2] + '</div><div class="two">' + kc[3] + kc[4] + '</div><div class="two">' + kc[5] + kc[6] + '</div><p class="hint" style="margin-top:6px">' + (o.lona === 'l50' ? 'Em branco usa a lista do fornecedor da lona, com 1 poste a cada 80 cm. A quantidade de flange não veio na lista: contei 1 de saída e 1 de dreno.' : 'Ainda não temos a lista do fornecedor pra esse tamanho. Com o diâmetro eu conto a tela e os postes; o resto, digite.') + '</p></details>' + (lo.m3 >= 50 ? '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--tx);font-size:13px"><input type="checkbox" style="width:auto"' + (o.brinde ? ' checked' : '') + ' onchange="oGrava(function(o){o.brinde=event.target.checked})"> Flange do dreno veio de brinde (promoção do fornecedor)</label>' : ''); }
+  if (o.res === 'cavado') h += '<div class="two">' + oIn('Fundura (m)', o.cav.prof, 'oGrava(function(o){o.cav.prof=event.target.value})') + oIn('Parede: abre quantos m por 1 m', o.cav.tal, 'oGrava(function(o){o.cav.tal=event.target.value})') + '</div><div class="two">' + oIn('Água abaixo da borda (m)', o.cav.borda, 'oGrava(function(o){o.cav.borda=event.target.value})') + oIn('Sobra de manta na borda (m)', o.cav.sobra, 'oGrava(function(o){o.cav.sobra=event.target.value})') + '</div><div id="orcCav"></div>';
+  // cocho
+  h += '<div class="osub">Cocho de manta</div>' + o.cochos.map(function(k, i){ return '<div class="linha"><div class="two" style="align-items:flex-end"><div style="flex:1.5"><label>Medida</label><select onchange="oMuda(function(o){o.cochos[' + i + '].t=event.target.value})">' + O_TIRA.map(function(t){ return '<option value="' + t.id + '"' + (t.id === k.t ? ' selected' : '') + '>' + t.n + '</option>'; }).join('') + '</select></div><div><label>Espessura</label><select onchange="oMuda(function(o){o.cochos[' + i + '].e=event.target.value})">' + ['f', 'g'].map(function(e){ return '<option value="' + e + '"' + (e === k.e ? ' selected' : '') + '>' + O_ESP[e] + '</option>'; }).join('') + '</select></div><div style="flex:.6"><label>Qtd.</label><input inputmode="numeric" value="' + esc(k.q) + '" oninput="oGrava(function(o){o.cochos[' + i + '].q=event.target.value})"></div></div><button type="button" class="mini" style="margin-top:8px" onclick="oMuda(function(o){o.cochos.splice(' + i + ',1)})">Tirar</button></div>'; }).join('') +
+    '<button type="button" class="mini" style="margin-top:8px" onclick="oMuda(function(o){o.cochos.push({t:\'t1520\',e:\'g\',q:\'1\'})})">+ Cocho de manta</button>';
+  // peças e outros
+  h += '<div class="osub">Peças</div><div class="two">' + oPecas(R).map(function(x){ return oIn(x.n.split(' (')[0], x.v, "oGrava(function(o){o.pecas." + x.id + "=event.target.value})", String(x.sug)); }).join('') + '</div><p class="hint" style="margin-top:6px">Em branco usa o número do projeto: um registro e uma boia por bebedouro, e ventosa onde o caminho sobe e desce.</p>';
+  h += '<div class="osub">Outros itens</div>' + o.extras.map(function(x, i){ return '<div class="linha"><input placeholder="ex.: bomba, bebedouro, mão de obra" value="' + esc(x.n || '') + '" oninput="oGrava(function(o){o.extras[' + i + '].n=event.target.value})"><div class="two" style="align-items:flex-end">' + oIn('Quantidade', x.q, 'oGrava(function(o){o.extras[' + i + '].q=event.target.value})') + oIn('Preço de cada (R$)', x.p, 'oGrava(function(o){o.extras[' + i + '].p=event.target.value})') + '<button type="button" class="mini" style="flex:none" onclick="oMuda(function(o){o.extras.splice(' + i + ',1)})">Tirar</button></div></div>'; }).join('') +
+    '<button type="button" class="mini" style="margin-top:8px" onclick="oMuda(function(o){o.extras.push({n:\'\',q:\'1\',p:\'\'})})">+ Outro item</button>';
+  $('orcEsc').innerHTML = h;
+  var pr = function(l, k, ph){ return oIn(l, P[k], "oPreco('" + k + "',this.value)", ph); }, par = function(a){ var s = ''; for (var i = 0; i < a.length; i += 2) s += '<div class="two">' + a[i] + (a[i + 1] || '<div></div>') + '</div>'; return s; };
+  $('orcPre').innerHTML = '<div class="osub">Mangueira (R$ por rolo)</div>' + par(O_MANG.filter(function(m){ return !m.cano; }).map(function(m){ return pr(m.ext + ' mm' + (m.par ? ' · parede ' + fmt(m.par, 1) : ''), m.id, 'sem cotação'); }).concat([pr('Desconto à vista (%)', 'desc', '0')])) +
+    par([pr('Cano 50 (R$ por barra)', 'c50', 'sem cotação'), pr('Metros por barra', 'barra')]) +
+    '<div class="osub">Lona redonda (R$)</div>' + par([].concat.apply([], O_LONA.map(function(l){ return [pr(l.m3 + ' mil L à vista', l.id + 'v'), pr(l.m3 + ' mil L parcelado', l.id + 'c')]; }))) +
+    '<div class="osub">Manta pra cocho (R$)</div>' + par([].concat.apply([], O_TIRA.map(function(t){ return [].concat.apply([], ['f', 'g'].map(function(e){ return [pr(t.n + ' · ' + O_ESP[e] + ' à vista', t.id + e + 'v'), pr(t.n + ' · ' + O_ESP[e] + ' parcelado', t.id + e + 'c')]; })); }))) +
+    '<div class="osub">Outros (R$)</div>' + par([pr('Tela (por metro)', 'tela'), pr('Poste ou tubo', 'kPoste'), pr('Cabo de aço (por metro)', 'kCabo'), pr('Esticador', 'kEstic'), pr('Clips', 'kClip'), pr('Presilha de nylon', 'kPres'), pr('Flange de saída', 'kFlan'), pr('Flange do dreno', 'kDreno'), pr('Manta do cavado (por m²)', 'manta'), pr('Registro', 'registro'), pr('Boia', 'boia'), pr('Ventosa', 'ventosa')]);
+  orcResultado();
+}
+function orcResultado(){
+  if (!PRJ || MODO !== 'agua' || !$('orcRes')) return;
+  var R = calcular(), o = orc(), C = orcCalc(R), h;
+  if ($('orcCav')) { var c = oCavado(o.cav); $('orcCav').innerHTML = c.erro ? '<div class="st wa">' + c.erro + '</div>' : '<div class="toque">Buraco: fundo <b>' + fmt(c.fundo, 1) + ' m</b> e boca <b>' + fmt(c.boca, 1) + ' m</b> de lado<br>Manta: <b>' + fmt(c.manta, 1) + ' × ' + fmt(c.manta, 1) + ' m</b> (' + fmt(c.area) + ' m²)</div>'; }
+  if ($('orcTq')) { var tq = oTanque(o); $('orcTq').innerHTML = tq.diam && tq.alt > 0.1 ? '<p class="hint" style="margin-top:6px">Cheio até a boca cabe uns ' + fmt(Math.PI * tq.diam * tq.diam / 4 * tq.alt) + ' mil L. Com a água 10 cm abaixo da borda, uns ' + fmt(Math.PI * tq.diam * tq.diam / 4 * (tq.alt - 0.1)) + ' mil L.</p>' : ''; }
+  h = '<div class="obs" style="margin:0 0 8px">' + oBt('À vista', o.pag === 'v', "oMuda(function(o){o.pag='v'})") + oBt('Parcelado', o.pag === 'c', "oMuda(function(o){o.pag='c'})") + '</div>';
+  h += C.avisos.map(function(a){ return '<div class="st wa">' + esc(a) + '</div>'; }).join('');
+  if (C.itens.length) h += '<table style="margin-top:8px"><tr><th>Material</th><th style="text-align:right">Qtd.</th><th style="text-align:right">Total</th></tr>' + C.itens.map(function(i){ return '<tr><td>' + esc(i.n) + '</td><td class="n">' + fmt(i.q, i.d || 0) + ' ' + i.u + '</td><td class="n">' + (i.tot != null ? rs(i.tot) : '—') + '</td></tr>'; }).join('') + '<tr><td><b>' + (C.semPreco.length ? 'Total do que já tem preço' : 'Total') + '</b></td><td></td><td class="n">' + rs(C.total) + '</td></tr></table>';
+  if (C.semPreco.length) h += '<div class="st wa">Sem preço ainda: ' + esc(C.semPreco.join(', ')) + '. O total não conta esses itens.</div>';
+  h += '<p class="hint" style="margin-top:8px">' + (o.pag === 'c' ? 'Parcelado muda a lona e a manta de cocho' + (oNum(oPrecos().desc) ? ' e tira o desconto da mangueira' : '') + '. ' : '') + (C.freteCocho ? 'Na manta de 0,5 mm pra cocho o frete é cobrado à parte e não está no total. ' : '') + (C.queda > 1 ? 'A maior queda da linha é de uns ' + fmt(Math.ceil(C.queda)) + ' m: pergunte na loja se a mangueira aguenta.' : '') + '</p>';
+  $('orcRes').innerHTML = h; salvarPrj();
+}
+/* o mapa mudou: atualiza os metros sem atrapalhar quem está digitando no orçamento */
+function orcAtual(){ var a = document.activeElement; if (a && $('secOrc') && ($('secOrc').contains(a)) && /INPUT|SELECT/.test(a.tagName)) orcResultado(); else orcTela(); }
+/* ---------- PDF: com preço (dono) ou sem preço (cotar na loja) ---------- */
+function orcPDF(comPreco){
+  var R = calcular(), C = orcCalc(R), o = orc();
+  if (!C.itens.length) { alert('Escolha os materiais primeiro.'); return; }
+  if (C.semLinha.length && !confirm('Falta escolher a mangueira de: ' + C.semLinha.join(', ') + '. Gerar o PDF assim mesmo?')) return;
+  var logo = document.querySelector('.top .lg').src, faz = PRJ.faz || 'Fazenda', tit = comPreco ? 'Orçamento do bebedouro' : 'Lista pra cotação';
+  var css = '@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hd img{height:26px;filter:brightness(0) invert(1)}.hd small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700}.hd h1{margin:2px 0 0;font-size:16pt}h2{font-size:12pt;margin:14px 0 6px;color:#1f6b33}.kp{display:flex;gap:8px;margin-top:10px}.kp div{flex:1;background:#f3f6f2;border-radius:10px;padding:8px;text-align:center}.kp b{display:block;font-size:14pt;color:#1f6b33}.kp span{font-size:8pt;color:#6b7b6f}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9.5pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:5px 4px;vertical-align:top}.n{text-align:right;white-space:nowrap}ul{margin:4px 0;padding-left:16px}li{margin:3px 0;line-height:1.4}.av{background:#FFF6D6;color:#5c4500;border-radius:8px;padding:8px 10px;font-size:8.5pt;margin-top:10px}.rod{margin-top:12px;font-size:8pt;color:#6b7b6f;text-align:right}';
+  var mt = C.linhas.reduce(function(s, l){ return s + l.L; }, 0), ob = [];
+  ob.push('Metros medidos no mapa' + (oNum(o.sobra) ? ', com ' + fmt(oNum(o.sobra)) + '% de sobra' : '') + '. Linha sem traçado foi medida em linha reta +10%.');
+  if (C.queda > 1) ob.push((comPreco ? '' : 'Informar se a mangueira aguenta: ') + (comPreco ? 'A' : 'a') + ' maior queda da linha é de uns ' + fmt(Math.ceil(C.queda)) + ' m.');
+  if (o.res === 'cavado') { var c = oCavado(o.cav); if (!c.erro) ob.push('Reservatório cavado de ' + fmt(+PRJ.vol) + ' L: fundo de ' + fmt(c.fundo, 1) + ' m, boca de ' + fmt(c.boca, 1) + ' m de lado e ' + fmt(oNum(o.cav.prof), 1) + ' m de fundura.'); }
+  if (o.res === 'lona') { var tq = oTanque(o); if (tq.diam && tq.alt) ob.push('Tanque redondo de ' + fmt(tq.diam, 1) + ' m de diâmetro e ' + fmt(tq.alt, 1) + ' m de altura.'); else if (!comPreco) ob.push('Informar o diâmetro, a altura e a lista de material da estrutura da lona.'); else ob.push('A estrutura do tanque ainda não está toda contada.'); }
+  if (comPreco && C.temManta) ob.push('Lona e manta: prazo de entrega de 45 dias.' + (C.freteCocho ? ' Na manta de 0,5 mm pra cocho o frete é cobrado à parte.' : ''));
+  if (comPreco && C.semPreco.length) ob.push('<b>Sem preço, fora do total:</b> ' + esc(C.semPreco.join(', ')) + '.');
+  if (!comPreco) ob.push('Informar frete, prazo de entrega e validade do preço.');
+  var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc('GPL ' + (comPreco ? 'Orcamento bebedouro' : 'Cotacao bebedouro') + ' - ' + faz + ' - ' + dataHoje().replace(/\//g, '-')) + '</title><style>' + css + '</style></head><body><div class="hd"><div><small>' + (comPreco ? 'ORÇAMENTO DO BEBEDOURO' : 'LISTA PRA COTAÇÃO') + '</small><h1>' + esc(faz) + '</h1></div><img src="' + logo + '"></div>' +
+    '<div class="kp"><div><b>' + fmt(mt) + ' m</b><span>de linha no mapa</span></div><div><b>' + R.ls.length + '</b><span>bebedouro' + (R.ls.length === 1 ? '' : 's') + '</span></div><div><b>' + fmt((+PRJ.vol || 0) / 1000) + ' mil L</b><span>reservatório</span></div>' + (comPreco ? '<div><b>' + rs(C.total) + '</b><span>' + (C.semPreco.length ? 'parcial' : 'total') + (o.pag === 'v' ? ' à vista' : ' parcelado') + '</span></div>' : '') + '</div>' +
+    '<h2>' + (comPreco ? 'O que comprar' : 'Material') + '</h2><table><tr><th>Item</th><th class="n">Quantidade</th><th class="n">Preço</th><th class="n">Total</th></tr>' + C.itens.map(function(i){ return '<tr><td>' + esc(i.n) + '</td><td class="n">' + fmt(i.q, i.d || 0) + ' ' + i.u + '</td><td class="n">' + (comPreco ? (i.p != null ? rs(i.p) : '—') : 'R$ __________') + '</td><td class="n">' + (comPreco ? (i.tot != null ? rs(i.tot) : '—') : 'R$ __________') + '</td></tr>'; }).join('') + (comPreco ? '<tr><td><b>' + (C.semPreco.length ? 'Total do que já tem preço' : 'Total') + '</b></td><td></td><td></td><td class="n"><b>' + rs(C.total) + '</b></td></tr>' : '') + '</table>' +
+    (comPreco ? '<h2>Linha por linha</h2><table><tr><th>De onde pra onde</th><th class="n">Metros</th><th>Material</th></tr>' + C.linhas.map(function(l){ var m = oMang(o.lin[l.id]); return '<tr><td>' + esc(l.cap ? l.nome : 'Reservatório até ' + l.nome) + '</td><td class="n">' + fmt(l.L) + ' m</td><td>' + (m ? esc(oNomeM(m)) : 'a escolher') + '</td></tr>'; }).join('') + '</table>' : '') +
+    '<h2>Observações</h2><ul>' + ob.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' + (comPreco ? '<div class="av">Pré-orçamento. Confirme preço, frete e medida com o fornecedor antes de comprar.</div>' : '') + '<div class="rod">Rogério · Consultor GPL · ' + dataHoje() + '</div></body></html>';
+  var w = window.open('', '_blank'); if (!w) { alert('Libere a abertura de janelas para gerar o PDF.'); return; }
+  w.document.open(); w.document.write(html); w.document.close(); setTimeout(function(){ try { w.focus(); w.print(); } catch (e) {} }, 500);
+}
+
+/* =====================================================================
    PROJETOS SALVOS NA PLANILHA (GPL_Projetos) — só salva quando o Rogério toca em "Salvar projeto"
    ===================================================================== */
 var PROJ_URL = 'https://script.google.com/macros/s/AKfycbz7qDv4caf0oeTG33gJD1lAMfd0KCLV8cbmgu091zZNPw1XDy5SBqNHtoTqn6EdptMarA/exec';
@@ -1505,6 +1689,7 @@ function salvarNuvem(daBarra){
   var novo = !PRJ.idNuvem || PRJ.nomeNuvem !== nome;   // nome novo = projeto novo; mesmo nome = atualiza
   if (novo) PRJ.idNuvem = 'pj' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   PRJ.nomeNuvem = nome;
+  PRJ.orcPrecos = oPrecos();   // preços do bebedouro também vão junto
   PRJ.cercaPar = cpLer();   // medidas e preços da cerca vão junto (abrir em outro aparelho mostra o mesmo orçamento)
   var z = new Array(G.z.length); for (var i = 0; i < z.length; i++) z[i] = isNaN(G.z[i]) ? null : Math.round(G.z[i] * 10);
   var dados = JSON.stringify({ v: 1, modo: MODO, arq: PRJ.arq, bb: V.bb, F: F, G: { lon0: G.lon0, lat0: G.lat0, res: G.res, nx: G.nx, ny: G.ny, z: z }, PRJ: PRJ });
@@ -1527,6 +1712,7 @@ function abrirNuvem(id){
     G = { lon0: d.G.lon0, lat0: d.G.lat0, res: d.G.res, nx: d.G.nx, ny: d.G.ny, z: z };
     try { localStorage.setItem('gplAgua:' + d.arq, JSON.stringify(d.PRJ)); } catch (e) {}
     if (d.PRJ && d.PRJ.cercaPar && Object.keys(d.PRJ.cercaPar).length) { try { localStorage.setItem(LS_CPAR, JSON.stringify(d.PRJ.cercaPar)); } catch (e) {} }
+    if (d.PRJ && d.PRJ.orcPrecos) { try { localStorage.setItem(LS_OPR, JSON.stringify(Object.assign({}, d.PRJ.orcPrecos, JSON.parse(localStorage.getItem(LS_OPR) || '{}')))); } catch (e) {} }   // o preço mais novo deste aparelho vale mais que o salvo
     escolherModo(d.modo || 'agua');
     SAT = null;
     prepararVista(d.bb, d.arq);

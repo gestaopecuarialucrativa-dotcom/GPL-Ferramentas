@@ -111,6 +111,7 @@ var SISTEMAS=[
   ["Manejo do vaqueiro","manejo-curral.html?montar=1","Link, ao vivo, relatório"],
   ["App da fazenda","https://gestaopecuarialucrativa-dotcom.github.io/fazenda-gpl/","Trato, estoque, mapa"],
   ["Anotar no campo","campo-gpl.html","Foto, áudio e texto sem internet"],
+  ["Projetos da Fazenda","relevo-agua.html","Bebedouro, reservatório e cerca nova"],
   ["Análise e compra"],
   ["Viabilidade de lote","viabilidade_lote.html","Compra, venda, margem, equilíbrio"],
   ["Planejamento de recria","planejamento-recria.html","GMD que precisa, proteinado, sacos, lotação"],
@@ -123,7 +124,6 @@ var SISTEMAS=[
   ["Raio-X","raiox.html","Safra e indicadores"],
   ["Plano ágil","plano_agil_v3.html","Plano da fazenda"],
   ["Visita técnica","visita_tecnica.html","Relatório de visita"],
-  ["Projetos da Fazenda","relevo-agua.html","Bebedouro (água) e cerca nova"],
   ["Financeiro"],
   ["Caixa semanal","caixa-semanal-gpl-v2.html","Acerto com o dono"],
   ["Trator · Canaã","https://gestaopecuarialucrativa-dotcom.github.io/App_Maquinas/canaa.html","Serviço do Amarildo e caminho do trator"],
@@ -848,7 +848,8 @@ function telaFazendas(){
   return x||'<div class="vazio">Nenhuma fazenda configurada (veja Ajustes).</div>';
 }
 /* as que ele mais abre ficam no alto (conta os toques neste aparelho); o resto fica fechado por grupo */
-var SIS_INI=["pesagem-curral.html","caixa-semanal-gpl-v2.html","https://gestaopecuarialucrativa-dotcom.github.io/fazenda-gpl/","campo-gpl.html","manejo-curral.html?montar=1","previsao.html"];
+var SIS_FIXO="relevo-agua.html";   // esta fica sempre no alto
+var SIS_INI=["relevo-agua.html","pesagem-curral.html","caixa-semanal-gpl-v2.html","https://gestaopecuarialucrativa-dotcom.github.io/fazenda-gpl/","manejo-curral.html?montar=1","previsao.html"];
 function sisUso(){ try{ return JSON.parse(localStorage.getItem("gpl_central_uso")||"{}")||{}; }catch(e){ return {}; } }
 function sisAbriu(u){ var m=sisUso(); m[u]=(m[u]||0)+1; try{ localStorage.setItem("gpl_central_uso",JSON.stringify(m)); }catch(e){} }
 function sisCard(s){ var js='sisAbriu(\''+esc(s[1])+'\')';
@@ -857,7 +858,7 @@ function sisCard(s){ var js='sisAbriu(\''+esc(s[1])+'\')';
 function telaSistemas(){
   var uso=sisUso(), T=SISTEMAS.filter(function(s){ return s.length>1; }), aberto=window.innerWidth>=1000;
   var pos=function(u){ var i=SIS_INI.indexOf(u); return i<0?99:i; };
-  var top=T.slice().sort(function(a,b){ var n=function(s){ var q=uso[s[1]]||0; return q>=3?q:0; }; return n(b)-n(a)||pos(a[1])-pos(b[1]); }).slice(0,6);
+  var top=T.slice().sort(function(a,b){ var n=function(s){ var q=uso[s[1]]||0; return q>=3?q:0; }; return (b[1]===SIS_FIXO)-(a[1]===SIS_FIXO)||n(b)-n(a)||pos(a[1])-pos(b[1]); }).slice(0,6);
   var x='<div class="sec">Mais usadas</div><div class="grid" style="margin-bottom:16px">'+top.map(sisCard).join("")+'</div><div class="sec">Todas</div>', g=null, G=[];
   SISTEMAS.forEach(function(s){ if(s.length===1){ g={ n:s[0], l:[] }; G.push(g); } else g.l.push(s); });
   return x+G.map(function(q){ return '<details class="gsis"'+(aberto?' open':'')+'><summary>'+esc(q.n)+'<small>'+q.l.length+'</small></summary><div class="grid">'+q.l.map(sisCard).join("")+'</div></details>'; }).join("");

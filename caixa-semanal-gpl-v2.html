@@ -327,18 +327,30 @@ body{padding-bottom:60px}
 .comp-aviso.erro{background:#FFF3CD;color:#7a5a00;font-weight:700}
 .comp-raw{margin-top:8px;font-size:11.5px;color:#666}.comp-raw pre{white-space:pre-wrap;word-break:break-word;background:#f5f5f5;border-radius:8px;padding:8px;max-height:180px;overflow:auto;font-size:11px}
 .comp-rodape{font-size:11.5px;color:var(--fraco);text-align:center;margin-top:10px}
-#modalComp .modal-footer .btn-gerar-pdf{flex:1;justify-content:center;background:var(--v3);font-size:15px;padding:13px}
+#modalComp .modal-footer .btn-gerar-pdf,#modalProd .modal-footer .btn-gerar-pdf{flex:1;justify-content:center;background:var(--v3);font-size:15px;padding:13px}
 #modalComp .modal-footer .btn-gerar-pdf:disabled{background:#a5b8a5;cursor:default}
 @media(max-width:600px){
-  #modalComp{align-items:flex-end;padding:0}
-  #modalComp .modal{border-radius:20px 20px 0 0;max-height:94vh}
-  #modalComp .modal-header{border-radius:20px 20px 0 0}
-  #modalComp .modal-footer{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  #modalComp,#modalProd{align-items:flex-end;padding:0}
+  #modalComp .modal,#modalProd .modal{border-radius:20px 20px 0 0;max-height:94vh}
+  #modalComp .modal-header,#modalProd .modal-header{border-radius:20px 20px 0 0}
+  #modalComp .modal-footer,#modalProd .modal-footer{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 }
 @media(max-width:480px){
   .semanas-grid{grid-template-columns:1fr}
   #sg-saldo{font-size:28px}
 }
+/* PRODUTO E CENTRO DE CUSTO */
+.pk-sel,.pk-cc{display:flex;align-items:center;gap:10px;margin-top:6px}
+.pk-sel b{flex:1;font-size:15px;overflow-wrap:anywhere}
+.pk-cc{background:#E8F5E9;color:var(--v);border-radius:10px;padding:8px 8px 8px 12px;font-size:13px}
+.pk-cc span{flex:1}.pk-cc small{display:block;font-size:11.5px;color:var(--v2)}
+.pk-sel button,.pk-cc button{background:#fff;border:1px solid #c8e6c9;border-radius:9px;color:var(--v);font-weight:700;font-size:13px;padding:10px 12px;font-family:inherit;cursor:pointer}
+.pk-op{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #eef2ec;padding:11px 4px;font-family:inherit;color:var(--text);cursor:pointer}
+.pk-op b{display:block;font-size:14px;overflow-wrap:anywhere}.pk-op small{font-size:12px;color:var(--fraco)}
+.pk-op.novo b{color:#7a5a00}
+.pk-bt{display:block;width:100%;margin-top:8px;background:#fff;border:1.5px solid var(--v3);border-radius:10px;color:var(--v);font-weight:700;font-size:14px;padding:12px;font-family:inherit;cursor:pointer}
+.tag-duvida{display:inline-block;margin-top:4px;background:#FFF3CD;color:#7a5a00;border:0;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
+#pkBusca,#compObs{font-size:16px}
 /* ABA INTTEGRA */
 .toast.aviso-toast{background:#FFF3CD;color:#7a5a00}
 #intLista{max-width:640px;margin:0 auto}
@@ -351,6 +363,9 @@ body{padding-bottom:60px}
 .int-corpo{flex:1;min-width:0;background:none;border:0;text-align:left;font-family:inherit;color:var(--text);padding:10px 8px 10px 0;cursor:pointer}
 .int-corpo b{display:block;font-size:14px;font-weight:700;overflow-wrap:anywhere}
 .int-corpo span{display:block;font-size:12.5px;color:var(--fraco);margin-top:2px;overflow-wrap:anywhere}
+.int-corpo .int-prod{display:block;margin-top:7px;background:#E8F5E9;color:var(--v);border-radius:9px;padding:8px 10px;font-size:13px;font-weight:700}
+.int-corpo .int-prod small{display:block;font-size:12px;font-weight:400;color:var(--v2)}
+.int-corpo .int-prod.falta,.int-corpo .int-prod.falta small{background:#FFF3CD;color:#7a5a00}
 .int-val{font-size:14px;font-weight:800;white-space:nowrap}
 .int-row.feito .int-corpo b,.int-row.feito .int-val{color:#7a8a76}
 .int-feito{display:flex;justify-content:space-between;align-items:center;background:#E8F5E9;color:var(--v);border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:12px;font-size:14px}
@@ -521,6 +536,18 @@ body:not(.na-inttegra) #intLista{display:none}
     <div class="modal-footer">
       <button class="btn-gerar-pdf" id="btnComp" onclick="confirmarComp()">Lançar</button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL PRODUTO E CENTRO DE CUSTO (item do caixa em dúvida) -->
+<div class="modal-overlay" id="modalProd">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <span class="modal-title">Produto e centro de custo</span>
+      <button class="btn-fechar" style="margin-left:auto" onclick="fecharProd()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body" id="prodCorpo"></div>
+    <div class="modal-footer"><button class="btn-gerar-pdf" onclick="salvarProdItem()">Salvar</button></div>
   </div>
 </div>
 
@@ -880,6 +907,7 @@ function criarCardResumo(sem){
 var MARCAS_INT={};
 try{ MARCAS_INT=JSON.parse(localStorage.getItem('gpl_caixa_marcas_int')||'{}')||{}; }catch(e){ MARCAS_INT={}; }
 function marcarLancadoInt(itemId,el){
+  if(el.checked&&el.getAttribute('data-duvida')){ el.checked=false; avisoInt('Falta o centro de custo. Escolha antes de marcar como lançado.'); return; }
   if(el.checked) MARCAS_INT[itemId]=1; else delete MARCAS_INT[itemId];
   try{ localStorage.setItem('gpl_caixa_marcas_int',JSON.stringify(MARCAS_INT)); }catch(e){}
   var row=el.closest('.item-row'); if(row) row.classList.toggle('lancado-int',el.checked);
@@ -911,14 +939,14 @@ function renderItens(lista,sem){
     var marcado=!!MARCAS_INT[it.id];
     if(marcado) row.className='item-row lancado-int';
     row.innerHTML=
-      '<input type="checkbox" class="item-ok" title="Já lancei no Inttegra"'+(marcado?' checked':'')+' onchange="marcarLancadoInt(\''+it.id+'\',this)">'+
+      '<input type="checkbox" class="item-ok" title="Já lancei no Inttegra"'+(marcado?' checked':'')+(it.cc===''?' data-duvida="1"':'')+' onchange="marcarLancadoInt(\''+it.id+'\',this)">'+
       '<span class="item-dt">'+dtBloco+'</span>'+
       '<div class="item-corpo">'+
         '<div class="item-desc editavel" contenteditable="true" spellcheck="false" '+
           'onfocus="selecionarTudo(this)" '+
           'onblur="editarItemDesc(\''+sem.id+'\',\''+it.id+'\',this)" '+
           'onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">'+esc(it.desc)+'</div>'+
-        dataTag+
+        dataTag+linhaCC(it,sem.id)+
       '</div>'+
       '<span class="item-val editavel" contenteditable="true" spellcheck="false" '+
         'onfocus="selecionarTudo(this)" '+
@@ -1038,10 +1066,11 @@ function adicionarItem(semId){
   var item={id:gerarId(),desc:desc,valor:valor};
   if(dataEl&&dataEl.value)item.dataISO=dataEl.value;
   if(obsEl&&obsEl.value.trim())item.obs=obsEl.value.trim();
+  if(PRODS.length)aplicarProd(item,desc);
   sem.itens.push(item);
   dEl.value='';vEl.value='';if(dataEl)dataEl.value='';if(obsEl)obsEl.value='';dEl.focus();
   salvarEstado();
-  salvarCategoriaSheets(desc); // grava descrição nova no Sheets se ainda não existir
+  if(!PRODS.length)salvarCategoriaSheets(desc); // com a lista do Inttegra, não cria nome solto
   atualizarAutocomplete(); renderTudo();
 }
 function enterItem(e,semId){ if(e.key==='Enter')adicionarItem(semId); }
@@ -1066,9 +1095,11 @@ function editarItemDesc(semId,itemId,el){
   var novo=el.textContent.trim();
   if(!novo){ el.textContent=it.desc; return; } // vazio: mantém o antigo
   if(novo===it.desc)return; // sem mudança
-  it.desc=novo;
+  var pn=acharProd(novo);
+  if(pn){ it.desc=pn.n; it.cc=pn.cc||''; }
+  else { it.desc=novo; if(it.cc!==undefined) it.cc=''; }
   salvarEstado();
-  salvarCategoriaSheets(novo);
+  if(!PRODS.length)salvarCategoriaSheets(novo);
   atualizarAutocomplete();
   renderTudo();
 }
@@ -1294,7 +1325,7 @@ function renderColar(){
     var dup = it.imp && ja[it.imp];
     if(!dup){ novos++; total += parseFloat(it.valor)||0; }
     h += '<div class="colar-item' + (dup ? ' dup' : '') + '"><span class="ci-data">' + isoParaCurto(it.dataISO) + '</span>' +
-         '<span class="ci-desc">' + esc(it.desc) + (it.obs ? '<span class="ci-obs">' + esc(it.obs) + '</span>' : '') + (dup ? '<span class="ci-obs">já lançado antes, vai ser pulado</span>' : '') + '</span>' +
+         '<span class="ci-desc">' + esc((acharProd(it.desc)||{n:it.desc}).n) + (dup||!PRODS.length ? '' : '<span class="ci-obs">' + ((acharProd(it.desc)||{}).cc ? esc(nomeCC(acharProd(it.desc).cc)) : 'vai entrar em dúvida: falta o centro de custo') + '</span>') + (it.obs ? '<span class="ci-obs">' + esc(it.obs) + '</span>' : '') + (dup ? '<span class="ci-obs">já lançado antes, vai ser pulado</span>' : '') + '</span>' +
          '<span class="ci-val">' + fmtBRL(it.valor) + '</span></div>';
   });
   h += '<div class="colar-total"><span>' + novos + ' despesa(s) nova(s)</span><span>' + fmtBRL(total) + '</span></div>';
@@ -1331,6 +1362,7 @@ function confirmarColar(){
         if(it.dataISO && /^\d{4}-\d{2}-\d{2}$/.test(it.dataISO)) item.dataISO = it.dataISO;
         if(it.obs) item.obs = String(it.obs);
         if(it.imp) item.imp = String(it.imp);
+        if(PRODS.length) aplicarProd(item, item.desc);
         sem.itens.push(item);
         ja[it.imp] = true; novos++; total += valor;
       });
@@ -1353,8 +1385,9 @@ function confirmarColar(){
 // ══════════════════════════════════════════════════
 function atualizarAutocomplete(){
   var set={};
-  estado.semanas.forEach(function(sem){ (sem.itens||[]).forEach(function(it){ if(it.desc)set[it.desc]=true; }); });
-  (window._categoriasSheets||[]).forEach(function(c){ set[c]=true; });
+  if(PRODS.length) PRODS.forEach(function(p){ set[p.n]=true; });
+  else estado.semanas.forEach(function(sem){ (sem.itens||[]).forEach(function(it){ if(it.desc)set[it.desc]=true; }); });
+  if(!PRODS.length)(window._categoriasSheets||[]).forEach(function(c){ set[c]=true; });
   var dl=document.getElementById('desc-autocomplete'); if(!dl)return;
   dl.innerHTML='';
   Object.keys(set).sort().forEach(function(d){ var o=document.createElement('option');o.value=d;dl.appendChild(o); });
@@ -1721,6 +1754,156 @@ function lerComprovante(txt){
 }
 
 // ══════════════════════════════════════════════════
+//  PRODUTO + CENTRO DE CUSTO — mesmos nomes do Inttegra
+//  it.cc: '6.1.5' = definido · '' = em dúvida · ausente = lançamento antigo, não mexe
+// ══════════════════════════════════════════════════
+var CENTROS={"3.1.1":"Compra de Bovinos","3.1.2":"Comissões","3.1.3":"Deslocamento, Alimentação e Hospedagem","3.1.4":"Frete: Compra e Transferência de Bovinos","3.1.5":"Outras Despesas com Investimentos em Bovinos","3.2.1":"Barracões","3.2.2":"Cercas","3.2.3":"Estradas e Pontes","3.2.4":"Ferramentas e Equipamentos","3.2.5":"Horta, Pomar e Jardins","3.2.6":"Informática, Telefonia e Comunicação","3.2.7":"Instalações Pecuárias","3.2.8":"Instalações Residenciais","3.2.9":"Móveis e Eletrodomésticos","3.2.10":"Projetos e Medições","3.2.11":"Rede Elétrica","3.2.12":"Rede Hidráulica","3.2.13":"Reflorestamento","3.2.14":"Segurança","3.2.15":"Solo contenções, Destoca e Recuperação","3.2.16":"Outras Despesas com Investimentos em Infraestrutura","3.2.17":"Irrigação","3.3.1":"Aves","3.3.2":"Ovinos","3.3.3":"Suínos","3.3.4":"Tropa de Serviço","3.3.5":"Tropa de Reprodução","3.3.6":"Outras Despesas com Investimentos em Outros Animais","3.4.1":"Eventos Presentes","3.4.2":"Treinamentos","3.4.3":"Uniformes e EPI","3.4.4":"Outras Despesas com Investimentos em RH","3.5.1":"Veículos","3.5.2":"Máquinas","3.5.3":"Implementos","3.5.4":"Outras Despesas com Investimentos em Parque de Máquinas","3.5.5":"Consórcio Contemplado","3.5.6":"Consórcio Não Contemplado","3.6.1":"Formação de Pasto","3.6.2":"Outras Despesas com Investimentos em Pastagens","4.1.1":"Prêmios e Benefícios","4.1.2":"Rescisões e Acertos","4.1.3":"Salários e Encargos","4.1.4":"Outras Despesas com Mão de Obra Permanente","5.1.1":"Aveia","5.1.2":"Azevém","5.1.3":"Milheto","5.1.4":"Sorgo","5.1.5":"Outras Despesas com Forrageiras, Culturas Anuais e Outros","5.2.1":"Cana Forrageira","5.2.2":"Feno","5.2.3":"Silagem de Milheto","5.2.4":"Silagem de Milho","5.2.5":"Silagem de Sorgo","5.2.6":"Outras Despesas com Forrageiras, Silagens e Outros","5.2.7":"Silagem de Capiaçu","5.2.8":"Silagem de Capim","5.3.1":"Arrendamento de Pastagem","5.3.2":"Compostagem","5.3.2.1":"Aditivos e Fertilizantes","5.3.2.2":"Esterco","5.3.2.3":"Outras Despesas com Compostagem","5.3.3":"Manutenção de Pastagem","5.3.4":"Outras Despesas com Pastagem","5.4.1":"Despesas Comerciais","5.4.2":"Frete: Movimentações Internas de Gado","5.4.3":"Identificação e Rastreabilidade","5.4.4":"Nutrição","5.4.5":"Reprodução","5.4.6":"Sanidade","5.4.7":"Melhoramento Genético","5.4.8":"Outras Despesas com Rebanho Comercial","5.5.1":"Despesas Comerciais","5.5.2":"Frete: Movimentações Internas de Gado","5.5.3":"Identificação e Rastreabilidade","5.5.4":"Nutrição","5.5.5":"Reprodução","5.5.6":"Sanidade","5.5.7":"Melhoramento Genético","5.5.8":"Outras Despesas com Rebanho Genética","6.1.1":"Comunicação e Energia","6.1.2":"Contabilidade, Jurídico e Consultoria","6.1.3":"Deslocamento, Alimentação e Hospedagem","6.1.4":"Despesa Financeira","6.1.5":"Despesa Casa Sede","6.1.6":"Outras Despesas Administrativas","6.2.1":"Barracões","6.2.2":"Cercas","6.2.3":"Estradas e Pontes","6.2.4":"Ferramentas e Equipamentos","6.2.5":"Horta, Pomar e Jardins","6.2.6":"Identificação de Instalações","6.2.7":"Informática, Telefonia e Comunicação","6.2.8":"Instalações Pecuárias","6.2.9":"Instalações Residenciais","6.2.9.1":"Reforma Casa Sede","6.2.9.2":"Reforma Casa Vaqueiro","6.2.10":"Móveis e Eletrodomésticos","6.2.11":"Rede Elétrica","6.2.12":"Rede Hidráulica","6.2.13":"Segurança","6.2.14":"Outras Despesas com Manutenção de Infraestrutura","6.2.15":"Irrigação","6.3.1":"Aves","6.3.2":"Ovinos","6.3.3":"Suínos","6.3.4":"Tropa de Serviço","6.3.5":"Tropa de Reprodução","6.3.6":"Outras Despesas com Outros Animais","6.4.1":"Combustíveis","6.4.2":"Manutenção e Conserto","6.4.3":"Seguros, Impostos e Multas","6.4.4":"Outras Despesas com Parque de Máquinas","6.5.1":"Taxas e Impostos Sobre a Venda","6.5.2":"Taxas e Impostos Sobre o Lucro","6.5.3":"Taxas, Impostos e Outros","6.6.1":"Outras Despesas","8.1.1":"Outros Débitos","8.2.1":"Financiamentos Débitos","8.3.1":"Dividendos","8.4.1":"Outros Setores","8.4.2":"Boitel","8.4.3":"Operação na Bolsa","8.4.4":"Crédito de Carbono"};
+var PRODS=[], PRODS_IDX={}, PK=null;
+function chaveProd(s){ return semAcentoCx(s).replace(/[^a-z0-9]+/g,' ').trim(); }
+function guardarProds(lista){
+  PRODS=lista; PRODS_IDX={};
+  // primeiro os outros nomes, depois o nome oficial: o oficial sempre ganha
+  PRODS.forEach(function(p){ p.k=chaveProd(p.n+' '+(p.o||'')); String(p.o||'').split(';').forEach(function(o){ o=chaveProd(o); if(o) PRODS_IDX[o]=p; }); });
+  PRODS.forEach(function(p){ PRODS_IDX[chaveProd(p.n)]=p; });
+}
+try{ guardarProds(JSON.parse(localStorage.getItem('gpl_caixa_prods')||'[]')||[]); }catch(e){ PRODS=[]; PRODS_IDX={}; }
+function acharProd(nome){ var k=chaveProd(nome); return k&&PRODS_IDX[k]||null; }
+function receberProds(d){
+  if(!d||!d.ok||!Array.isArray(d.produtos)||!d.produtos.length) return;
+  guardarProds(d.produtos);
+  try{ localStorage.setItem('gpl_caixa_prods',JSON.stringify(d.produtos)); }catch(e){}
+  atualizarAutocomplete();
+}
+function carregarProds(){
+  return fetch(SCRIPT_URL+'?acao=produtos_int').then(function(r){ return r.json(); }).then(receberProds)
+    .catch(function(err){ console.warn('Produtos Inttegra:',err.message); });
+}
+// só entra na lista produto novo ou que estava sem centro
+function registrarProd(nome,cc){
+  var p=acharProd(nome);
+  if(!nome||!cc||!PRODS.length||(p&&p.cc)) return;
+  fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'salvar_produto_int',item:{n:p?p.n:nome,cc:cc}})})
+    .then(function(r){ return r.json(); }).then(receberProds)
+    .catch(function(){ avisoInt('O lançamento foi salvo, mas o produto novo não entrou na lista. Vai perguntar de novo na próxima.'); });
+}
+function nomeCC(cc){ return CENTROS[cc]?cc+' '+CENTROS[cc]:(cc||''); }
+function tipoCC(cc){
+  if(/^3\./.test(cc)) return 'Investimento';
+  if(/^4\./.test(cc)) return 'Mão de obra';
+  if(/^5\.4\./.test(cc)) return 'Rebanho comercial';
+  if(/^5\.5\./.test(cc)) return 'Rebanho genética';
+  if(/^6\.2\./.test(cc)) return 'Manutenção';
+  return /^8\./.test(cc)?'Outros débitos':'Despesa';
+}
+// texto livre -> item com o nome do Inttegra; o que ele escreveu não se perde
+function aplicarProd(item,texto){
+  var p=acharProd(texto);
+  if(p){
+    item.desc=p.n; item.cc=p.cc||'';
+    if(chaveProd(texto)!==chaveProd(p.n)&&semAcentoCx(item.obs||'').indexOf(semAcentoCx(texto))<0) item.obs=texto+(item.obs?' · '+item.obs:'');
+  } else { item.desc=texto; item.cc=''; }
+  return item;
+}
+
+// ── escolha do produto (comprovante e itens em dúvida) ──
+function pkHtml(){ return '<div class="comp-box" id="pkBox"></div>'; }
+function pkIniciar(sug,cc,aoMudar){
+  PK={nome:'',cc:'',modo:'busca',q:'',mexeu:false,aoMudar:aoMudar||null};
+  var p=acharProd(sug);
+  if(p) { PK.nome=p.n; PK.cc=cc||p.cc||''; PK.modo='ok'; }
+  else if(sug&&cc!==undefined){ PK.nome=sug; PK.cc=cc||''; PK.modo='ok'; }
+  else PK.q=sug||'';
+  pkRender();
+}
+function pkRender(foco){
+  var box=document.getElementById('pkBox'); if(!box||!PK) return;
+  var h='<div class="comp-lb">Produto (mesmo nome do Inttegra)</div>';
+  if(PK.modo==='busca'){
+    h+='<input class="comp-in destaque" id="pkBusca" type="text" autocomplete="off" autocorrect="off" value="'+escA(PK.q)+'" placeholder="Digite: mercado, arame, gasolina" oninput="PK.q=this.value;PK.mexeu=true;pkLista()"><div id="pkLista"></div>';
+  } else {
+    h+='<div class="pk-sel"><b>'+esc(PK.nome)+'</b><button type="button" onclick="pkTrocarProd()">Trocar</button></div>';
+    if(PK.modo==='cc'){
+      h+='<div class="comp-lb" style="margin-top:12px">Centro de custo</div>'+
+         '<input class="comp-in destaque" id="pkBusca" type="text" autocomplete="off" autocorrect="off" value="" placeholder="Digite: cercas, sanidade, casa sede" oninput="pkListaCC(this.value)"><div id="pkLista"></div>'+
+         '<button type="button" class="pk-bt" onclick="PK.modo=\'ok\';pkRender()">'+(PK.cc?'Voltar':'Deixar em dúvida')+'</button>';
+    } else if(PK.cc){
+      h+='<div class="pk-cc"><span>'+esc(nomeCC(PK.cc))+'<small>'+tipoCC(PK.cc)+'</small></span><button type="button" onclick="pkAbrirCC()">Trocar</button></div>';
+    } else {
+      h+='<div class="comp-aviso" style="margin-top:8px">'+(acharProd(PK.nome)?'Esse produto está sem centro de custo no Inttegra.':'Produto novo, sem centro de custo.')+' Pode lançar assim e tirar a dúvida depois.</div>'+
+         '<button type="button" class="pk-bt" onclick="pkAbrirCC()">Escolher centro de custo</button>';
+    }
+  }
+  box.innerHTML=h;
+  if(PK.modo==='busca') pkLista(); else if(PK.modo==='cc') pkListaCC('');
+  if(foco){ var el=document.getElementById('pkBusca'); if(el) el.focus(); }
+  if(PK.aoMudar) PK.aoMudar();
+}
+function pkTrocarProd(){ PK.modo='busca'; PK.q=''; PK.mexeu=true; pkRender(true); }
+function pkAbrirCC(){ PK.modo='cc'; PK.mexeu=true; pkRender(true); }
+function pkBate(k,termos){ return termos.every(function(t){ return k.indexOf(t)>=0; }); }
+function pkLista(){
+  var el=document.getElementById('pkLista'); if(!el) return;
+  var q=chaveProd(PK.q), h='';
+  if(!q){ el.innerHTML=''; return; }
+  var termos=q.split(' ');
+  var achados=PRODS.map(function(p,i){ return {p:p,i:i}; }).filter(function(x){ return pkBate(x.p.k,termos); });
+  // quem começa com o que foi digitado aparece antes
+  achados.sort(function(a,b){ return (chaveProd(b.p.n).indexOf(q)===0)-(chaveProd(a.p.n).indexOf(q)===0); });
+  achados.slice(0,7).forEach(function(x){
+    h+='<button type="button" class="pk-op" onclick="pkEscolher('+x.i+')"><b>'+esc(x.p.n)+'</b><small>'+(x.p.cc?esc(nomeCC(x.p.cc))+' · '+tipoCC(x.p.cc):'sem centro de custo')+'</small></button>';
+  });
+  if(achados.length>7) h+='<div class="comp-sug">Tem mais '+(achados.length-7)+'. Escreva mais um pouco.</div>';
+  if(!acharProd(PK.q)) h+='<button type="button" class="pk-op novo" onclick="pkNovo()"><b>Usar “'+esc(PK.q.trim())+'”</b><small>'+(PRODS.length?'produto novo, não está no Inttegra':'a lista de produtos ainda não carregou')+'</small></button>';
+  el.innerHTML=h;
+}
+function pkEscolher(i){ var p=PRODS[i]; PK.nome=p.n; PK.cc=p.cc||''; PK.modo='ok'; PK.mexeu=true; pkRender(); }
+function pkNovo(){ PK.nome=PK.q.replace(/\s+/g,' ').trim(); PK.cc=''; PK.modo='ok'; PK.mexeu=true; pkRender(); }
+function pkListaCC(q){
+  var el=document.getElementById('pkLista'); if(!el) return;
+  var termos=String(q||'').trim()?semAcentoCx(q).split(' '):[], h='', n=0;
+  if(termos.length) Object.keys(CENTROS).forEach(function(c){
+    if(!pkBate(semAcentoCx(c+' '+CENTROS[c]+' '+tipoCC(c)),termos)) return;
+    if(++n<=8) h+='<button type="button" class="pk-op" onclick="pkCC(\''+c+'\')"><b>'+esc(c+' '+CENTROS[c])+'</b><small>'+tipoCC(c)+'</small></button>';
+  });
+  if(n>8) h+='<div class="comp-sug">Tem mais '+(n-8)+'. Escreva mais um pouco.</div>';
+  if(termos.length&&!n) h='<div class="comp-sug">Não achei esse centro de custo.</div>';
+  el.innerHTML=h;
+}
+function pkCC(c){ PK.cc=c; PK.modo='ok'; PK.mexeu=true; pkRender(); }
+// devolve {nome,cc} ou null (e mostra o que falta)
+function pkValor(){
+  if(PK&&PK.modo==='busca'&&acharProd(PK.q)){ var p=acharProd(PK.q); PK.nome=p.n; PK.cc=p.cc||''; PK.modo='ok'; pkRender(); }
+  if(!PK||PK.modo==='busca'||!PK.nome){ avisoInt('Toque no produto da lista'); var el=document.getElementById('pkBusca'); if(el) el.focus(); return null; }
+  return {nome:PK.nome,cc:PK.cc||''};
+}
+
+// ── item do caixa em dúvida ──
+var prodItem=null;
+function abrirProdItem(semId,itemId){
+  var sem=getSem(semId), it=sem&&(sem.itens||[]).filter(function(x){ return x.id===itemId; })[0]; if(!it) return;
+  prodItem={sem:semId,id:itemId};
+  document.getElementById('compCorpo').innerHTML=''; // só pode existir um seletor de produto na tela
+  document.getElementById('prodCorpo').innerHTML='<div class="comp-linha" style="margin:0">'+(it.dataISO?isoParaExibicao(it.dataISO)+' · ':'')+fmtBRL(it.valor)+'</div>'+(it.obs?'<div class="comp-linha">'+esc(it.obs)+'</div>':'')+pkHtml();
+  pkIniciar(it.desc,it.cc||'');
+  document.getElementById('modalProd').classList.add('open');
+}
+function fecharProd(){ document.getElementById('modalProd').classList.remove('open'); prodItem=null; PK=null; }
+function salvarProdItem(){
+  var v=pkValor(); if(!v||!prodItem) return;
+  var sem=getSem(prodItem.sem), it=sem&&(sem.itens||[]).filter(function(x){ return x.id===prodItem.id; })[0];
+  if(!it){ fecharProd(); return; }
+  it.desc=v.nome; it.cc=v.cc;
+  registrarProd(v.nome,v.cc);
+  salvarEstado(); atualizarAutocomplete(); renderTudo(); fecharProd();
+  toast(v.cc?'Centro de custo salvo':'Continua em dúvida');
+}
+function linhaCC(it,semId){
+  if(it.cc===undefined) return '';
+  return it.cc?'<div class="item-data-tag">'+esc(nomeCC(it.cc))+'</div>'
+    :'<button type="button" class="tag-duvida" onclick="abrirProdItem(\''+semId+'\',\''+it.id+'\')">Falta o centro de custo</button>';
+}
+
+// ══════════════════════════════════════════════════
 //  ABA INTTEGRA — comprovantes pagos pelo Rafael, esperando lançamento
 //  Vive numa aba própria da planilha. Não entra no saldo do caixa.
 // ══════════════════════════════════════════════════
@@ -1767,7 +1950,8 @@ function acharParecidoInt(valor,dataISO,foraId){
 function linhaInt(p){
   return '<div class="int-row'+(p.lancado?' feito':'')+'">'+
     '<label class="int-ok"><input type="checkbox" class="item-ok" aria-label="Já lancei no Inttegra"'+(p.lancado?' checked':'')+' onchange="marcarInt(\''+escA(p.id)+'\',this.checked)"></label>'+
-    '<button class="int-corpo" onclick="editarInt(\''+escA(p.id)+'\')"><b>'+esc(p.fornecedor)+'</b><span>'+isoParaExibicao(p.dataISO)+(p.desc?' · '+esc(p.desc):'')+(p.lancado&&p.banco?' · '+esc(p.banco):'')+'</span></button>'+
+    '<button class="int-corpo" onclick="editarInt(\''+escA(p.id)+'\')"><b>'+esc(p.fornecedor)+'</b><span>'+isoParaExibicao(p.dataISO)+(p.obs?' · '+esc(p.obs):'')+(p.lancado&&p.banco?' · '+esc(p.banco):'')+'</span>'+
+      (p.desc?'<span class="int-prod'+(p.cc?'':' falta')+'">'+esc(p.desc)+'<small>'+(p.cc?esc(nomeCC(p.cc)):'Falta o centro de custo. Toque para escolher')+'</small></span>':'')+'</button>'+
     '<span class="int-val">'+fmtBRL(p.valor)+'</span></div>';
 }
 function renderInt(){
@@ -1795,6 +1979,7 @@ function renderInt(){
 }
 function marcarInt(id,lancado){
   var p=INT.itens.filter(function(x){ return x.id===id; })[0]; if(!p) return;
+  if(lancado&&!p.cc){ renderInt(); avisoInt('Falta o centro de custo. Toque no lançamento e escolha.'); return; }
   p.lancado=lancado;
   clearTimeout(INT.timer);
   INT.desfazer=lancado?id:null;
@@ -1833,7 +2018,7 @@ function escolherBancoInt(b){
 }
 function editarInt(id){
   var p=INT.itens.filter(function(x){ return x.id===id; })[0]; if(!p) return;
-  montarComp({valor:p.valor,dataISO:p.dataISO,favorecido:p.fornecedor,banco:p.banco,tipo:'Pix',idPix:p.idPix,raw:'',imp:p.idPix?'pix:'+p.idPix:'',editId:p.id,desc:p.desc});
+  montarComp({valor:p.valor,dataISO:p.dataISO,favorecido:p.fornecedor,banco:p.banco,tipo:'Pix',idPix:p.idPix,raw:'',imp:p.idPix?'pix:'+p.idPix:'',editId:p.id,desc:p.desc,cc:p.cc||'',obs:p.obs||''});
 }
 function checarCompInt(){
   var av=document.getElementById('compAviso'), btn=document.getElementById('btnComp');
@@ -1856,19 +2041,19 @@ function checarCompInt(){
 }
 function confirmarCompInt(){
   var btn=document.getElementById('btnComp'); if(btn.disabled) return;
-  var forn=document.getElementById('compFav'), desc=document.getElementById('compDesc');
+  var forn=document.getElementById('compFav');
   if(!compAtual.bancoInt){ avisoInt('Toque no banco que pagou'); return; }
   if(!forn.value.trim()){ forn.focus(); avisoInt('Escreva o fornecedor'); return; }
-  if(!desc.value.trim()){ desc.focus(); avisoInt('Escreva o que foi'); return; }
+  var prod=pkValor(); if(!prod) return;
   // mesmo id se tocar em "Tentar de novo": a planilha atualiza em vez de duplicar
   if(!compAtual.novoId) compAtual.novoId=compAtual.editId||gerarId();
   var item={id:compAtual.novoId,dataISO:document.getElementById('compData').value||dataHojeISO(),
     valor:Math.round(parseNum(document.getElementById('compValor').value)*100)/100,
-    fornecedor:forn.value.trim(),desc:desc.value.trim(),banco:compAtual.bancoInt,idPix:compAtual.idPix||''};
+    fornecedor:forn.value.trim(),desc:prod.nome,cc:prod.cc,obs:document.getElementById('compObs').value.trim(),banco:compAtual.bancoInt,idPix:compAtual.idPix||''};
   var edicao=!!compAtual.editId;
   btn.disabled=true; btn.textContent='Salvando...'; setSyncStatus('sync');
   enviarInt({acao:'salvar_int',item:item}).then(function(){
-    setSyncStatus('ok'); fecharComp(); trocarAba('inttegra');
+    registrarProd(prod.nome,prod.cc); setSyncStatus('ok'); fecharComp(); trocarAba('inttegra');
     toast(edicao?'Alteração salva':'Guardado · '+fmtBRL(item.valor));
   }).catch(function(err){
     setSyncStatus('erro');
@@ -1960,21 +2145,22 @@ function montarComp(r){
   h+='<div class="comp-linha">Data <input type="date" id="compData" value="'+(r.dataISO||dataHojeISO())+'" onchange="montarSemanasComp();checarComp()">'+(r.editId?'':' · lido do comprovante')+'</div>';
   h+='<div class="comp-box"><div class="comp-lb"><span class="so-caixa">Pago para (como está no comprovante)</span><span class="so-int">Fornecedor</span></div>'+
      '<input class="comp-in" id="compFav" type="text" value="'+escA(r.favorecido)+'" placeholder="Nome de quem recebeu" oninput="checarComp()"></div>';
-  h+='<div class="comp-box"><div class="comp-lb"><span class="so-caixa">Nome fantasia / o que foi</span><span class="so-int">O que foi</span></div>'+
-     '<input class="comp-in destaque" id="compDesc" type="text" list="desc-autocomplete" autocomplete="off" value="'+escA(r.desc||sug)+'" placeholder="Ex.: Supermercado Mateus · rancho" onkeydown="if(event.key===\'Enter\')confirmarComp()">'+
-     (sug?'<div class="comp-sug">Da última vez você chamou esse favorecido de “'+esc(sug)+'”. Pode mudar.</div>':'<div class="comp-sug so-caixa">Primeira vez com esse favorecido: escreva o nome que você conhece.</div>')+
-     '</div>';
+  h+=pkHtml();
+  if(sug) h+='<div class="comp-sug">Sugestão pela última vez com esse favorecido. Confira antes de lançar.</div>';
+  h+='<div class="comp-box"><div class="comp-lb">Observação, se quiser</div>'+
+     '<input class="comp-in" id="compObs" type="text" autocomplete="off" value="'+escA(r.obs||'')+'" placeholder="Ex.: rancho do mês"></div>';
   h+='<div class="comp-box so-caixa"><div class="comp-lb">Lançar na semana</div><select class="comp-in" id="compSemana"></select></div>';
   h+='<div id="compAviso"></div>';
   if(r.editId) h+='<button class="comp-excluir" onclick="excluirInt(this)">Excluir</button>';
   else h+='<div class="comp-rodape">Se esse comprovante já foi lançado, o sistema avisa e não duplica.</div>';
   document.getElementById('compCorpo').innerHTML=h;
+  document.getElementById('prodCorpo').innerHTML='';
+  if(r.editId) pkIniciar(r.desc,r.cc||''); else pkIniciar(sug);
   montarSemanasComp();
   trocarDestino(r.editId||r.pagoPeloRafael?'int':'caixa');
   document.getElementById('modalComp').classList.add('open');
-  if(!r.editId) setTimeout(function(){ var d=document.getElementById('compDesc'); if(d){ d.focus(); if(d.value) d.select(); } },250);
 }
-function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; }
+function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; PK=null; }
 
 function montarSemanasComp(){
   var sel=document.getElementById('compSemana'); if(!sel)return;
@@ -2018,10 +2204,9 @@ function confirmarComp(){
   var valor=Math.round(parseNum(document.getElementById('compValor').value)*100)/100;
   var data=document.getElementById('compData').value||dataHojeISO();
   var fav=document.getElementById('compFav').value.trim();
-  var descEl=document.getElementById('compDesc');
-  var desc=descEl.value.trim();
+  var prod=pkValor(); if(!prod) return;
+  var desc=prod.nome, obsC=document.getElementById('compObs').value.trim();
   var semId=document.getElementById('compSemana').value;
-  if(!desc){ descEl.focus(); toast('Escreva o que foi a despesa',true); return; }
   if(!(valor>0)){ document.getElementById('compValor').focus(); return; }
   var imp=compAtual.imp, banco=compAtual.banco;
   btn.disabled=true; btn.textContent='Conferindo a planilha...';
@@ -2047,7 +2232,7 @@ function confirmarComp(){
         if(!sem) throw new Error('A semana escolhida não existe mais na planilha. Feche e abra de novo.');
       }
       if(!sem.itens) sem.itens=[];
-      var item={id:gerarId(),desc:desc,valor:valor,dataISO:data,obs:'Pix · '+fav+(banco?' · '+banco:''),fav:fav};
+      var item={id:gerarId(),desc:desc,valor:valor,dataISO:data,obs:(obsC?obsC+' · ':'')+'Pix · '+fav+(banco?' · '+banco:''),fav:fav,cc:prod.cc};
       if(imp) item.imp=imp;
       sem.itens.push(item);
       btn.textContent='Salvando...';
@@ -2062,7 +2247,7 @@ function confirmarComp(){
         .then(function(resp){
           if(!resp.ok) throw new Error(resp.msg||'Erro');
           salvarLocal(); setSyncStatus('ok');
-          salvarCategoriaSheets(desc);
+          registrarProd(desc,prod.cc);
           atualizarAutocomplete(); renderTudo(); fecharComp();
           toast('Lançado e salvo · '+fmtBRL(valor));
         })
@@ -2073,6 +2258,7 @@ function confirmarComp(){
     })
     .catch(function(err){ falhar(err.message||'Não consegui falar com a planilha. Nada foi lançado.'); });
 }
+document.getElementById('modalProd').addEventListener('click',function(e){ if(e.target===this)fecharProd(); });
 document.getElementById('modalComp').addEventListener('click',function(e){ if(e.target===this)fecharComp(); });
 
 // ══════════════════════════════════════════════════
@@ -2082,7 +2268,7 @@ document.getElementById('modalOverlay').addEventListener('click',function(e){ if
 document.addEventListener('click',function(e){ if(!e.target.closest||!e.target.closest('.semana-menu'))fecharMenus(); });
 window.addEventListener('hashchange',abrirComprovanteDaURL);
 renderInt();
-Promise.all([carregarDoSheets(),carregarInt()]).then(abrirComprovanteDaURL);
+Promise.all([carregarDoSheets(),carregarInt(),carregarProds()]).then(abrirComprovanteDaURL);
 carregarCategoriasSheets();
 // Pré-carrega libs de PDF em segundo plano (não trava a página)
 setTimeout(function(){ carregarLibsPDF(function(){}); }, 1500);

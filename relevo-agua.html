@@ -239,7 +239,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'projetos-fazenda v4.1';
+var APP_VER = 'projetos-fazenda v4.2';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -1497,7 +1497,7 @@ function oKit(c, v){ oGrava(function(o){ o.kit = o.kit || {}; (o.kit[o.lona] = o
 var O_ESP = { f: '0,5 mm', g: '1,5 mm' };
 function oNum(v){ v = String(v == null ? '' : v).replace(/R\$|\s/g, ''); if (v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); return v === '' || isNaN(+v) || +v < 0 ? null : +v; }
 function oPrecos(){
-  var o = { rolo: '100', barra: '6', desc: '', tela: '', manta: '', registro: '', boia: '', ventosa: '', emenda: '' };
+  var o = { rolo: '100', barra: '6', desc: '', telaP: '544,75', telaRolo: '25', manta: '', registro: '', boia: '', ventosa: '', emenda: '' };
   O_KIT.forEach(function(x){ o[x.id] = x.p || ''; });
   O_MANG.forEach(function(m){ o[m.id] = m.p; }); O_LONA.forEach(function(l){ o[l.id + 'v'] = l.v; o[l.id + 'c'] = l.c; });
   O_TIRA.forEach(function(t){ ['f', 'g'].forEach(function(e){ o[t.id + e + 'v'] = t[e].v; o[t.id + e + 'c'] = t[e].c; }); });
@@ -1545,7 +1545,8 @@ function orcCalc(R){
   if (o.res === 'lona') {
     var lo = O_LONA.filter(function(x){ return x.id === o.lona; })[0]; it.push({ n: 'Lona redonda ' + lo.m3 + ' mil L (0,5 mm)', q: 1, u: 'un', p: oNum(P[lo.id + pg]) });
     var tq = oTanque(o), fk = [];
-    if (tq.tela) it.push({ n: 'Tela de alambrado' + (tq.alt ? ' ' + fmt(tq.alt, 1) + ' m de altura' : '') + ', malha 15x5, fio 2,1 mm ou mais', q: tq.tela, u: 'm', d: tq.tela % 1 ? 1 : 0, p: oNum(P.tela) }); else fk.push('tela');
+    if (tq.tela) { var rt = oNum(P.telaRolo) || 25, nt = Math.ceil(tq.tela / rt - 1e-6), m1 = function(x){ x = Math.round(x * 10) / 10; return fmt(x, x % 1 ? 1 : 0) + ' m'; };   // tela também só vende em rolo fechado
+      it.push({ n: 'Tela de alambrado' + (tq.alt ? ' ' + fmt(tq.alt, 1) + ' m de altura' : '') + ', malha 15x5, fio 2,1 mm ou mais, rolo de ' + m1(rt), s: 'Precisa ' + m1(tq.tela) + ' · compra ' + m1(nt * rt) + ' · sobram ' + m1(nt * rt - tq.tela), q: nt, u: nt === 1 ? 'rolo' : 'rolos', p: oNum(P.telaP) }); } else fk.push('tela');
     tq.itens.forEach(function(x){ if (x.q) { var br = x.id === 'kDreno' && o.brinde && lo.m3 >= 50; it.push({ n: x.n + (br ? ', brinde' : ''), q: x.q, u: x.u, d: x.q % 1 ? 1 : 0, p: br ? 0 : oNum(P[x.id]) }); } else if (x.q == null) fk.push(x.c.replace(/ \(.*/, '').toLowerCase()); });
     if (fk.length) av.push('Falta a quantidade de: ' + fk.join(', ') + '. Peça ao fornecedor a lista do tanque de ' + lo.m3 + ' mil L.');
     if (Math.abs(lo.m3 * 1000 - (+PRJ.vol || 0)) > 1) av.push('O projeto está com ' + fmt(+PRJ.vol || 0) + ' L e a lona é de ' + lo.m3 + ' mil L.');
@@ -1605,7 +1606,7 @@ function orcTela(){
     par([pr('Cano 50 (R$ por barra)', 'c50', 'sem cotação'), pr('Metros por barra', 'barra')]) +
     '<div class="osub">Lona redonda (R$)</div>' + par([].concat.apply([], O_LONA.map(function(l){ return [pr(l.m3 + ' mil L à vista', l.id + 'v'), pr(l.m3 + ' mil L parcelado', l.id + 'c')]; }))) +
     '<div class="osub">Manta pra cocho (R$)</div>' + par([].concat.apply([], O_TIRA.map(function(t){ return [].concat.apply([], ['f', 'g'].map(function(e){ return [pr(t.n + ' · ' + O_ESP[e] + ' à vista', t.id + e + 'v'), pr(t.n + ' · ' + O_ESP[e] + ' parcelado', t.id + e + 'c')]; })); }))) +
-    '<div class="osub">Outros (R$)</div>' + par([pr('Tela (por metro)', 'tela'), pr('Poste ou tubo', 'kPoste'), pr('Cabo de aço (por metro)', 'kCabo'), pr('Esticador', 'kEstic'), pr('Clips', 'kClip'), pr('Presilha de nylon', 'kPres'), pr('Flange de saída', 'kFlan'), pr('Flange do dreno', 'kDreno'), pr('Manta do cavado (por m²)', 'manta'), pr('Registro', 'registro'), pr('Boia', 'boia'), pr('Ventosa', 'ventosa'), pr('Emenda', 'emenda')]);
+    '<div class="osub">Outros (R$)</div>' + par([pr('Tela (o rolo)', 'telaP'), pr('Metros do rolo de tela', 'telaRolo'), pr('Poste ou tubo', 'kPoste'), pr('Cabo de aço (por metro)', 'kCabo'), pr('Esticador', 'kEstic'), pr('Clips', 'kClip'), pr('Presilha de nylon', 'kPres'), pr('Flange de saída', 'kFlan'), pr('Flange do dreno', 'kDreno'), pr('Manta do cavado (por m²)', 'manta'), pr('Registro', 'registro'), pr('Boia', 'boia'), pr('Ventosa', 'ventosa'), pr('Emenda', 'emenda')]);
   orcResultado();
 }
 function orcResultado(){

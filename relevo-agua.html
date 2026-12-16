@@ -78,7 +78,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 .fundo button.on{border-color:var(--vm);background:var(--okb);color:var(--vm)}
 .dica{margin-bottom:8px;padding:8px 12px;border-radius:10px;background:var(--wab);color:var(--wa);font-size:12.5px;font-weight:700}
 .modo{margin-bottom:8px;padding:9px 12px;border-radius:10px;background:var(--wab);color:var(--wa);font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.obs{display:flex;gap:5px;margin-top:8px}.obt{flex:1;min-width:0;background:#fff;border:1.5px solid var(--ln);border-radius:10px;padding:10px 2px;font:700 12px Inter,Arial;color:var(--tx);cursor:pointer}.obt small{display:block;font-weight:500;font-size:10.5px;color:var(--mu)}.obt.on{border-color:var(--vm);background:var(--okb);color:var(--vm)}.par .obt{padding:8px 2px;font-size:11.5px}.osub{font-weight:800;font-size:13.5px;margin:18px 0 2px;color:var(--vm)}#secOrc select{width:100%;padding:10px 6px;border:1.5px solid var(--ln);border-radius:10px;font:500 14px Inter,Arial;background:#fff;color:var(--tx)}
+.osb{display:block;color:var(--mu);font-size:11.5px;margin-top:2px}.obs{display:flex;gap:5px;margin-top:8px}.obt{flex:1;min-width:0;background:#fff;border:1.5px solid var(--ln);border-radius:10px;padding:10px 2px;font:700 12px Inter,Arial;color:var(--tx);cursor:pointer}.obt small{display:block;font-weight:500;font-size:10.5px;color:var(--mu)}.obt.on{border-color:var(--vm);background:var(--okb);color:var(--vm)}.par .obt{padding:8px 2px;font-size:11.5px}.osub{font-weight:800;font-size:13.5px;margin:18px 0 2px;color:var(--vm)}#secOrc select{width:100%;padding:10px 6px;border:1.5px solid var(--ln);border-radius:10px;font:500 14px Inter,Arial;background:#fff;color:var(--tx)}
 </style>
 </head>
 <body>
@@ -239,7 +239,7 @@ label{display:block;font-size:11.5px;color:var(--mu);margin:9px 0 4px;font-weigh
 
 <script>
 'use strict';
-var APP_VER = 'projetos-fazenda v3.9';
+var APP_VER = 'projetos-fazenda v4.1';
 var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbyvsyUQ9I1aZdmfZp_EqS-N9QzJBITA_SRqzJznRMU4jgmmTG3l28Qzaxm3mM2c7d2HxQ/exec';
 var LS_PROXY = 'gplRelevoProxy';
 var RES = 1 / 3600;              // relevo de 30 m (1 segundo de grau)
@@ -1442,7 +1442,7 @@ function cercaPDF(){
   if (R.falta.length) { alert('Para o PDF, preencha: ' + R.falta.join(', ') + '.'); return; }
   var MP = mapasPDF();   // mapa inteiro, satélite e relevo
   var logo = document.querySelector('.top .lg').src, faz = PRJ.faz || 'Fazenda', o = R.o;
-  var css = '@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+  var css = 'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.hd{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hd img{height:26px;filter:brightness(0) invert(1)}.hd small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700;letter-spacing:.5px}.hd h1{margin:2px 0 0;font-size:16pt}' +
     'h2{font-size:12pt;margin:14px 0 6px;color:#1f6b33}.kp{display:flex;gap:8px;margin-top:10px}.kp div{flex:1;background:#f3f6f2;border-radius:10px;padding:8px;text-align:center}.kp b{display:block;font-size:14pt;color:#1f6b33}.kp span{font-size:8pt;color:#6b7b6f}' +
     CSS_MAPAS + 'img.mapa{display:block;width:100%;max-height:120mm;object-fit:contain;border-radius:10px;margin-top:10px}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9.5pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:6px 4px;vertical-align:top}td.n{text-align:right;white-space:nowrap}.mu{color:#6b7b6f;font-size:8pt}' +
@@ -1497,7 +1497,7 @@ function oKit(c, v){ oGrava(function(o){ o.kit = o.kit || {}; (o.kit[o.lona] = o
 var O_ESP = { f: '0,5 mm', g: '1,5 mm' };
 function oNum(v){ v = String(v == null ? '' : v).replace(/R\$|\s/g, ''); if (v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); return v === '' || isNaN(+v) || +v < 0 ? null : +v; }
 function oPrecos(){
-  var o = { rolo: '100', barra: '6', desc: '', tela: '', manta: '', registro: '', boia: '', ventosa: '' };
+  var o = { rolo: '100', barra: '6', desc: '', tela: '', manta: '', registro: '', boia: '', ventosa: '', emenda: '' };
   O_KIT.forEach(function(x){ o[x.id] = x.p || ''; });
   O_MANG.forEach(function(m){ o[m.id] = m.p; }); O_LONA.forEach(function(l){ o[l.id + 'v'] = l.v; o[l.id + 'c'] = l.c; });
   O_TIRA.forEach(function(t){ ['f', 'g'].forEach(function(e){ o[t.id + e + 'v'] = t[e].v; o[t.id + e + 'c'] = t[e].c; }); });
@@ -1540,7 +1540,8 @@ function orcCalc(R){
   var ds = oNum(P.desc) || 0;
   O_MANG.forEach(function(m){ if (!soma[m.id]) return; var mt = soma[m.id] * sob, un = oNum(m.cano ? P.barra : P.rolo), p = oNum(P[m.id]); if (!un) { av.push('Digite os metros por ' + (m.cano ? 'barra de cano.' : 'rolo.')); return; }
     if (p != null && !m.cano && pg === 'v') p = p * (1 - ds / 100);
-    it.push({ n: oNomeM(m) + ' · ' + fmt(mt) + ' m, ' + (m.cano ? 'barra' : 'rolo') + ' de ' + fmt(un) + ' m', q: Math.ceil(mt / un - 1e-6), u: m.cano ? 'barras' : 'rolos', p: p }); });
+    var nq = Math.ceil(mt / un - 1e-6), tem = nq * un;
+    it.push({ n: oNomeM(m) + ', ' + (m.cano ? 'barra' : 'rolo') + ' de ' + fmt(un) + ' m', s: 'Linha de ' + fmt(soma[m.id]) + ' m · compra ' + fmt(tem) + ' m · sobram ' + fmt(tem - Math.round(soma[m.id])) + ' m', q: nq, u: m.cano ? 'barras' : 'rolos', p: p }); });
   if (o.res === 'lona') {
     var lo = O_LONA.filter(function(x){ return x.id === o.lona; })[0]; it.push({ n: 'Lona redonda ' + lo.m3 + ' mil L (0,5 mm)', q: 1, u: 'un', p: oNum(P[lo.id + pg]) });
     var tq = oTanque(o), fk = [];
@@ -1553,12 +1554,15 @@ function orcCalc(R){
   o.cochos.forEach(function(k){ var t = O_TIRA.filter(function(x){ return x.id === k.t; })[0], q = oNum(k.q); if (!t || !q) return; if (k.e === 'f') fr = true; it.push({ n: 'Manta pra cocho ' + t.n + ' (' + O_ESP[k.e] + ')', q: q, u: 'un', p: oNum(P[t.id + k.e + pg]) }); });
   oPecas(R).forEach(function(x){ if (x.q) it.push({ n: x.n, q: x.q, u: 'un', p: oNum(P[x.id]) }); });
   o.extras.forEach(function(x){ var q = oNum(x.q); if ((x.n || '').trim() && q) it.push({ n: x.n.trim(), q: q, u: 'un', p: oNum(x.p), d: q % 1 ? 1 : 0 }); });
-  var tot = 0, sp = []; it.forEach(function(x){ if (x.p != null) { x.tot = x.q * x.p; tot += x.tot; } else sp.push(x.n.split(' · ')[0].split(' (')[0].replace(/^Tela de alambrado.*/, 'Tela')); });
+  var tot = 0, sp = []; it.forEach(function(x){ if (x.p != null) { x.tot = x.q * x.p; tot += x.tot; } else sp.push(x.n.split(/, (?:rolo|barra) de/)[0].split(' (')[0].replace(/^Tela de alambrado.*/, 'Tela')); });
   var qd = Math.max.apply(null, [0].concat(L1.map(function(l){ return l.queda || 0; })));
   return { itens: it, total: tot, semPreco: sp, avisos: av, linhas: L1, queda: qd, freteCocho: fr, temManta: o.res !== 'tenho' || o.cochos.length > 0, semLinha: sem };
 }
-function oPecas(R){ var o = orc(), nb = R.ls.length, nv = R.ls.reduce(function(s, l){ return s + (l.trava ? 0 : l.vent.length); }, 0);
-  return [['registro', 'Registro', nb], ['boia', 'Boia', nb], ['ventosa', 'Ventosa (saída de ar)', nv]].map(function(x){ var v = o.pecas[x[0]], q = v == null || v === '' ? x[2] : oNum(v); return { id: x[0], n: x[1], sug: x[2], q: q || 0, v: v == null ? '' : v }; }); }
+function oEmendas(R){ var o = orc(), un = oNum(oPrecos().rolo), sob = 1 + (oNum(o.sobra) || 0) / 100, e = {}, t = 0;
+  oLinhas(R).forEach(function(l){ var m = oMang(o.lin[l.id]); if (!m || m.cano || !un) return; var n = Math.max(0, Math.ceil(l.L * sob / un - 1e-6) - 1); if (n) { e[m.ext] = (e[m.ext] || 0) + n; t += n; } });
+  var k = Object.keys(e); return { t: t, n: 'Emenda de mangueira' + (k.length === 1 ? ' ' + k[0] + ' mm' : k.length ? ' (' + k.map(function(x){ return e[x] + ' de ' + x + ' mm'; }).join(' e ') + ')' : '') }; }
+function oPecas(R){ var em = oEmendas(R), o = orc(), nb = R.ls.length, nv = R.ls.reduce(function(s, l){ return s + (l.trava ? 0 : l.vent.length); }, 0);
+  return [['registro', 'Registro', nb], ['boia', 'Boia', nb], ['ventosa', 'Ventosa (saída de ar)', nv], ['emenda', em.n, em.t]].map(function(x){ var v = o.pecas[x[0]], q = v == null || v === '' ? x[2] : oNum(v); return { id: x[0], n: x[1], sug: x[2], q: q || 0, v: v == null ? '' : v }; }); }
 /* ---------- tela ---------- */
 function oBt(t, on, cl, sm){ return '<button type="button" class="obt' + (on ? ' on' : '') + '" onclick="' + cl + '">' + t + (sm ? '<small>' + sm + '</small>' : '') + '</button>'; }
 function oIn(l, v, cb, ph){ return '<div><label>' + l + '</label><input inputmode="decimal" value="' + esc(v == null ? '' : v) + '" placeholder="' + (ph || '') + '" oninput="' + cb + '"></div>'; }
@@ -1578,7 +1582,7 @@ function orcTela(){
       h += '<div class="d">' + (l.l.trava || l.l.dh <= 0 ? 'A água não chega sozinha nesse caminho. Veja o Resultado.' : 'Passa ~' + L0(q) + ' L por hora; precisa de ~' + L0(l.l.prec) + '. <span class="pill ' + (ok ? 'ok' : 'wa') + '">' + (ok ? 'atende' : 'água fraca') + '</span>') + '</div>';
       if (R.ls.length > 1) h += '<button type="button" class="mini" style="margin-top:6px" onclick="oTodas(\'' + l.id + '\')">Usar em todos os bebedouros</button>'; }
     h += '</div>'; });
-  h += '<div class="two">' + oIn('Sobra de mangueira (%)', o.sobra, 'oGrava(function(o){o.sobra=event.target.value})') + oIn('Metros por rolo', P.rolo, "oPreco('rolo',this.value)") + '</div>';
+  h += '<div class="two">' + oIn('A mais pra curva e emenda (%)', o.sobra, 'oGrava(function(o){o.sobra=event.target.value})') + oIn('Metros por rolo', P.rolo, "oPreco('rolo',this.value)") + '</div>';
   // reservatório
   h += '<div class="osub">Reservatório</div><div class="obs">' + oBt('Lona redonda', o.res === 'lona', "oMuda(function(o){o.res='lona'})", 'com tela') + oBt('Cavado', o.res === 'cavado', "oMuda(function(o){o.res='cavado'})", 'no chão') + oBt('Já tem', o.res === 'tenho', "oMuda(function(o){o.res='tenho'})", 'não orçar') + '</div>';
   if (o.res === 'lona') { var lo = O_LONA.filter(function(x){ return x.id === o.lona; })[0];
@@ -1592,7 +1596,7 @@ function orcTela(){
   h += '<div class="osub">Cocho de manta</div>' + o.cochos.map(function(k, i){ return '<div class="linha"><div class="two" style="align-items:flex-end"><div style="flex:1.5"><label>Medida</label><select onchange="oMuda(function(o){o.cochos[' + i + '].t=event.target.value})">' + O_TIRA.map(function(t){ return '<option value="' + t.id + '"' + (t.id === k.t ? ' selected' : '') + '>' + t.n + '</option>'; }).join('') + '</select></div><div><label>Espessura</label><select onchange="oMuda(function(o){o.cochos[' + i + '].e=event.target.value})">' + ['f', 'g'].map(function(e){ return '<option value="' + e + '"' + (e === k.e ? ' selected' : '') + '>' + O_ESP[e] + '</option>'; }).join('') + '</select></div><div style="flex:.6"><label>Qtd.</label><input inputmode="numeric" value="' + esc(k.q) + '" oninput="oGrava(function(o){o.cochos[' + i + '].q=event.target.value})"></div></div><button type="button" class="mini" style="margin-top:8px" onclick="oMuda(function(o){o.cochos.splice(' + i + ',1)})">Tirar</button></div>'; }).join('') +
     '<button type="button" class="mini" style="margin-top:8px" onclick="oMuda(function(o){o.cochos.push({t:\'t1520\',e:\'g\',q:\'1\'})})">+ Cocho de manta</button>';
   // peças e outros
-  h += '<div class="osub">Peças</div><div class="two">' + oPecas(R).map(function(x){ return oIn(x.n.split(' (')[0], x.v, "oGrava(function(o){o.pecas." + x.id + "=event.target.value})", String(x.sug)); }).join('') + '</div><p class="hint" style="margin-top:6px">Em branco usa o número do projeto: um registro e uma boia por bebedouro, e ventosa onde o caminho sobe e desce.</p>';
+  h += '<div class="osub">Peças</div>' + (function(){ var pc = oPecas(R).map(function(x){ return oIn(x.n.split(' (')[0], x.v, "oGrava(function(o){o.pecas." + x.id + "=event.target.value})", String(x.sug)); }); return '<div class="two">' + pc[0] + pc[1] + '</div><div class="two">' + pc[2] + pc[3] + '</div>'; })() + '<p class="hint" style="margin-top:6px">Em branco usa o número do projeto: um registro e uma boia por bebedouro, ventosa onde o caminho sobe e desce e emenda onde a linha passa de um rolo.</p>';
   h += '<div class="osub">Outros itens</div>' + o.extras.map(function(x, i){ return '<div class="linha"><input placeholder="ex.: bomba, bebedouro, mão de obra" value="' + esc(x.n || '') + '" oninput="oGrava(function(o){o.extras[' + i + '].n=event.target.value})"><div class="two" style="align-items:flex-end">' + oIn('Quantidade', x.q, 'oGrava(function(o){o.extras[' + i + '].q=event.target.value})') + oIn('Preço de cada (R$)', x.p, 'oGrava(function(o){o.extras[' + i + '].p=event.target.value})') + '<button type="button" class="mini" style="flex:none" onclick="oMuda(function(o){o.extras.splice(' + i + ',1)})">Tirar</button></div></div>'; }).join('') +
     '<button type="button" class="mini" style="margin-top:8px" onclick="oMuda(function(o){o.extras.push({n:\'\',q:\'1\',p:\'\'})})">+ Outro item</button>';
   $('orcEsc').innerHTML = h;
@@ -1601,7 +1605,7 @@ function orcTela(){
     par([pr('Cano 50 (R$ por barra)', 'c50', 'sem cotação'), pr('Metros por barra', 'barra')]) +
     '<div class="osub">Lona redonda (R$)</div>' + par([].concat.apply([], O_LONA.map(function(l){ return [pr(l.m3 + ' mil L à vista', l.id + 'v'), pr(l.m3 + ' mil L parcelado', l.id + 'c')]; }))) +
     '<div class="osub">Manta pra cocho (R$)</div>' + par([].concat.apply([], O_TIRA.map(function(t){ return [].concat.apply([], ['f', 'g'].map(function(e){ return [pr(t.n + ' · ' + O_ESP[e] + ' à vista', t.id + e + 'v'), pr(t.n + ' · ' + O_ESP[e] + ' parcelado', t.id + e + 'c')]; })); }))) +
-    '<div class="osub">Outros (R$)</div>' + par([pr('Tela (por metro)', 'tela'), pr('Poste ou tubo', 'kPoste'), pr('Cabo de aço (por metro)', 'kCabo'), pr('Esticador', 'kEstic'), pr('Clips', 'kClip'), pr('Presilha de nylon', 'kPres'), pr('Flange de saída', 'kFlan'), pr('Flange do dreno', 'kDreno'), pr('Manta do cavado (por m²)', 'manta'), pr('Registro', 'registro'), pr('Boia', 'boia'), pr('Ventosa', 'ventosa')]);
+    '<div class="osub">Outros (R$)</div>' + par([pr('Tela (por metro)', 'tela'), pr('Poste ou tubo', 'kPoste'), pr('Cabo de aço (por metro)', 'kCabo'), pr('Esticador', 'kEstic'), pr('Clips', 'kClip'), pr('Presilha de nylon', 'kPres'), pr('Flange de saída', 'kFlan'), pr('Flange do dreno', 'kDreno'), pr('Manta do cavado (por m²)', 'manta'), pr('Registro', 'registro'), pr('Boia', 'boia'), pr('Ventosa', 'ventosa'), pr('Emenda', 'emenda')]);
   orcResultado();
 }
 function orcResultado(){
@@ -1611,7 +1615,7 @@ function orcResultado(){
   if ($('orcTq')) { var tq = oTanque(o); $('orcTq').innerHTML = tq.diam && tq.alt > 0.1 ? '<p class="hint" style="margin-top:6px">Cheio até a boca cabe uns ' + fmt(Math.PI * tq.diam * tq.diam / 4 * tq.alt) + ' mil L. Com a água 10 cm abaixo da borda, uns ' + fmt(Math.PI * tq.diam * tq.diam / 4 * (tq.alt - 0.1)) + ' mil L.</p>' : ''; }
   h = '<div class="obs" style="margin:0 0 8px">' + oBt('À vista', o.pag === 'v', "oMuda(function(o){o.pag='v'})") + oBt('Parcelado', o.pag === 'c', "oMuda(function(o){o.pag='c'})") + '</div>';
   h += C.avisos.map(function(a){ return '<div class="st wa">' + esc(a) + '</div>'; }).join('');
-  if (C.itens.length) h += '<table style="margin-top:8px"><tr><th>Material</th><th style="text-align:right">Qtd.</th><th style="text-align:right">Total</th></tr>' + C.itens.map(function(i){ return '<tr><td>' + esc(i.n) + '</td><td class="n">' + fmt(i.q, i.d || 0) + ' ' + i.u + '</td><td class="n">' + (i.tot != null ? rs(i.tot) : '—') + '</td></tr>'; }).join('') + '<tr><td><b>' + (C.semPreco.length ? 'Total do que já tem preço' : 'Total') + '</b></td><td></td><td class="n">' + rs(C.total) + '</td></tr></table>';
+  if (C.itens.length) h += '<table style="margin-top:8px"><tr><th>Material</th><th style="text-align:right">Qtd.</th><th style="text-align:right">Total</th></tr>' + C.itens.map(function(i){ return '<tr><td>' + esc(i.n) + (i.s ? '<small class="osb">' + esc(i.s) + '</small>' : '') + '</td><td class="n">' + fmt(i.q, i.d || 0) + ' ' + i.u + '</td><td class="n">' + (i.tot != null ? rs(i.tot) : '—') + '</td></tr>'; }).join('') + '<tr><td><b>' + (C.semPreco.length ? 'Total do que já tem preço' : 'Total') + '</b></td><td></td><td class="n">' + rs(C.total) + '</td></tr></table>';
   if (C.semPreco.length) h += '<div class="st wa">Sem preço ainda: ' + esc(C.semPreco.join(', ')) + '. O total não conta esses itens.</div>';
   h += '<p class="hint" style="margin-top:8px">' + (o.pag === 'c' ? 'Parcelado muda a lona e a manta de cocho' + (oNum(oPrecos().desc) ? ' e tira o desconto da mangueira' : '') + '. ' : '') + (C.freteCocho ? 'Na manta de 0,5 mm pra cocho o frete é cobrado à parte e não está no total. ' : '') + (C.queda > 1 ? 'A maior queda da linha é de uns ' + fmt(Math.ceil(C.queda)) + ' m: pergunte na loja se a mangueira aguenta.' : '') + '</p>';
   $('orcRes').innerHTML = h; salvarPrj();
@@ -1624,18 +1628,18 @@ function orcPDF(comPreco){
   if (!C.itens.length) { alert('Escolha os materiais primeiro.'); return; }
   if (C.semLinha.length && !confirm('Falta escolher a mangueira de: ' + C.semLinha.join(', ') + '. Gerar o PDF assim mesmo?')) return;
   var logo = document.querySelector('.top .lg').src, faz = PRJ.faz || 'Fazenda', tit = comPreco ? 'Orçamento do bebedouro' : 'Lista pra cotação';
-  var css = '@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hd img{height:26px;filter:brightness(0) invert(1)}.hd small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700}.hd h1{margin:2px 0 0;font-size:16pt}h2{font-size:12pt;margin:14px 0 6px;color:#1f6b33}.kp{display:flex;gap:8px;margin-top:10px}.kp div{flex:1;background:#f3f6f2;border-radius:10px;padding:8px;text-align:center}.kp b{display:block;font-size:14pt;color:#1f6b33}.kp span{font-size:8pt;color:#6b7b6f}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9.5pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:5px 4px;vertical-align:top}.n{text-align:right;white-space:nowrap}ul{margin:4px 0;padding-left:16px}li{margin:3px 0;line-height:1.4}.av{background:#FFF6D6;color:#5c4500;border-radius:8px;padding:8px 10px;font-size:8.5pt;margin-top:10px}.rod{margin-top:12px;font-size:8pt;color:#6b7b6f;text-align:right}';
+  var css = 'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.osb{display:block;color:#6b7b6f;font-size:8pt;margin-top:2px}@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hd img{height:26px;filter:brightness(0) invert(1)}.hd small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700}.hd h1{margin:2px 0 0;font-size:16pt}h2{font-size:12pt;margin:14px 0 6px;color:#1f6b33}.kp{display:flex;gap:8px;margin-top:10px}.kp div{flex:1;background:#f3f6f2;border-radius:10px;padding:8px;text-align:center}.kp b{display:block;font-size:14pt;color:#1f6b33}.kp span{font-size:8pt;color:#6b7b6f}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9.5pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:5px 4px;vertical-align:top}.n{text-align:right;white-space:nowrap}ul{margin:4px 0;padding-left:16px}li{margin:3px 0;line-height:1.4}.av{background:#FFF6D6;color:#5c4500;border-radius:8px;padding:8px 10px;font-size:8.5pt;margin-top:10px}.rod{margin-top:12px;font-size:8pt;color:#6b7b6f;text-align:right}';
   var mt = C.linhas.reduce(function(s, l){ return s + l.L; }, 0), ob = [];
-  ob.push('Metros medidos no mapa' + (oNum(o.sobra) ? ', com ' + fmt(oNum(o.sobra)) + '% de sobra' : '') + '. Linha sem traçado foi medida em linha reta +10%.');
+  ob.push('Metros medidos no mapa. ' + (oNum(o.sobra) ? 'Na conta dos rolos entram mais ' + fmt(oNum(o.sobra)) + '% pra curva e emenda. ' : '') + 'Linha sem traçado foi medida em linha reta +10%.');
   if (C.queda > 1) ob.push((comPreco ? '' : 'Informar se a mangueira aguenta: ') + (comPreco ? 'A' : 'a') + ' maior queda da linha é de uns ' + fmt(Math.ceil(C.queda)) + ' m.');
   if (o.res === 'cavado') { var c = oCavado(o.cav); if (!c.erro) ob.push('Reservatório cavado de ' + fmt(+PRJ.vol) + ' L: fundo de ' + fmt(c.fundo, 1) + ' m, boca de ' + fmt(c.boca, 1) + ' m de lado e ' + fmt(oNum(o.cav.prof), 1) + ' m de fundura.'); }
   if (o.res === 'lona') { var tq = oTanque(o); if (tq.diam && tq.alt) ob.push('Tanque redondo de ' + fmt(tq.diam, 1) + ' m de diâmetro e ' + fmt(tq.alt, 1) + ' m de altura.'); else if (!comPreco) ob.push('Informar o diâmetro, a altura e a lista de material da estrutura da lona.'); else ob.push('A estrutura do tanque ainda não está toda contada.'); }
-  if (comPreco && C.temManta) ob.push('Lona e manta: prazo de entrega de 45 dias.' + (C.freteCocho ? ' Na manta de 0,5 mm pra cocho o frete é cobrado à parte.' : ''));
+  if (comPreco && C.temManta) ob.push((o.res !== 'lona' ? 'Manta' : o.cochos.length ? 'Lona e manta' : 'Lona') + ': prazo de entrega de 45 dias.' + (C.freteCocho ? ' Na manta de 0,5 mm pra cocho o frete é cobrado à parte.' : ''));
   if (comPreco && C.semPreco.length) ob.push('<b>Sem preço, fora do total:</b> ' + esc(C.semPreco.join(', ')) + '.');
   if (!comPreco) ob.push('Informar frete, prazo de entrega e validade do preço.');
   var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc('GPL ' + (comPreco ? 'Orcamento bebedouro' : 'Cotacao bebedouro') + ' - ' + faz + ' - ' + dataHoje().replace(/\//g, '-')) + '</title><style>' + css + '</style></head><body><div class="hd"><div><small>' + (comPreco ? 'ORÇAMENTO DO BEBEDOURO' : 'LISTA PRA COTAÇÃO') + '</small><h1>' + esc(faz) + '</h1></div><img src="' + logo + '"></div>' +
     '<div class="kp"><div><b>' + fmt(mt) + ' m</b><span>de linha no mapa</span></div><div><b>' + R.ls.length + '</b><span>bebedouro' + (R.ls.length === 1 ? '' : 's') + '</span></div><div><b>' + fmt((+PRJ.vol || 0) / 1000) + ' mil L</b><span>reservatório</span></div>' + (comPreco ? '<div><b>' + rs(C.total) + '</b><span>' + (C.semPreco.length ? 'parcial' : 'total') + (o.pag === 'v' ? ' à vista' : ' parcelado') + '</span></div>' : '') + '</div>' +
-    '<h2>' + (comPreco ? 'O que comprar' : 'Material') + '</h2><table><tr><th>Item</th><th class="n">Quantidade</th><th class="n">Preço</th><th class="n">Total</th></tr>' + C.itens.map(function(i){ return '<tr><td>' + esc(i.n) + '</td><td class="n">' + fmt(i.q, i.d || 0) + ' ' + i.u + '</td><td class="n">' + (comPreco ? (i.p != null ? rs(i.p) : '—') : 'R$ __________') + '</td><td class="n">' + (comPreco ? (i.tot != null ? rs(i.tot) : '—') : 'R$ __________') + '</td></tr>'; }).join('') + (comPreco ? '<tr><td><b>' + (C.semPreco.length ? 'Total do que já tem preço' : 'Total') + '</b></td><td></td><td></td><td class="n"><b>' + rs(C.total) + '</b></td></tr>' : '') + '</table>' +
+    '<h2>' + (comPreco ? 'O que comprar' : 'Material') + '</h2><table><tr><th>Item</th><th class="n">Quantidade</th><th class="n">Preço</th><th class="n">Total</th></tr>' + C.itens.map(function(i){ return '<tr><td>' + esc(i.n) + (i.s ? '<small class="osb">' + esc(i.s) + '</small>' : '') + '</td><td class="n">' + fmt(i.q, i.d || 0) + ' ' + i.u + '</td><td class="n">' + (comPreco ? (i.p != null ? rs(i.p) : '—') : 'R$ __________') + '</td><td class="n">' + (comPreco ? (i.tot != null ? rs(i.tot) : '—') : 'R$ __________') + '</td></tr>'; }).join('') + (comPreco ? '<tr><td><b>' + (C.semPreco.length ? 'Total do que já tem preço' : 'Total') + '</b></td><td></td><td></td><td class="n"><b>' + rs(C.total) + '</b></td></tr>' : '') + '</table>' +
     (comPreco ? '<h2>Linha por linha</h2><table><tr><th>De onde pra onde</th><th class="n">Metros</th><th>Material</th></tr>' + C.linhas.map(function(l){ var m = oMang(o.lin[l.id]); return '<tr><td>' + esc(l.cap ? l.nome : 'Reservatório até ' + l.nome) + '</td><td class="n">' + fmt(l.L) + ' m</td><td>' + (m ? esc(oNomeM(m)) : 'a escolher') + '</td></tr>'; }).join('') + '</table>' : '') +
     '<h2>Observações</h2><ul>' + ob.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' + (comPreco ? '<div class="av">Pré-orçamento. Confirme preço, frete e medida com o fornecedor antes de comprar.</div>' : '') + '<div class="rod">Rogério · Consultor GPL · ' + dataHoje() + '</div></body></html>';
   var w = window.open('', '_blank'); if (!w) { alert('Libere a abertura de janelas para gerar o PDF.'); return; }
@@ -1675,9 +1679,26 @@ function listarNuvem(){
     if (!j || !j.ok) { el.innerHTML = '<div class="st wa">Não consegui abrir a planilha agora. Confira a internet.</div>' + deNovo; return; }
     if (!j.lista.length) { el.innerHTML = '<p class="hint">Nenhum projeto salvo ainda. Depois de montar um, toque em "Salvar projeto" no fim da tela.</p>'; return; }
     el.innerHTML = j.lista.map(function(p){
-      return '<div class="linha" style="cursor:pointer" onclick="abrirNuvem(\'' + esc(p.id) + '\')"><div class="t"><b>' + esc(p.nome) + '</b><span class="pill ' + (p.tipo === 'cerca' ? 'wa' : 'ok') + '">' + (p.tipo === 'cerca' ? 'Cerca' : 'Bebedouro') + '</span></div><div class="d">' + esc(p.fazenda || '') + (p.fazenda ? ' · ' : '') + esc(p.atualizado) + '</div></div>';
+      return '<div class="linha" style="cursor:pointer" onclick="abrirNuvem(\'' + esc(p.id) + '\')"><div class="t"><b>' + esc(p.nome) + '</b><span class="pill ' + (p.tipo === 'cerca' ? 'wa' : 'ok') + '">' + (p.tipo === 'cerca' ? 'Cerca' : 'Bebedouro') + '</span></div><div class="d" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>' + esc(p.fazenda || '') + (p.fazenda ? ' · ' : '') + esc(dataLista(p.atualizado)) + '</span><button class="mini" style="padding:8px 12px;font-size:12px;flex:none;border-color:var(--ln);color:var(--mu)" data-id="' + esc(p.id) + '" data-nome="' + esc(p.nome) + '" onclick="event.stopPropagation();apagarNuvem(this)">Excluir</button></div></div>';
     }).join('');
   }).catch(function(){ el.innerHTML = '<div class="st wa">A planilha não respondeu. Confira a internet e tente de novo.</div>' + deNovo; });
+}
+function dataLista(t){   // a planilha às vezes devolve a data em inglês
+  t = String(t || '');
+  if (/^\d\d\//.test(t)) return t;
+  var d = new Date(t.replace(/\s*\(.*\)$/, '')); if (isNaN(d)) return t;
+  function z(n){ return (n < 10 ? '0' : '') + n; }
+  return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
+}
+function apagarNuvem(b){
+  var id = b.getAttribute('data-id'), nome = b.getAttribute('data-nome');
+  if (!id || !confirm('Excluir o projeto "' + nome + '"?\n\nEle sai da planilha e não dá pra desfazer.')) return;
+  b.disabled = true; b.textContent = 'Excluindo…';
+  function nao(t){ b.disabled = false; b.textContent = 'Excluir'; alert(t); }
+  projPost({ acao: 'apagar', id: id }).then(function(j){
+    if (j && j.ok) { if (PRJ && PRJ.idNuvem === id) { PRJ.idNuvem = ''; } listarNuvem(); }
+    else nao('Não excluiu: ' + ((j && j.erro) === 'senha' ? 'a senha não confere' : ((j && j.erro) || 'erro na planilha')) + '.');
+  }).catch(function(){ nao('Sem resposta da planilha. Toque em Atualizar pra ver se o projeto ainda está na lista.'); });
 }
 function salvarNuvem(daBarra){
   if (!V || !PRJ || !G || !F) return;
@@ -1876,7 +1897,7 @@ function gerarPDF(){
   var caps = R.caps.map(function(c){ return '<li><b>' + esc(nomeCurto(c.c.nome)) + '</b> até o reservatório: ~' + fmt(Math.round(c.L / 10) * 10) + ' m de mangueira, ' + (c.sobe > 0 ? 'a bomba sobe ~' + fmt(c.sobe, 1) + ' m.' : 'a água desce sozinha.') + '</li>'; }).join('');
   var pts = PRJ.pts.filter(function(p){ return p.tipo !== 'ref'; }).map(function(p){ return '<tr><td>' + esc(nomeCurto(p.nome)) + '</td><td>' + TIPOS[p.tipo] + '</td><td class="n">' + fmt(zP(p)) + ' m</td><td class="mu">' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6) + '</td></tr>'; }).join('');
   var titulo = 'GPL Projeto de Agua - ' + faz + ' - ' + dataHoje().replace(/\//g, '-');
-  var css = '@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+  var css = 'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@page{size:A4;margin:12mm}@media screen{body{max-width:186mm;margin:12px auto!important;padding:0 6px}}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.hd{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hd img{height:26px;filter:brightness(0) invert(1)}.hd small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700;letter-spacing:.5px}.hd h1{margin:2px 0 0;font-size:16pt}' +
     'h2{font-size:12pt;margin:14px 0 6px;color:#1f6b33}.kp{display:flex;gap:8px;margin-top:10px}.kp div{flex:1;background:#f3f6f2;border-radius:10px;padding:8px;text-align:center}.kp b{display:block;font-size:14pt;color:#1f6b33}.kp span{font-size:8pt;color:#6b7b6f}' +
     CSS_MAPAS + 'img.mapa{display:block;width:100%;max-height:135mm;object-fit:contain;border-radius:10px;margin-top:10px}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:9pt}th{text-align:left;color:#6b7b6f;font-size:8pt;border-bottom:1.5px solid #dfe6dd;padding:5px 4px}td{border-bottom:1px solid #e6ebe5;padding:6px 4px;vertical-align:top}td.n{text-align:right;white-space:nowrap}.mu{color:#6b7b6f;font-size:8pt}' +

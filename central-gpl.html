@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--v1:#1B5E20;--v2:#2E7D32;--v3:#4CAF50;--v7:#E8F5E9;--vd:#123d1d;--vm:#1f6b33;--vc:#3f8f3a;--v5:#8BC34A;--bg:#f3f6f2;--card:#fff;--line:#e6ebe5;--ink:#1c241c;--muted:#5f6b60;--warn:#c9820a;--danger:#c0392b}
+:root{--v1:#1B5E20;--v2:#2E7D32;--v3:#4CAF50;--v7:#E8F5E9;--vd:#123d1d;--vm:#1f6b33;--vc:#3f8f3a;--v5:#8BC34A;--bg:#f3f6f2;--card:#fff;--line:#e6ebe5;--ink:#1c241c;--muted:#5f6b60;--warn:#c9820a;--danger:#8a5a00}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
 .top{background:linear-gradient(140deg,var(--vd),var(--vm) 70%,var(--vc));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
@@ -28,12 +28,12 @@ body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);
 .item{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #eef2ed}
 .item:last-child{border-bottom:0}
 .ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#f1f4ef;color:var(--muted)}
-.ico.warn{background:#fff4e0;color:var(--warn)}.ico.err{background:#fdecea;color:var(--danger)}.ico.ok{background:var(--v7);color:var(--v1)}
+.ico.warn{background:#fff4e0;color:var(--warn)}.ico.err{background:#fff2dc;color:var(--danger)}.ico.ok{background:var(--v7);color:var(--v1)}
 .ico svg{width:19px;height:19px}
 .it1{font-size:15px;font-weight:700}.it2{font-size:13px;color:var(--muted);margin-top:2px}
 .acts{display:flex;gap:6px;flex-shrink:0;align-items:center}
 .pill{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.2px;padding:4px 10px;border-radius:20px;white-space:nowrap}
-.pill.ok{background:#E8F5E9;color:#2E7D32}.pill.wa{background:#FFF3E0;color:#E65100}.pill.er{background:#FDECEA;color:#B71C1C}
+.pill.ok{background:#E8F5E9;color:#2E7D32}.pill.wa{background:#FFF3E0;color:#E65100}.pill.er{background:#FFF2DC;color:#8a5a00}
 @media(max-width:700px){.acts .pill{display:none}}
 button{font:inherit;cursor:pointer}
 .b{border:1.5px solid #c9d6c7;background:#fff;color:var(--v1);border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700}
@@ -51,7 +51,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--vm)}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px}
 .kpi{background:#f4f7f3;border-radius:10px;padding:9px 10px}.kpi .k1{font-size:12px;color:var(--muted)}.kpi .k2{font-size:18px;font-weight:900;margin-top:2px}
 .feito{text-decoration:line-through;color:#9aa59a}
-.erro{background:#fdecea;color:var(--danger);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;margin-bottom:10px}
+.erro{background:#FFF8E1;color:var(--danger);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;margin-bottom:10px}
 .dia{font-size:13px;font-weight:800;color:var(--v1);margin:12px 2px 4px}
 /* notebook: abas no topo, Rotina larga com coluna ao lado, cartões que recolhem */
 .abasTop{display:none;gap:4px;margin-left:14px}.abasTop span{padding:8px 14px;border-radius:9px;font-size:13px;color:rgba(255,255,255,.7);cursor:pointer;font-weight:700}.abasTop span:hover{background:rgba(255,255,255,.08)}.abasTop span.on{background:rgba(255,255,255,.16);color:#fff;font-weight:700}
@@ -64,9 +64,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--vm)}
 .lcard h4{margin:0;padding:12px 0;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--v1);display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
 .lcard .lc{padding-bottom:8px}.lcard.fech .lc{display:none}
 .pz{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #f0f3ef}.pz:last-child{border:0}.pz .d{width:46px;flex:none;text-align:center;border-radius:9px;background:#f3f6f2;padding:5px 0;font-size:11px;color:var(--muted)}.pz .d b{display:block;font-size:17px;color:var(--ink)}
-.pz .x{font-size:13.5px;font-weight:700;min-width:0}.pz .x small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:1px}.pz.urg .d{background:#fff2dc}.pz.urg .d b{color:#8a5a00}.pz.atr .d{background:#fdecea}.pz.atr .d b{color:var(--danger)}
+.pz .x{font-size:13.5px;font-weight:700;min-width:0}.pz .x small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:1px}.pz.urg .d{background:#fff2dc}.pz.urg .d b{color:#8a5a00}.pz.atr .d{background:#fff2dc}.pz.atr .d b{color:var(--danger)}
 .ev{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #f0f3ef;font-size:13px}.ev:last-child{border:0}.ev small{color:var(--muted);white-space:nowrap}
+.fz-g{display:block}.gsis{margin-bottom:12px}.gsis>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;font-weight:800;font-size:15px}.gsis>summary::-webkit-details-marker{display:none}.gsis[open]>summary{margin-bottom:10px}.gsis summary small{font-weight:500;color:var(--muted);font-size:12.5px}
+button.sis{font:inherit;text-align:left;cursor:pointer}
 @media(min-width:1000px){
+  .fz-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.larga .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   .abasTop{display:flex}.wrap .abas{display:none}
   .top{padding:8px 18px 0}.top button{margin-bottom:8px}
   .abasTop span{border-radius:0;padding:15px 14px 12px;border-bottom:3px solid transparent;font-size:12px;letter-spacing:.5px;text-transform:uppercase}
@@ -79,6 +82,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--vm)}
 </head>
 <body>
 <div class="top"><img src="icone-caixa-gpl.png" alt=""><div><div class="t1">Central GPL</div><div class="t2" id="topSub"></div></div><div class="abasTop" id="topAbas"></div><div class="sp"></div>
+  <button id="btAjustes" onclick="irAba('ajustes')" style="display:none">Ajustes</button>
   <button id="btAtualizar" onclick="carregarTudo(true)" style="display:none">Atualizar</button></div>
 <div class="wrap" id="app"></div>
 
@@ -126,6 +130,7 @@ var SISTEMAS=[
   ["Máquinas · Estrela","https://gestaopecuarialucrativa-dotcom.github.io/App_Maquinas/","Frota e serviços"],
   ["Consultoria e vendas"],
   ["Previsão de chuva","previsao.html","Vídeo da semana pros stories"],
+  ["Responder cliente","#responder","Ajuda a responder mensagem de lead"],
   ["Funil da consultoria","funil-gpl.html","Leads e contatos"],
   ["Diagnóstico gratuito","levantamento_instagram.html","Levantamento do lead"],
   ["Teste de gestão","checklist-auditoria.html","Checklist do produtor"],
@@ -206,7 +211,7 @@ async function carregarTudo(forcar){
   var c=cfg(); D.erros=[];
   $("topSub").textContent="atualizando…";
   // ajustes salvos em outro aparelho (ex.: contatos do WhatsApp cadastrados no notebook) chegam no celular também
-  central("config_ler").then(function(r){ if(r&&r.ok&&r.config&&r.config.fazendas){ var antes=JSON.stringify(L.config||null); L.config=r.config; salvarL(); if(JSON.stringify(r.config)!==antes) render(); } }).catch(function(){});
+  central("config_ler").then(function(r){ if(r&&r.ok&&r.config&&r.config.fazendas){ var antes=JSON.stringify(L.config||null); L.config=r.config; salvarL(); if(JSON.stringify(r.config)!==antes) fzdRender(); } }).catch(function(){});
   var tarefas=[ central("agenda_ler").then(function(r){ if(!r||!r.ok) throw new Error(r&&r.msg||"agenda"); D.agenda=r.itens||[]; })
     .catch(function(e){ D.erros.push("Agenda: "+e.message); }) ];
   tarefas.push(central("tabela_ler","&tabela=Rotina").then(function(r){ if(!r||!r.ok) throw new Error(r&&r.msg||"rotina"); D.rotina=r.itens||[]; }).catch(function(e){ D.erros.push("Rotina: "+e.message); }));
@@ -214,20 +219,20 @@ async function carregarTudo(forcar){
   // boletim semanal: o app da fazenda grava cada boletim gerado (aba 📰 Boletins); a Central só lê (acao boletins_ler, Code.gs do app v4.45+)
   c.fazendas.forEach(function(f){ if(!f.app) return; tarefas.push(jsonp(f.app+"?acao=boletins_ler",20000).then(function(r){ D.boletins[f.nome]=(r&&r.ok&&r.itens)?r.itens:null; }).catch(function(){ D.boletins[f.nome]=null; })); });
   // última pesagem de cada fazenda (tela Hoje)
-  c.fazendas.forEach(function(f){ if(!f.pesagem) return; tarefas.push(jsonp(f.pesagem+"?acao=pesagem_datas&token=&fazenda="+encodeURIComponent(f.nome),20000).then(function(r){ var ds=(r&&r.datas)||[]; D.pes[f.nome]=ds.length?ds[0].data:""; }).catch(function(){ D.pes[f.nome]=null; })); });
+  c.fazendas.forEach(function(f){ if(!f.pesagem) return; tarefas.push(jsonp(f.pesagem+"?acao=pesagem_datas&token=&fazenda="+encodeURIComponent(f.nome),20000).then(function(r){ var ds=(r&&r.datas)||[]; D.pes[f.nome]=ds.length?ds[0].data:""; }).catch(function(){ D.pes[f.nome]=D.pes[f.nome]||null; })); });
   tarefas.push(central("tabela_ler","&tabela=Envios").then(function(r){ D.envios=(r&&r.ok&&r.itens)||[]; }).catch(function(){}));
   tarefas.push(central("tabela_ler","&tabela=Visitas").then(function(r){ D.visitas=(r&&r.ok&&r.itens)||[]; }).catch(function(){}));   // backend v1.10
   // vaqueiro (backend v1.6): mensagens do campo e cadastro dos vaqueiros; sem v1.6 só fica vazio
   tarefas.push(central("tabela_ler","&tabela=Vaqueiro").then(function(r){ D.vaq=(r&&r.ok&&r.itens)||[]; }).catch(function(){}));
   // backend v1.9: o que o vaqueiro registrou no app do campo (morte, doente, nascimento); sem v1.9 só fica vazio
-  tarefas.push(central("tabela_ler","&tabela=Campo").then(function(r){ D.campo=(r&&r.ok&&r.itens)||[]; }).catch(function(){ D.campo=[]; }));
+  tarefas.push(central("tabela_ler","&tabela=Campo").then(function(r){ D.campo=(r&&r.ok&&r.itens)||[]; }).catch(function(){ D.campo=D.campo||[]; }));
   tarefas.push(central("vaqueiros_ler").then(function(r){ if(r&&r.ok&&r.itens){ D.vaqueiros=r.itens; D.vaqLido=true; D.meuCanal=r.canal||""; } }).catch(function(){}));   // sem v1.3 só fica vazio
   await Promise.all(tarefas);
-  D.quando=new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  if(!D.erros.length) D.quando=new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
   L.cache={agenda:D.agenda,rotina:D.rotina,plano:D.plano,quando:D.quando,dia:hoje()}; salvarL();
-  $("topSub").textContent="atualizado "+D.quando;
-  render();
-  carregarAvisos();
+  $("topSub").textContent=D.erros.length?"":"atualizado "+D.quando;
+  fzdRender();
+  Promise.all([carregarAvisos(),fzdChuva()]).then(function(){ if(Object.keys(D.app).length&&!AV.erro&&!D.erros.length) fzdGuardar(); if(ABA==="fazenda"||ABA==="hoje") fzdRender(); fzdMandar(); });
   if(!D.erros.some(function(e){ return /^Agenda/.test(e); })) garantirLembretesCP();
 }
 async function carregarFazenda(f){
@@ -317,7 +322,7 @@ function alertas(){
    ===================================================================== */
 var ABA="hoje";
 /* aba Anotar = a página "Anotar no campo" (funciona sem internet); Sistemas fica no menu do notebook */
-function irAba(a){ if(a==="anotar"){ location.href="campo-gpl.html"; return; } ABA=a; render(); window.scrollTo(0,0); }
+function irAba(a){ if(a==="anotar"){ location.href="campo-gpl.html"; return; } if(a==="visita") a="fazenda"; ABA=a; render(); window.scrollTo(0,0); }
 /* v12/2026 — ESCOLHER A FAZENDA no alto (Todas · Estrela · Canaã…): cada aba mostra só a fazenda escolhida; cada fazenda tem a sua cor */
 var FZSEL=(function(){ try{ return localStorage.getItem("gpl_central_fzsel")||""; }catch(e){ return ""; } })();
 var FZ_CORES=["#2e7d32","#c79a2b","#3a6fb0","#7a5fb0","#2a8a8a","#8a6a3a"];
@@ -327,26 +332,28 @@ function fzOk(nome){ var s=fzSel(); return !s||!nome||nome===s; }   /* o que nã
 function fzCor(nome){ var i=fzLista().indexOf(nome); return FZ_CORES[(i<0?0:i)%FZ_CORES.length]; }
 function fzCurto(nome){ return String(nome||"").replace(/^fazenda\s+/i,""); }
 function fzTag(nome){ if(!nome||fzSel()||fzLista().length<2) return ""; var c=fzCor(nome); return ' <span style="display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:'+c+'1f;color:'+c+'">'+esc(fzCurto(nome))+'</span>'; }
-function fzEscolher(n){ FZSEL=n; try{ localStorage.setItem("gpl_central_fzsel",n); }catch(e){} PL_FAZ=n; VIS.fi=0; render(); window.scrollTo(0,0); }
+function fzEscolher(n){ FZSEL=n; try{ localStorage.setItem("gpl_central_fzsel",n); }catch(e){} PL_FAZ=n; if(n) FZD.nome=n; render(); window.scrollTo(0,0); }
 function fzBarra(){ var L=fzLista(); if(L.length<2) return ""; var s=fzSel();
   var chip=function(nome,txt){ var on=(nome===s), c=nome?fzCor(nome):""; return '<button onclick="fzEscolher(\''+esc(nome).replace(/'/g,"\\'")+'\')" style="flex:none;display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px;cursor:pointer;border:1.5px solid '+(on?(c||'var(--v1)'):'#cfdacb')+';background:'+(on?(c?c+'1a':'#e7f3e9'):'#fff')+';color:#16261a">'+(c?'<i style="width:10px;height:10px;border-radius:50%;background:'+c+';display:inline-block"></i>':'')+esc(txt)+'</button>'; };
   return '<div style="display:flex;gap:8px;overflow-x:auto;margin:0 2px 12px;padding-bottom:2px">'+chip("","Todas")+L.map(function(n){ return chip(n,fzCurto(n)); }).join("")+'</div>'; }
 function render(){
   var app=$("app");
-  if(!L.url||!L.senha){ app.innerHTML=telaEntrar(); $("btAtualizar").style.display="none"; $("topAbas").innerHTML=""; return; }
-  $("btAtualizar").style.display="";
-  var abasT=[["hoje","Hoje"],["rotina","Rotina"],["responder","Responder"],["plano","Plano"],["sistemas","Sistemas"],["ajustes","Ajustes"]];
-  var marcada=function(k){ return ABA===k||(k==="rotina"&&(ABA==="reuniao"||ABA==="campo"))||(k==="hoje"&&(ABA==="agenda"||ABA==="vaqueiro"||ABA==="visita")); };
+  if(!L.url||!L.senha){ app.innerHTML=telaEntrar(); $("btAtualizar").style.display="none"; $("btAjustes").style.display="none"; $("topAbas").innerHTML=""; return; }
+  $("btAtualizar").style.display=""; $("btAjustes").style.display="";
+  var abasT=[["hoje","Hoje"],["fazenda","Fazenda"],["rotina","Rotina"],["plano","Plano"],["sistemas","Sistemas"]];
+  var marcada=function(k){ return ABA===k||(k==="rotina"&&(ABA==="reuniao"||ABA==="campo"))||(k==="hoje"&&ABA==="agenda")||(k==="fazenda"&&ABA==="vaqueiro")||(k==="sistemas"&&ABA==="responder"); };
   var h='<div class="abas">'+abasT.map(function(a){ return '<div class="aba'+(marcada(a[0])?' on':'')+'" onclick="irAba(\''+a[0]+'\')">'+a[1]+'</div>'; }).join("")+'</div>';
   $("topAbas").innerHTML=abasT.map(function(a){ return '<span class="'+(marcada(a[0])?'on':'')+'" onclick="irAba(\''+a[0]+'\')">'+a[1]+'</span>'; }).join("");
-  app.className="wrap"+(ABA==="rotina"||ABA==="reuniao"||ABA==="plano"||ABA==="hoje"?" larga":"");
-  if(ABA==="agenda"||ABA==="vaqueiro"||ABA==="visita") h+='<div style="margin:0 2px 10px"><button class="b g" onclick="irAba(\'hoje\')">‹ Voltar pro Hoje</button></div>';
-  if(/^(hoje|rotina|plano|agenda|vaqueiro|visita)$/.test(ABA)) h+=fzBarra();
-  if(D.erros.length) h+='<div class="erro">'+D.erros.map(esc).join("<br>")+'</div>';
+  app.className="wrap"+(ABA==="rotina"||ABA==="reuniao"||ABA==="plano"||ABA==="hoje"||ABA==="fazenda"||ABA==="sistemas"?" larga":"");
+  var volta={agenda:["hoje","Hoje"],vaqueiro:["fazenda","Fazenda"],responder:["sistemas","Sistemas"]}[ABA];
+  if(volta) h+='<div style="margin:0 2px 10px"><button class="b g" onclick="irAba(\''+volta[0]+'\')">‹ '+volta[1]+'</button></div>';
+  if(/^(hoje|rotina|plano|agenda|vaqueiro)$/.test(ABA)) h+=fzBarra();
+  if(D.erros.length&&(navigator.onLine===false||D.erros.every(function(e){ return /sem conexão|demorou/.test(e); }))) h+='<div class="mini" style="background:#FFF8E1;color:#5c4300;border-radius:10px;padding:10px 12px;margin-bottom:10px">Sem internet. Mostrando o que ficou guardado neste aparelho.</div>';
+  else if(D.erros.length) h+='<div class="erro">'+D.erros.map(esc).join("<br>")+'</div>';
   if(ABA==="campo"){ app.innerHTML=telaCampo(); return; }
   if(ABA==="reuniao"){ app.innerHTML=telaReuniao(); return; }
-  if(ABA==="hoje") h+=telaHojeGPL(); else if(ABA==="rotina") h+=telaRotina(); else if(ABA==="plano") h+=telaPlano(); else if(ABA==="responder") h+=telaResponder(); else if(ABA==="agenda") h+=telaAgenda();
-  else if(ABA==="sistemas") h+=telaSistemas(); else if(ABA==="vaqueiro") h+=telaVaqueiro(); else if(ABA==="visita") h+=telaVisita(); else h+=telaAjustes()+telaVaqAjustes();
+  if(ABA==="hoje") h+=telaHojeGPL(); else if(ABA==="fazenda") h+=telaFazenda(); else if(ABA==="rotina") h+=telaRotina(); else if(ABA==="plano") h+=telaPlano(); else if(ABA==="responder") h+=telaResponder(); else if(ABA==="agenda") h+=telaAgenda();
+  else if(ABA==="sistemas") h+=telaSistemas(); else if(ABA==="vaqueiro") h+=telaVaqueiro(); else h+=telaAjustes()+telaVaqAjustes();
   app.innerHTML=h;
 }
 /* =====================================================================
@@ -530,7 +537,6 @@ function hjEntregas(f,fi){
                    (2) mesma praga no mesmo pasto de novo em menos de 90 dias (aplicação nova nos últimos 60 dias).
    "Olhei" grava na aba Visitas da Central (backend v1.10); a foto vai pro Drive (arquivo_salvar).
    ===================================================================== */
-var VIS={ fi:0, aberto:"", fotos:[], salvando:false, erro:"" };
 var ICO_FOLHA='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19l7-7"/></svg>';
 var ICO_ALERTA='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
 var ICO_CAM='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -548,7 +554,7 @@ function visItens(f){
   var rod={};   // chave pasto|praga -> lista de aplicações
   dias.forEach(function(x){ var k=x.k+"|"+x.praga, L1=rod[k]||(rod[k]=[]), u=L1[L1.length-1];
     if(u&&visDias(u.fim,x.dt)<=7){ u.fim=x.dt; } else L1.push({pasto:x.pasto, praga:x.praga, ini:x.dt, fim:x.dt}); });
-  var feito={}; (D.visitas||[]).forEach(function(v){ if(v&&v.id) feito[v.id]=1; });
+  var feito={}; visTodas().forEach(function(v){ if(v&&v.id) feito[v.id]=1; });
   var out=[];
   Object.keys(rod).forEach(function(k){
     var L1=rod[k], u=L1[L1.length-1], n=visDias(u.fim,h);
@@ -562,63 +568,226 @@ function visItens(f){
   out.sort(function(a,b){ return (a.warn-b.warn)||(b.dias-a.dias); });
   return out;
 }
-function visTotal(){ var n=0; cfg().fazendas.forEach(function(f){ if(!fzOk(f.nome)) return; var L1=visItens(f); if(L1) n+=L1.length; }); return n; }
-function visBotao(){ var n=visTotal(); return n?'<button class="b p" onclick="VIS.aberto=\'\';VIS.fotos=[];VIS.erro=\'\';irAba(\'visita\')" style="display:inline-flex;align-items:center;gap:6px">'+ICO_FOLHA+' Visita na fazenda · '+n+'</button>':''; }
-function telaVisita(){
-  var c=cfg(), fz=c.fazendas.filter(function(f){ return f.app && fzOk(f.nome); }); if(VIS.fi>=fz.length) VIS.fi=0;
-  var f=fz[VIS.fi], itens=f?visItens(f):null, p=hoje().split("-");
-  var x='<div class="card"><div class="ch" style="font-size:15px">Visita na fazenda<span>'+p[2]+'/'+p[1]+'</span></div>';
-  if(fz.length>1) x+='<div class="lbl" style="margin-top:4px">Fazenda</div><select onchange="VIS.fi=+this.value;VIS.aberto=\'\';render()">'+fz.map(function(z,i){ return '<option value="'+i+'"'+(i===VIS.fi?' selected':'')+'>'+esc(z.nome)+'</option>'; }).join("")+'</select>';
-  else if(f) x+='<div class="mini" style="padding:0 0 2px;font-weight:700">'+esc(f.nome)+'</div>';
-  x+='<div class="mini" style="padding:10px 0 2px">Herbicida com 60 dias ou mais, ainda não olhado. Olhou, marca e sai da lista.</div>';
-  if(!f) return x+'<div class="vazio">Nenhuma fazenda com app ligado nos Ajustes.</div></div>';
-  if(!itens) return x+'<div class="vazio">'+(AV.carregando?'Lendo o app da fazenda…':(AV.erro||'Sem dados do app da fazenda.'))+'</div></div>';
-  if(!itens.length) return x+'<div class="vazio">Nada na época de olhar nesta fazenda.</div></div>';
-  x+=itens.map(function(it){ var ab=VIS.aberto===it.id;
-    return '<div class="item" style="flex-wrap:wrap"><div class="ico'+(it.warn?' warn':'')+'">'+(it.warn?ICO_ALERTA:ICO_FOLHA)+'</div><div style="flex:1;min-width:0"><div class="it1">'+esc(it.t)+'</div><div class="it2">'+esc(it.s)+'</div></div>'
-      +'<div class="acts">'+(ab?'':'<button class="b p" onclick="visAbrir(\''+esc(it.id).replace(/'/g,"\\'")+'\')">Olhei</button>')+'</div>'
-      +(ab?'<div style="flex-basis:100%;background:#F1F8E9;border-radius:12px;padding:10px 12px;margin-top:8px">'
-        +'<div class="lbl" style="margin-top:0">Como estava? (opcional)</div><textarea id="visObs" rows="2" placeholder="Ex.: rebrotou pouco no canto da cerca"></textarea>'
-        +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="b" onclick="visFoto()" style="display:inline-flex;align-items:center;gap:6px">'+ICO_CAM+' Foto</button>'
-        +(VIS.fotos.length?'<span class="mini">'+VIS.fotos.length+' foto'+(VIS.fotos.length>1?'s':'')+'</span>':'')
-        +'<span style="flex:1"></span><button class="b g" onclick="VIS.aberto=\'\';VIS.fotos=[];render()">Cancelar</button><button class="b p" onclick="visSalvar()"'+(VIS.salvando?' disabled':'')+'>'+(VIS.salvando?'Salvando…':'Salvar')+'</button></div>'
-        +(VIS.erro?'<div class="mini" style="color:#8a6d00;margin-top:6px">'+esc(VIS.erro)+'</div>':'')+'</div>':'')+'</div>';
-  }).join("");
-  return x+'<div style="height:6px"></div></div>';
-}
-function visAbrir(id){ VIS.aberto=id; VIS.fotos=[]; VIS.erro=""; render(); var o=$("visObs"); if(o) o.focus(); }
-function visFoto(){ var o=$("visObs"), txt=o?o.value:""; var i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.multiple=true;
-  i.onchange=function(){ VIS.fotos=VIS.fotos.concat(Array.prototype.slice.call(i.files||[])); render(); var o2=$("visObs"); if(o2) o2.value=txt; }; i.click(); }
 function visReduz(file){ return new Promise(function(res){   // foto do celular reduzida (lado maior 1600 px, JPEG) pra subir rápido
   var u=URL.createObjectURL(file), im=new Image();
   im.onload=function(){ var k=Math.min(1,1600/Math.max(im.width,im.height)), cv=document.createElement("canvas"); cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k);
     cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height); URL.revokeObjectURL(u); res(cv.toDataURL("image/jpeg",0.82).split(",")[1]); };
   im.onerror=function(){ URL.revokeObjectURL(u); var r=new FileReader(); r.onload=function(){ res(String(r.result).split(",")[1]||""); }; r.readAsDataURL(file); };
   im.src=u; }); }
-async function visSalvar(){
-  var c=cfg(), fz=c.fazendas.filter(function(f){ return f.app && fzOk(f.nome); }), f=fz[VIS.fi]; if(!f) return;
-  var it=(visItens(f)||[]).filter(function(x){ return x.id===VIS.aberto; })[0]; if(!it) return;
-  var obs=($("visObs")||{}).value||""; VIS.salvando=true; VIS.erro=""; render(); var o=$("visObs"); if(o) o.value=obs;
-  try{
-    var links=[];
-    for(var i=0;i<VIS.fotos.length;i++){
-      var nome="visita-"+hoje()+"-"+visChave(it.pasto).replace(/[^A-Z0-9]/g,"")+"-"+Date.now()+"-"+(i+1)+".jpg";
-      var r=await centralPost("arquivo_salvar",{ nome:nome, tipo:"image/jpeg", fazenda:f.nome, b64:await visReduz(VIS.fotos[i]) });
-      links.push(r.url);
-    }
-    var novo={ id:it.id, fazenda:f.nome, pasto:it.pasto, praga:it.praga, aplicado:it.aplicado, tipo:it.tipo, olhado:hoje(), obs:obs.trim(), foto:links.join(" ") };
-    await centralPost("tabela_salvar",{ tabela:"Visitas", itens:[novo] });
-    D.visitas=D.visitas.concat([novo]); VIS.aberto=""; VIS.fotos=[]; VIS.salvando=false; render();
-  }catch(e){ VIS.salvando=false; VIS.erro="Não salvou: "+e.message+". Confira a internet e toque em Salvar de novo."; render(); var o3=$("visObs"); if(o3) o3.value=obs; }
+/* =====================================================================
+   FAZENDA (16/12/2026) — "Vou pra fazenda": o que resolver, o que olhar no campo e o que o vaqueiro mandou.
+   - Só LÊ o app da fazenda. O "Olhei" grava na aba Visitas da Central (a mesma da rebrota).
+   - Sem internet: os dados da última vez ficam guardados no aparelho (IndexedDB) e o "Olhei"
+     (com foto e observação) entra numa fila que é enviada quando o sinal volta.
+   ===================================================================== */
+var FZD={ nome:"", aberto:"", fotos:[], pragas:false, feitos:false, fila:[], mandando:false, msg:"", foto:"", chuva:{} };
+var ICO_OLHO='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+
+/* ---------- guardado no aparelho (IndexedDB) ---------- */
+function bdAbrir(){ return new Promise(function(ok,nao){ if(!window.indexedDB){ nao(new Error("sem banco")); return; }
+  var r=indexedDB.open("gpl_central",1);
+  r.onupgradeneeded=function(){ r.result.createObjectStore("kv"); r.result.createObjectStore("fila",{keyPath:"id"}); };
+  r.onsuccess=function(){ ok(r.result); }; r.onerror=function(){ nao(r.error); }; }); }
+async function bdFaz(loja,modo,fn){ var b=await bdAbrir();
+  return new Promise(function(ok,nao){ var t=b.transaction(loja,modo), q=fn(t.objectStore(loja));
+    t.oncomplete=function(){ b.close(); ok(q&&q.result); }; t.onerror=t.onabort=function(){ b.close(); nao(t.error||new Error("não guardou")); }; }); }
+async function fzdGuardar(){
+  if(!Object.keys(D.app).length) return;
+  try{ await bdFaz("kv","readwrite",function(s){ return s.put({ app:D.app, pes:D.pes, plano:D.plano, agenda:D.agenda, rotina:D.rotina, vaq:D.vaq, campo:D.campo||[], visitas:D.visitas, chuva:FZD.chuva, em:new Date().toISOString() },"foto"); }); FZD.foto=""; }catch(e){}
 }
+async function fzdAbrirGuardado(){
+  try{ FZD.fila=(await bdFaz("fila","readonly",function(s){ return s.getAll(); }))||[]; }catch(e){}
+  try{ var g=await bdFaz("kv","readonly",function(s){ return s.get("foto"); });
+    if(g&&!Object.keys(D.app).length){ D.app=g.app||{}; FZD.chuva=g.chuva||{}; FZD.foto=g.em;
+      ["plano","agenda","rotina","vaq","campo","visitas"].forEach(function(k){ if(!(D[k]||[]).length) D[k]=g[k]||[]; });
+      Object.keys(g.pes||{}).forEach(function(k){ if(!D.pes[k]) D.pes[k]=g.pes[k]; }); }
+  }catch(e){}
+  if(D.app&&Object.keys(D.app).length) render();
+  fzdMandar();
+}
+
+/* ---------- o que já foi olhado (planilha + fila deste aparelho) ---------- */
+function visTodas(){ var f=FZD.fila.map(function(x){ return x.v; }), ids={}; f.forEach(function(v){ ids[v.id]=1; });
+  return (D.visitas||[]).filter(function(v){ return v&&!ids[v.id]; }).concat(f); }
+/* base = assunto; vale = por quantos dias o "Olhei" tira da lista */
+function fzdOlhado(base,vale){ var h=hoje(); return visTodas().some(function(v){ if(String(v.id).indexOf(base+"#")!==0) return false; var n=difDias(String(v.olhado||"").slice(0,10),h); return n>=0&&n<vale; }); }
+
+/* ---------- contas (só leitura) ---------- */
+var PASTO_NOVO={ "Fazenda Estrela":{ PA05:"M5/P1", PA06:"M5/P2", PA07:"M5/P3" } };   // mesmos nomes do mapa do app
+function fzdPasto(f,p){ var k=visChave(p); return (PASTO_NOVO[f.nome]||{})[k]||String(p||""); }
+function fzdLotes(L1){ var n=function(s){ var m=String(s).match(/\d+/); return m?+m[0]:999; };
+  L1=L1.slice().sort(function(a,b){ return n(a)-n(b); }).map(function(s){ return s.replace(/^Lote\s+/i,""); });
+  return (L1.length>1?"Lotes ":"Lote ")+(L1.length>1?L1.slice(0,-1).join(", ")+" e "+L1[L1.length-1]:L1[0]); }
+function dCurta(iso){ return String(iso).slice(8,10)+"/"+String(iso).slice(5,7); }
+function fzdTratos(S,lote){ var m={}; (S.rT||[]).forEach(function(r){ if(!r||r._apagado||r.tipo!=="trato"||hjLote(r.lote||r.co)!==lote) return;
+    var d=String(r.dt||"").slice(0,10); if(d.length!==10) return; if(!m[d]) m[d]={ dt:d, sacos:0, sit:"" }; m[d].sacos+=parseFloat(r.q||r.qtd)||0; if(r.sit) m[d].sit=String(r.sit); });
+  return Object.keys(m).sort().map(function(d){ return m[d]; }); }
+function fzdMonta(f){
+  var S=D.app[f.nome]; if(!S) return null;
+  var h=hoje(), Z=hjFazenda(f), res=[], olhar=[], app="abrir('"+hjFazApp(f)+"')";
+  var lotes=(S.LOTES||[]).filter(function(l){ return (parseFloat(l.qtd)||0)>0 && (!l.faz||l.faz===f.nome); });
+  var nomes={}; lotes.forEach(function(l){ nomes[l.nome]=1; });
+  // 1) lote sem trato
+  Z.semTrato.forEach(function(x){ res.push({ t:x.lote+": "+x.dias+" dias sem trato", s:x.desde+". Confira com o vaqueiro.", b:["Abrir app",app] }); });
+  // 2) orientação: trato antes da hora, sem resposta e vencendo
+  var venc={};
+  Object.keys(S.ORIENT||{}).forEach(function(k){ var o=S.ORIENT[k], lote=k.split("||")[0]; if(!o||!o.dt||!nomes[lote]) return;
+    var dt=String(o.dt).slice(0,10), vence=somaDias(dt,30), n=difDias(h,vence); if(n<0) return;
+    var fr=parseInt(o.freq,10)||1, T=fzdTratos(S,lote).filter(function(x){ return x.dt>=dt; }), a=T[T.length-2], b=T[T.length-1], txt="";
+    if(fr>1&&a&&b&&difDias(a.dt,b.dt)<fr&&difDias(b.dt,h)<=4&&new Date(b.dt+"T12:00:00").getDay()!==6) txt="Foi trato dia "+dCurta(a.dt)+" e dia "+dCurta(b.dt)+". Sua orientação é "+(fr===2?"dia sim, dia não":"a cada "+fr+" dias")+".";
+    var semResp=o.pedir&&!o.resp&&difDias(dt,h)>=2;
+    if(txt) res.push({ t:lote+": trato antes da hora", s:txt+(semResp?" O vaqueiro ainda não respondeu a orientação de "+dCurta(dt)+".":""), b:["Abrir app",app] });
+    else if(semResp) res.push({ t:lote+": orientação sem resposta", s:"Mandada em "+dCurta(dt)+". O vaqueiro ainda não respondeu.", b:["Abrir app",app] });
+    if(n<=10) (venc[vence]=venc[vence]||[]).push(lote); });
+  Object.keys(venc).sort().forEach(function(d){ var L1=venc[d], n=difDias(h,d);
+    res.push({ t:(L1.length>1?"Orientação de "+L1.length+" lotes vence ":"Orientação do "+L1[0]+" vence ")+(n===0?"hoje":"dia "+dCurta(d)), s:(L1.length>1?fzdLotes(L1)+". ":"")+"Depois volta pro % do fabricante.", b:["Abrir app",app] }); });
+  // 3) insumo acabando
+  Z.insumo.forEach(function(e){ res.push({ t:e.produto+" acaba em "+e.dias+" dia"+(e.dias===1?"":"s"), s:"Saldo "+fmt(e.saldo,1)+". Programar a compra.", b:["Abrir app",app] }); });
+  // 4) diárias a pagar
+  var dp=(S.rD||[]).filter(function(r){ return r&&r.tipo==="diaria"&&!r._apagado&&!r.pago&&(parseFloat(r.v)||0)>0; });
+  if(dp.length){ var q={}, tot=0, ds=dp.map(function(r){ q[String(r.n||"").trim()]=1; tot+=parseFloat(r.v)||0; return String(r.dt).slice(0,10); }).sort(), ns=Object.keys(q).filter(Boolean);
+    res.push({ t:dp.length+(dp.length>1?" diárias":" diária")+" a pagar: R$ "+fmt(tot,tot%1?2:0), s:(ns.length>1?ns.slice(0,-1).join(", ")+" e "+ns[ns.length-1]:(ns[0]||""))+" · "+(ds[0]===ds[ds.length-1]?dCurta(ds[0]):dCurta(ds[0])+" a "+dCurta(ds[ds.length-1])), b:["Abrir app",app] }); }
+  // 5) tarefa do plano com prazo vencido ou até 7 dias
+  D.plano.filter(function(p){ return p.fazenda===f.nome&&p.situacao!=="feito"&&p.situacao!=="conferir"&&p.prazo&&difDias(h,p.prazo)<=7; }).sort(function(a,b){ return a.prazo<b.prazo?-1:1; }).forEach(function(p){
+    var n=difDias(h,p.prazo); res.push({ t:p.acao, s:(p.resp?p.resp+" · ":"")+(n<0?"prazo era "+dCurta(p.prazo):(n===0?"prazo é hoje":"prazo "+dCurta(p.prazo))), b:["Plano","irAba('plano')"] }); });
+
+  // ---- OLHAR NO CAMPO ----
+  var add=function(base,vale,o){ if(!fzdOlhado(base,vale)){ o.id=base+"#"+h; olhar.push(o); } };
+  // animal doente que o vaqueiro registrou
+  (D.campo||[]).forEach(function(c){ if(c.tipo!=="Doente"||c.fazenda!==f.nome) return; var d=String(c.quando||"").slice(0,10); if(d.length!==10||difDias(d,h)>20) return;
+    add("doente|"+c.id,60,{ tipo:"animal doente", pasto:"", t:"Animal doente"+(c.brinco?": brinco "+c.brinco:""), s:[c.motivo,c.obs,c.vaqueiro,dCurta(d)].filter(Boolean).join(" · ") }); });
+  // cocho vazio na hora do trato (últimos 3 dias)
+  var vz=[], vd=[], sab="";
+  lotes.forEach(function(l){ var T=fzdTratos(S,l.nome).filter(function(x){ return x.sit==="vazio"&&difDias(x.dt,h)<=3&&x.dt<=h; }); if(!T.length) return;
+    vz.push(l.nome); T.forEach(function(x){ vd.push(x.dt); });
+    // sábado tem que cobrir o domingo: só cobra quem trata todo dia (mesma conta do app)
+    Object.keys(S.ORIENT||{}).forEach(function(k){ var o=S.ORIENT[k]; if(k.split("||")[0]!==l.nome||!o||(parseInt(o.freq,10)||1)!==1||!(parseFloat(o.sacos)>0)||difDias(String(o.dt).slice(0,10),h)>=30) return;
+      var dw=new Date(h+"T12:00:00").getDay(), sb=somaDias(h,-((dw+1)%7)), pr=Math.ceil(parseFloat(o.sacos)*2), foi=fzdTratos(S,l.nome).filter(function(x){ return x.dt===sb; })[0];
+      if(dw>=1&&dw<=3&&foi&&foi.sacos<pr&&T.some(function(x){ return x.dt===somaDias(sb,2); })) sab=" No sábado o "+l.nome+" levou "+fmt(foi.sacos)+" saco"+(foi.sacos>1?"s":"")+"; pra cobrir o domingo eram "+pr+"."; }); });
+  if(vz.length){ vd.sort(); add("cocho|"+f.nome,4,{ tipo:"cocho", pasto:"", t:"Cocho vazio na hora do trato", s:fzdLotes(vz)+", "+(vd[0]===vd[vd.length-1]?"dia "+dCurta(vd[0]):"de "+dCurta(vd[0])+" a "+dCurta(vd[vd.length-1]))+"."+sab }); }
+  // serviço em andamento: 3 dias ou mais no mesmo pasto, com lançamento nos últimos 3 dias
+  var sv={}; (S.rD||[]).forEach(function(r){ if(!r||r.tipo!=="diaria"||r._apagado||r.praga||!r.pasto||!r.srv||/herbic/i.test(r.srv)) return; var d=String(r.dt).slice(0,10), n=difDias(d,h); if(!(n>=0&&n<=30)) return;
+    var k=visChave(r.pasto)+"|"+r.srv; if(!sv[k]) sv[k]={ p:r.pasto, s:r.srv, d:{}, v:0, u:"", i:d }; sv[k].d[d]=1; sv[k].v+=parseFloat(r.v)||0; if(d>sv[k].u) sv[k].u=d; if(d<sv[k].i) sv[k].i=d; });
+  Object.keys(sv).forEach(function(k){ var x=sv[k], nd=Object.keys(x.d).length; if(nd<3||difDias(x.u,h)>3) return;
+    add("serv|"+f.nome+"|"+k,7,{ tipo:"serviço", pasto:x.p, t:x.s+" no "+fzdPasto(f,x.p), s:nd+" dias de serviço desde "+dCurta(x.i)+", R$ "+fmt(x.v)+". Ver o que falta." }); });
+  // chuva: só nas águas (nov a abr) e só se o pluviômetro estiver mandando leitura
+  var ch=(FZD.chuva[f.nome]||[]).filter(function(x){ return x.dia<=h; }).sort(function(a,b){ return a.dia<b.dia?-1:1; }), mm=+h.slice(5,7);
+  if(ch.length>=7&&(mm>=11||mm<=4)){ var uc=ch.filter(function(x){ return (parseFloat(x.mm)||0)>0; }).pop(), ni=uc?difDias(uc.dia,h):difDias(ch[0].dia,h);
+    if(ni>=7) add("chuva|"+f.nome,7,{ tipo:"chuva", pasto:"", t:ni+" dias sem chuva no pluviômetro", s:(uc?"Última: "+dCurta(uc.dia)+", "+fmt(uc.mm)+" mm. ":"")+"Ver o capim e se o aparelho está marcando." }); }
+  // contagem do depósito: produto usado nos últimos 15 dias
+  var us={}; (S.rT||[]).forEach(function(r){ if(r&&r.tipo==="trato"&&!r._apagado){ var n=difDias(String(r.dt).slice(0,10),h); if(n>=0&&n<=15) us[r.pr||r.prod]=1; } });
+  var sal=estoqueDoApp(S).filter(function(e){ return us[e.produto]&&e.saldo>0; });
+  if(sal.length) add("deposito|"+f.nome,30,{ tipo:"depósito", pasto:"", t:"Contar os sacos no depósito", s:"Pelo app tem que ter: "+sal.map(function(e){ return fmt(e.saldo)+" de "+e.produto; }).join(" · ") });
+  // pesagem antiga
+  var up=D.pes[f.nome]; if(up&&difDias(up,h)>=cfg().semPesarDias) add("pesar|"+f.nome+"|"+up,30,{ tipo:"pesagem", pasto:"", t:"Última pesagem faz "+difDias(up,h)+" dias", s:"Foi em "+dCurta(up)+". Combinar a próxima." });
+  var pr=(visItens(f)||[]);
+  var ps={}; pr.forEach(function(x){ ps[visChave(x.pasto)]=fzdPasto(f,x.pasto); });
+  return { res:res, olhar:olhar, pragas:pr, pastos:Object.keys(ps).map(function(k){ return ps[k]; }) };
+}
+function fzdTotais(M){ return { r:M.res.length, o:M.olhar.length+(M.pragas.length?1:0) }; }
+
+/* ---------- botão do Hoje ---------- */
+function fzdBotao(){
+  var L1=cfg().fazendas.filter(function(f){ return f.app&&fzOk(f.nome); }); if(!L1.length) return "";
+  var tx=L1.map(function(f){ var M=fzdMonta(f); if(!M) return ""; var t=fzdTotais(M);
+    return '<span style="display:block;font-size:14px;font-weight:500;opacity:.92;margin-top:4px">'+esc(fzCurto(f.nome))+': '+(t.r+t.o?[t.r?t.r+" pra resolver":"",t.o?t.o+" pra olhar no campo":""].filter(Boolean).join(", "):"nada pendente")+'</span>'; }).join("");
+  return '<button onclick="irAba(\'fazenda\')" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:16px;background:var(--v1);color:#fff;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)"><span style="flex:1;min-width:0"><span style="display:block;font-size:18px;font-weight:800">Vou pra fazenda</span>'
+    +(tx||'<span style="display:block;font-size:14px;font-weight:500;opacity:.92;margin-top:4px">'+(AV.carregando?'Lendo o app da fazenda…':'Toque pra abrir')+'</span>')+'</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>';
+}
+
+/* ---------- tela ---------- */
+function fzdFaz(){ var L1=cfg().fazendas.filter(function(f){ return f.app; }), n=fzSel()||FZD.nome; return L1.filter(function(f){ return f.nome===n; })[0]||L1[0]||null; }
+function fzdTrocar(n){ FZD.nome=n; FZD.aberto=""; FZD.fotos=[]; FZD.pragas=false; if(fzSel()) FZSEL=n; try{ if(FZSEL) localStorage.setItem("gpl_central_fzsel",n); }catch(e){} render(); }
+function fzdForm(id){ return '<div style="flex-basis:100%;background:#F1F8E9;border-radius:12px;padding:10px 12px;margin-top:8px"><div class="lbl" style="margin-top:0">Como estava? (opcional)</div><textarea id="visObs" rows="2" placeholder="Escreva ou use o microfone do teclado"></textarea>'
+  +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="b" onclick="fzdFoto()" style="display:inline-flex;align-items:center;gap:6px">'+ICO_CAM+' Foto</button>'+(FZD.fotos.length?'<span class="mini">'+FZD.fotos.length+' foto'+(FZD.fotos.length>1?'s':'')+'</span>':'')
+  +'<span style="flex:1"></span><button class="b g" onclick="FZD.aberto=\'\';FZD.fotos=[];render()">Cancelar</button><button class="b p" onclick="fzdSalvar()">Salvar</button></div>'+(FZD.msg?'<div class="mini" style="color:#8a6d00;margin-top:6px">'+esc(FZD.msg)+'</div>':'')+'</div>'; }
+function fzdJs(s){ return esc(String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'")); }
+function fzdLinha(it,ico){ var ab=FZD.aberto===it.id;
+  return '<div class="item" style="flex-wrap:wrap"><div class="ico'+(it.warn?' warn':'')+'">'+ico+'</div><div style="flex:1;min-width:0"><div class="it1">'+esc(it.t)+'</div><div class="it2">'+esc(it.s)+'</div></div><div class="acts">'+(ab?'':'<button class="b" onclick="fzdAbrir(\''+fzdJs(it.id)+'\')">Olhei</button>')+'</div>'+(ab?fzdForm(it.id):'')+'</div>'; }
+function fzdAbrir(id){ FZD.aberto=id; FZD.fotos=[]; FZD.msg=""; render(); }
+function fzdFoto(){ var o=$("visObs"), txt=o?o.value:"", i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.multiple=true;
+  i.onchange=function(){ FZD.fotos=FZD.fotos.concat(Array.prototype.slice.call(i.files||[])); if(o=$("visObs")) txt=o.value; render(); var o2=$("visObs"); if(o2) o2.value=txt; }; i.click(); }
+function telaFazenda(){
+  var c=cfg(), L1=c.fazendas.filter(function(f){ return f.app; }), f=fzdFaz();
+  if(!f) return '<div class="vazio">Nenhuma fazenda com app ligado nos Ajustes.</div>';
+  var x='';
+  if(L1.length>1) x+='<div style="display:flex;gap:8px;overflow-x:auto;margin:0 2px 12px">'+L1.map(function(z){ var on=z.nome===f.nome, cr=fzCor(z.nome);
+    return '<button onclick="fzdTrocar(\''+fzdJs(z.nome)+'\')" style="flex:none;display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px;border:1.5px solid '+(on?cr:'#cfdacb')+';background:'+(on?cr+'1a':'#fff')+';color:#16261a"><i style="width:10px;height:10px;border-radius:50%;background:'+cr+'"></i>'+esc(fzCurto(z.nome))+'</button>'; }).join("")+'</div>';
+  if(FZD.fila.length) x+='<div class="card" style="background:#FFF8E1;border-left-color:#E8C873;padding:10px 14px;font-size:13.5px;color:#5c4300">'+FZD.fila.length+(FZD.fila.length>1?' anotações guardadas':' anotação guardada')+' neste celular. '+(FZD.mandando?'Enviando…':'Vai pra planilha quando tiver sinal. <button class="b" style="margin-left:6px" onclick="fzdMandar(true)">Enviar agora</button>')+'</div>';
+  if(FZD.foto) x+='<div class="mini" style="margin:0 2px 10px">Dados guardados de '+new Date(FZD.foto).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+(AV.carregando?' · atualizando…':'')+'</div>';
+  var M=fzdMonta(f);
+  if(!M) return x+'<div class="card"><div class="vazio">'+(AV.carregando?'Lendo o app da fazenda…':(AV.erro||'Ainda não li o app da fazenda. Toque em Atualizar.'))+'</div></div>'+fzdAtalhos(f);
+  var t=fzdTotais(M);
+  var cab=function(a,n){ return '<div class="ch" style="font-size:15px">'+a+'<span style="font-size:13px;font-weight:800;color:var(--v1)">'+(n||'')+'</span></div>'; };
+  var e1='<div class="card">'+cab('Resolver',t.r)+(M.res.length?M.res.map(function(a){ return '<div class="item"><div style="flex:1;min-width:0"><div class="it1">'+esc(a.t)+'</div><div class="it2">'+esc(a.s)+'</div></div><div class="acts"><button class="b p" onclick="'+a.b[1]+'">'+a.b[0]+'</button></div></div>'; }).join(""):'<div class="vazio">Nada pra resolver agora.</div>')+'</div>';
+  var e2='<div class="card">'+cab('Olhar no campo',t.o);
+  e2+=M.olhar.map(function(i){ return fzdLinha(i,ICO_OLHO); }).join("");
+  if(M.pragas.length) e2+='<div class="item"><div class="ico">'+ICO_FOLHA+'</div><div style="flex:1;min-width:0"><div class="it1">Herbicida: olhar '+M.pastos.length+(M.pastos.length>1?' pastos':' pasto')+'</div><div class="it2">'+esc(M.pastos.join(", "))+'. Rebrota com 60 dias ou praga que repetiu.</div></div><div class="acts"><button class="b" onclick="FZD.pragas=!FZD.pragas;render()">'+(FZD.pragas?'Fechar':'Ver')+'</button></div></div>'
+    +(FZD.pragas?'<div style="border-left:3px solid #dfe9dc;margin:0 0 8px 6px;padding-left:10px">'+M.pragas.map(function(p){ var q=Object.assign({},p); q.t=fzdPasto(f,p.pasto)+" · "+p.praga+(p.warn?" · repetiu":""); return fzdLinha(q,p.warn?ICO_ALERTA:ICO_FOLHA); }).join("")+'</div>':'');
+  if(!t.o) e2+='<div class="vazio">Nada na época de olhar.</div>';
+  var oh=visTodas().filter(function(v){ return v.fazenda===f.nome&&String(v.olhado||"").slice(0,10)===hoje(); });
+  if(oh.length) e2+='<div style="padding:8px 0 10px"><button class="b g" onclick="FZD.feitos=!FZD.feitos;render()">Olhei hoje: '+oh.length+(FZD.feitos?' ▴':' ▾')+'</button>'+(FZD.feitos?oh.map(function(v){ return '<div class="item"><div style="flex:1;min-width:0"><div class="it1" style="font-size:14px">'+esc(v.praga?[fzdPasto(f,v.pasto),v.praga].join(" · "):(String(v.aplicado||"").split(" | ")[0]||v.tipo))+'</div><div class="it2">'+esc(v.obs||"sem observação")+(String(v.foto||"").indexOf("http")===0?' · com foto':'')+'</div></div><div class="acts"><button class="b g" onclick="fzdDesfazer(\''+fzdJs(v.id)+'\')">Desfazer</button></div></div>'; }).join(""):'')+'</div>';
+  e2+='</div>';
+  var nv=vqNovos().filter(function(v){ return v.fazenda===f.nome; }).length, cf=vqConferir().filter(function(p){ return p.fazenda===f.nome; }).length, it=(D.campo||[]).filter(function(k){ return k.fazenda===f.nome&&k.tipo!=="Doente"&&String(k.inttegra||"")!=="lançada"; }).length;
+  var vq=[nv?nv+(nv>1?" mensagens novas":" mensagem nova"):"",cf?cf+(cf>1?" serviços feitos pra conferir":" serviço feito pra conferir"):"",it?it+(it>1?" registros":" registro")+" pra lançar na Inttegra":""].filter(Boolean);
+  var e3='<div class="card">'+cab('Do vaqueiro',nv+cf+it)+'<div class="item"><div style="flex:1;min-width:0"><div class="it1" style="font-size:14px">'+(vq.length?esc(vq.join(" · ")):'Nada novo do campo')+'</div></div><div class="acts"><button class="b'+(vq.length?' p':'')+'" onclick="irAba(\'vaqueiro\')">Abrir</button></div></div></div>';
+  return x+'<div class="fz-g"><div>'+e1+'</div><div>'+e2+e3+fzdAtalhos(f)+'</div></div>';
+}
+function fzdAtalhos(f){ return '<div style="display:flex;gap:8px;margin-bottom:12px">'+[["Anotar","irAba('anotar')"],["Pesagem","abrir('pesagem-curral.html')"],["App fazenda","abrir('"+hjFazApp(f)+"')"]].map(function(b){ return '<button class="b" style="flex:1;padding:13px 4px;font-size:14px" onclick="'+b[1]+'">'+b[0]+'</button>'; }).join("")+'</div>'; }
+
+/* ---------- "Olhei": guarda no aparelho primeiro, depois manda ---------- */
+async function fzdSalvar(){
+  var f=fzdFaz(), M=f&&fzdMonta(f); if(!M) return;
+  var it=M.olhar.concat(M.pragas).filter(function(x){ return x.id===FZD.aberto; })[0]; if(!it) return;
+  var obs=(($("visObs")||{}).value||"").trim(), fotos=[];
+  try{
+    for(var i=0;i<FZD.fotos.length;i++) fotos.push(await visReduz(FZD.fotos[i]));
+    var reg={ id:it.id, fotos:fotos, links:[], v:{ id:it.id, fazenda:f.nome, pasto:it.pasto||"", praga:it.praga||"", aplicado:it.aplicado||(it.t+" | "+it.s), tipo:it.tipo, olhado:hoje(), obs:obs, foto:"" } };
+    await bdFaz("fila","readwrite",function(s){ return s.put(reg); });
+    FZD.fila=FZD.fila.filter(function(x){ return x.id!==reg.id; }).concat([reg]); FZD.aberto=""; FZD.fotos=[]; FZD.msg=""; render(); fzdMandar();
+  }catch(e){ FZD.msg="Não guardou no celular: "+(e&&e.message||"sem espaço")+". Tente de novo."; render(); var o=$("visObs"); if(o) o.value=obs; }
+}
+function fzdPrazo(p,ms){ return Promise.race([p,new Promise(function(_,n){ setTimeout(function(){ n(new Error("demorou demais")); },ms); })]); }
+async function fzdMandar(avisa){
+  if(FZD.mandando||!FZD.fila.length||!L.senha) return; if(navigator.onLine===false){ if(avisa) alert("Sem internet agora. Fica guardado aqui no celular."); return; }
+  FZD.mandando=true; if(ABA==="fazenda"&&!FZD.aberto) render();
+  var L1=FZD.fila.slice(), erro="";
+  for(var i=0;i<L1.length;i++){ var r=L1[i];
+    try{
+      while(r.links.length<r.fotos.length){ var n=r.links.length;
+        var u=await fzdPrazo(centralPost("arquivo_salvar",{ nome:"visita-"+r.v.olhado+"-"+visChave(r.v.pasto||r.v.tipo).replace(/[^A-Z0-9]/g,"")+"-"+Date.now()+"-"+(n+1)+".jpg", tipo:"image/jpeg", fazenda:r.v.fazenda, b64:r.fotos[n] }),90000);
+        r.links.push(u.url); await bdFaz("fila","readwrite",function(s){ return s.put(r); }); }
+      r.v.foto=r.links.join(" ");
+      if(!FZD.fila.some(function(x){ return x===r; })) continue;   // desfeito enquanto mandava
+      await fzdPrazo(centralPost("tabela_salvar",{ tabela:"Visitas", itens:[r.v] }),45000);
+      await bdFaz("fila","readwrite",function(s){ return s.delete(r.id); });
+      D.visitas=(D.visitas||[]).filter(function(v){ return v.id!==r.id; }).concat([r.v]); FZD.fila=FZD.fila.filter(function(x){ return x!==r; });
+    }catch(e){ erro=e.message; break; }
+  }
+  FZD.mandando=false; if(ABA==="fazenda"&&!FZD.aberto) render(); if(!erro) fzdGuardar();
+  if(erro&&avisa) alert("Ainda não enviou ("+erro+"). Continua guardado neste celular.");
+}
+async function fzdDesfazer(id){
+  if(FZD.mandando){ alert("Está enviando agora. Espere terminar e toque de novo."); return; }
+  if(FZD.fila.some(function(x){ return x.id===id; })){ await bdFaz("fila","readwrite",function(s){ return s.delete(id); }); FZD.fila=FZD.fila.filter(function(x){ return x.id!==id; }); render(); return; }
+  if(!confirm("Desfazer o \"Olhei\"? Volta pra lista e sai da planilha.")) return;
+  try{ await centralPost("tabela_salvar",{ tabela:"Visitas", itens:[{ id:id, apagar:true }] }); D.visitas=D.visitas.filter(function(v){ return v.id!==id; }); render(); fzdGuardar(); }
+  catch(e){ alert("Não desfez: "+e.message); }
+}
+async function fzdChuva(){ await Promise.all(cfg().fazendas.map(function(f){ if(!f.app) return null; return jsonp(f.app+"?acao=chuva_ler",20000).then(function(r){ if(r&&r.ok) FZD.chuva[f.nome]=r.dias||[]; }).catch(function(){}); })); }
+/* não redesenha enquanto ele escreve a observação */
+function fzdRender(){ if(ABA==="fazenda"&&FZD.aberto) return; render(); }
+window.addEventListener("online",function(){ fzdMandar(); });
+document.addEventListener("visibilitychange",function(){ if(!document.hidden) fzdMandar(); });
+
 function telaHojeGPL(){
   var c=cfg(), h=hoje(), p=h.split("-");
   var tf=hjTarefas(), hj=D.agenda.filter(function(a){ return a.data===h && fzOk(a.fazenda) && !(/^cp\|/.test(a.id)); }).sort(function(a,b){ return (a.hora||"99").localeCompare(b.hora||"99"); });
   var x='<div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 10px"><b style="font-size:19px">'+saudacao()+', Rogério</b><span class="mini">'+SEM[new Date().getDay()]+' '+p[2]+'/'+p[1]+(D.quando?' · atualizado '+D.quando:'')+'</span></div>';
-  x+='<div class="rot-g"><div>';
+  x+='<div class="rot-g"><div>'+fzdBotao();
   // 1) hoje faça isso
   x+='<div class="card" style="border-left-color:var(--v1)"><div class="ch" style="font-size:15px">Rogério, hoje faça isso<span>'+(tf.length+hj.length?(tf.length+hj.length)+' item(ns)':'')+'</span></div>';
-  if(!tf.length && !hj.length) x+='<div class="vazio">'+(Object.keys(D.app).length?'Nada urgente hoje. Bom dia pra visitar ou prospectar.':'Lendo o app da fazenda…')+'</div>';
+  if(!tf.length && !hj.length) x+='<div class="vazio">'+(Object.keys(D.app).length?'Nada com prazo hoje. O que tem na fazenda está no botão acima.':'Lendo o app da fazenda…')+'</div>';
   x+=tf.map(hjItem).join("")+hj.map(function(a){ return linhaAgenda(a,false); }).join("");
   x+='</div>'+avisosHTML();
   // 2) fazenda
@@ -636,7 +805,7 @@ function telaHojeGPL(){
   // 4) esta semana
   var sem=D.agenda.filter(function(a){ return fzOk(a.fazenda) && !a.feito && a.data && a.data>h && a.data<=somaDias(h,7) && a.tipo!=="auto"; }).sort(function(a,b){ return (a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")); });
   x+='<div class="lcard"><h4>Esta semana</h4><div class="lc">'+(sem.length?sem.map(function(a){ return '<div class="ev"><span>'+esc(a.titulo)+(a.fazenda?' · '+esc(a.fazenda):'')+'</span><small>'+SEM[new Date(a.data+"T12:00:00").getDay()].slice(0,3)+' '+brd(a.data)+(a.hora?' '+esc(a.hora):'')+'</small></div>'; }).join(""):'<div class="vazio">Nada marcado nos próximos 7 dias.</div>')
-    +'<div style="display:flex;gap:6px;flex-wrap:wrap;padding:6px 0 4px">'+visBotao()+'<button class="b" onclick="irAba(\'agenda\')">Agenda</button><button class="b" onclick="irAba(\'vaqueiro\')">'+esc(rotuloVaq())+'</button><button class="b" onclick="irAba(\'anotar\')">Anotar no campo</button></div></div></div>';
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;padding:6px 0 4px">'+'<button class="b" onclick="irAba(\'agenda\')">Agenda</button></div></div></div>';
   x+='</div></div>';
   return x;
 }
@@ -678,12 +847,20 @@ function telaFazendas(){
   });
   return x||'<div class="vazio">Nenhuma fazenda configurada (veja Ajustes).</div>';
 }
+/* as que ele mais abre ficam no alto (conta os toques neste aparelho); o resto fica fechado por grupo */
+var SIS_INI=["pesagem-curral.html","caixa-semanal-gpl-v2.html","https://gestaopecuarialucrativa-dotcom.github.io/fazenda-gpl/","campo-gpl.html","manejo-curral.html?montar=1","previsao.html"];
+function sisUso(){ try{ return JSON.parse(localStorage.getItem("gpl_central_uso")||"{}")||{}; }catch(e){ return {}; } }
+function sisAbriu(u){ var m=sisUso(); m[u]=(m[u]||0)+1; try{ localStorage.setItem("gpl_central_uso",JSON.stringify(m)); }catch(e){} }
+function sisCard(s){ var js='sisAbriu(\''+esc(s[1])+'\')';
+  return s[1].charAt(0)==="#"?'<button class="sis" onclick="'+js+';irAba(\''+esc(s[1].slice(1))+'\')"><b>'+esc(s[0])+'</b><span>'+esc(s[2])+'</span></button>'
+    :'<a class="sis" href="'+esc(s[1])+'" target="_blank" rel="noopener" onclick="'+js+'"><b>'+esc(s[0])+'</b><span>'+esc(s[2])+'</span></a>'; }
 function telaSistemas(){
-  var x='', g=[];
-  var fecha=function(){ if(g.length) x+='<div class="grid" style="margin-bottom:6px">'+g.join("")+'</div>'; g=[]; };
-  SISTEMAS.forEach(function(s){ if(s.length===1){ fecha(); x+='<div class="sec">'+esc(s[0])+'</div>'; return; }
-    g.push('<a class="sis" href="'+esc(s[1])+'" target="_blank" rel="noopener"><b>'+esc(s[0])+'</b><span>'+esc(s[2])+'</span></a>'); });
-  fecha(); return x;
+  var uso=sisUso(), T=SISTEMAS.filter(function(s){ return s.length>1; }), aberto=window.innerWidth>=1000;
+  var pos=function(u){ var i=SIS_INI.indexOf(u); return i<0?99:i; };
+  var top=T.slice().sort(function(a,b){ var n=function(s){ var q=uso[s[1]]||0; return q>=3?q:0; }; return n(b)-n(a)||pos(a[1])-pos(b[1]); }).slice(0,6);
+  var x='<div class="sec">Mais usadas</div><div class="grid" style="margin-bottom:16px">'+top.map(sisCard).join("")+'</div><div class="sec">Todas</div>', g=null, G=[];
+  SISTEMAS.forEach(function(s){ if(s.length===1){ g={ n:s[0], l:[] }; G.push(g); } else g.l.push(s); });
+  return x+G.map(function(q){ return '<details class="gsis"'+(aberto?' open':'')+'><summary>'+esc(q.n)+'<small>'+q.l.length+'</small></summary><div class="grid">'+q.l.map(sisCard).join("")+'</div></details>'; }).join("");
 }
 function telaAjustes(){
   var c=cfg();
@@ -803,7 +980,7 @@ async function carregarAvisos(){
   }));
   out.sort(function(a,b){ return b.dt.localeCompare(a.dt); });
   AV.lista=out; AV.erro=falhas?"Não consegui ler o app da fazenda agora.":""; AV.carregando=false;
-  if(ABA==="rotina"||ABA==="hoje") render();
+  if(ABA==="rotina"||ABA==="hoje"||ABA==="fazenda") fzdRender();
 }
 function avVisto(i){ var a=AV.lista[i]; if(!a) return; L.avVistos=L.avVistos||{}; L.avVistos[a.id]=hoje(); salvarL(); render(); }
 function avisosHTML(){
@@ -1405,7 +1582,7 @@ function bolLinha(f){
   var sem=bolSemanas(MES), nOk=0, nAtr=0;
   var chips=sem.map(function(seg){ var sab=somaDias(seg,5), b=feitos[seg], cor, t=seg.slice(8)+"/"+seg.slice(5,7);
     if(b){ nOk++; cor='background:var(--v7);color:var(--v1);border-color:#9fcf96'; t+=' ✓'; }
-    else if(sab<h){ nAtr++; cor='background:#fdecea;color:var(--danger);border-color:#efb3ab'; }
+    else if(sab<h){ nAtr++; cor='background:#fff2dc;color:var(--danger);border-color:#e8c873'; }
     else cor='background:#fff;color:var(--muted)';
     return '<span title="'+(b?'gerado em '+esc(b.gerado):'semana de '+brd(seg)+' a '+brd(sab))+'" style="border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700;'+cor+'">'+t+'</span>'; }).join(" ");
   return '<div class="item"><div class="ico '+(nAtr?'err':(nOk?'ok':''))+'">'+(nAtr?ICO.agenda:ICO.check)+'</div><div style="flex:1;min-width:0"><div class="it1" style="font-size:14px">Boletim semanal ao dono</div>'
@@ -1414,7 +1591,7 @@ function bolLinha(f){
 }
 function cpLinha(f,fi){
   var a=cpAgenda(f.nome,MES), ok=a&&a.feito, atras=!ok && MES<=hoje().slice(0,7) && (MES+"-01")<hoje();
-  return '<div class="item" style="background:'+(ok?'transparent':(atras?'#fdf3f1':'#f6f9f5'))+';margin:2px -8px 6px;padding:10px 8px;border-radius:10px;border-bottom:0">'
+  return '<div class="item" style="background:'+(ok?'transparent':(atras?'#FFF8E1':'#f6f9f5'))+';margin:2px -8px 6px;padding:10px 8px;border-radius:10px;border-bottom:0">'
     +'<div class="ico '+(ok?'ok':(atras?'err':'warn'))+'">'+(ok?ICO.check:ICO.agenda)+'</div>'
     +'<div style="flex:1;min-width:0"><div class="it1'+(ok?' feito':'')+'" style="font-size:14px">Contas a pagar de '+MESES[+MES.split("-")[1]-1]+'</div><div class="it2">'+(ok?esc(/^enviado/.test(a.obs||"")?a.obs.replace(/^enviado/,"enviado ao dono"):"enviado ao dono"):'enviar até o dia 01'+(atras?' · <b style="color:var(--danger)">atrasado</b>':''))+'</div></div>'
     +'<div class="acts">'+(ok?'<button class="b" onclick="cpAbrirSalvo('+fi+')">Abrir</button>':'')+'<button class="b p" onclick="cpEscolher('+fi+')">Importar</button>'+(ok?'<button class="b g" onclick="cpEnviado(cfg().fazendas['+fi+'].nome,false)">Desfazer</button>':'<button class="b" onclick="cpEnviado(cfg().fazendas['+fi+'].nome,true)">Enviado</button>')+'</div></div>';
@@ -2147,7 +2324,8 @@ function cpZap(i){
 (function(){
   if(L.cache && L.cache.dia===hoje()){ D.agenda=L.cache.agenda||[]; D.rotina=L.cache.rotina||[]; D.plano=L.cache.plano||[]; D.quando=L.cache.quando; }
   render();
-  if(L.url && L.senha){ $("topSub").textContent=D.quando?"atualizado "+D.quando:""; carregarTudo(); }
+  if(L.url && L.senha){ $("topSub").textContent=D.quando?"atualizado "+D.quando:""; fzdAbrirGuardado(); carregarTudo(); }
+  if("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw-central.js",{scope:"./central-gpl"}).catch(function(){});
 })();
 </script>
 </body>

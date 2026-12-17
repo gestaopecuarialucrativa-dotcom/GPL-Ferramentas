@@ -352,6 +352,10 @@ body{padding-bottom:60px}
 .tag-duvida{display:inline-block;margin-top:4px;background:#FFF3CD;color:#7a5a00;border:0;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
 #pkBusca,#compObs{font-size:16px}
 /* FORNECEDOR E FICHA */
+.fk-faz{margin-top:8px}.fk-faz+.fk-val{margin-top:8px}
+.fk-dia{background:#E8F5E9;border-radius:12px;padding:12px;margin-top:10px;font-size:13px;color:var(--text)}
+.fk-dia b{display:block;font-size:14px;color:var(--v)}.fk-dia p{margin:4px 0 0}
+.fk-info{font-size:12.5px;color:var(--v);margin-top:6px}
 .pk-sel b small{display:block;font-size:12px;font-weight:400;color:#7a5a00}
 .fk-linha+.fk-linha{border-top:1px solid #eef2ec;margin-top:12px;padding-top:6px}
 .fk-val{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--fraco)}.fk-val input{flex:1;margin:0;font-size:16px;font-weight:700}
@@ -1958,11 +1962,13 @@ function receberForns(lista){
   guardarForns(lista);
   try{ localStorage.setItem('gpl_caixa_forns',JSON.stringify(lista)); }catch(e){}
 }
+// o cadastro que virou apelido de outro (Merenda = Wesley) não aparece na busca
+function fornVale(f){ return FORNS_IDX[chaveProd(f.n)]===f; }
 function acharForn(nome){ var k=chaveProd(nome); return k&&FORNS_IDX[k]||null; }
 // parecidos: todas as palavras de um estão no outro ("Ailtom" x "AILTOM PEREIRA LIMA")
 function fornsParecidos(nome){
   var a=chaveProd(nome).split(' ').filter(function(x){ return x.length>2; }); if(!a.length) return [];
-  return FORNS.filter(function(f){
+  return FORNS.filter(fornVale).filter(function(f){
     var b=chaveProd(f.n).split(' ').filter(function(x){ return x.length>2; });
     return b.length&&(b.every(function(x){ return a.indexOf(x)>=0; })||a.every(function(x){ return b.indexOf(x)>=0; }));
   }).slice(0,4);
@@ -1970,8 +1976,60 @@ function fornsParecidos(nome){
 function fkIniciar(r){
   var nome=String(r.favorecido||'').trim(), f=acharForn(nome);
   FK={recibo:r.editId?(r.recibo||''):nome, edicao:!!r.editId, dividido:false, mexeuValor:false,
-      doc:r.doc==='Nota fiscal'?'Nota fiscal':'Recibo', linhas:[{nome:r.editId?nome:(f?f.n:''),q:'',valor:0}]};
+      doc:r.doc==='Nota fiscal'?'Nota fiscal':'Recibo', linhas:[{nome:r.editId?nome:(f?f.n:''),q:'',valor:0,faz:r.fazenda||FAZ_INT[0]}]};
   fkDoc(FK.doc); fkRender();
+  if(!r.editId) carregarDiarias();
+}
+// ── fazenda de cada lançamento ──
+var FAZ_INT=['Estrela','Canaã'], DIARIAS=null;
+function fazDe(p){ return p.fazenda||FAZ_INT[0]; }
+function fkFaz(i,f){
+  FK.linhas[i].faz=f;
+  if(FK.porFaz) FK.linhas[1-i].faz=FAZ_INT[1-FAZ_INT.indexOf(f)]; // dividido por fazenda: uma de cada
+  fkSoltarDia(); fkRender();
+}
+function fkDividirFaz(){
+  var l=FK.linhas[0]; FK.dividido=true; FK.porFaz=true; FK.mexeuValor=false;
+  FK.linhas=FAZ_INT.map(function(f){ return {nome:l.nome,q:'',valor:0,faz:f}; });
+  fkRepartir(); fkRender(); checarComp();
+}
+// mexeu no que veio das diárias: o texto das diárias não vale mais
+function fkSoltarDia(){ FK.linhas.forEach(function(l){ l.info=''; }); document.querySelectorAll('#fkBox .fk-info').forEach(function(e){ e.remove(); }); }
+function carregarDiarias(){
+  fetch(SCRIPT_URL+'?acao=diarias_int').then(function(r){ return r.json(); })
+    .then(function(d){ if(d.ok&&Array.isArray(d.diarias)){ DIARIAS=d.diarias; fkDiarias(); } }).catch(function(){});
+}
+// só sugere quando as diárias de UMA pessoa fecham exatamente com o valor do comprovante
+function diariasDoValor(total,data){
+  var g={}, dias=function(a,b){ return Math.abs(new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5; };
+  (DIARIAS||[]).forEach(function(d){
+    if(d.pagoEm&&dias(d.pagoEm,data)>10) return;
+    var k=chaveProd(d.nome)+'|'+d.pagoEm; (g[k]=g[k]||[]).push(d);
+  });
+  return Object.keys(g).map(function(k){ return g[k]; }).filter(function(l){
+    return Math.abs(l.reduce(function(s,d){ return s+d.valor; },0)-total)<0.005;
+  });
+}
+function fkDiarias(){
+  var el=document.getElementById('fkDia'); if(!el||!FK) return;
+  var l=FK.edicao||FK.dividido||FK.linhas[0].info?[]:diariasDoValor(fkTotal(),document.getElementById('compData').value||dataHojeISO()).slice(0,2);
+  FK.dias=l;
+  el.innerHTML=l.map(function(ds,i){
+    var f=acharForn(ds[0].nome);
+    return '<div class="fk-dia"><b>Bate com as diárias de '+esc(ds[0].nome)+(f&&f.n!==ds[0].nome?' ('+esc(f.n)+')':'')+'</b>'+
+      ds.map(function(d){ return '<p>'+esc(d.fazenda)+': '+d.qtd+(d.qtd>1?' diárias':' diária')+' · '+fmtBRL(d.valor)+'</p>'; }).join('')+
+      (ds[0].pagoEm?'':'<p>Ainda estão a pagar no app da fazenda.</p>')+
+      '<button type="button" class="pk-bt" onclick="fkUsarDia('+i+')">'+(ds.length>1?'Dividir assim':'Usar')+'</button></div>';
+  }).join('');
+}
+function fkUsarDia(i){
+  var ds=FK.dias[i]; if(!ds) return;
+  var f=acharForn(ds[0].nome), nome=f?f.n:ds[0].nome;
+  ds=ds.slice().sort(function(a,b){ return FAZ_INT.indexOf(a.fazenda)-FAZ_INT.indexOf(b.fazenda); });
+  FK.linhas=ds.map(function(d){ return {nome:nome,q:'',valor:d.valor,faz:d.fazenda,
+    info:d.qtd+(d.qtd>1?' diárias':' diária')+' de '+d.nome+', '+isoParaCurto(d.de)+(d.ate!==d.de?' a '+isoParaCurto(d.ate):'')}; });
+  FK.dividido=FK.porFaz=ds.length>1; FK.mexeuValor=true; FK.total=fkTotal();
+  fkRender(); checarComp();
 }
 function fkDoc(d){ if(!FK) return; FK.doc=d; document.querySelectorAll('#compDoc button').forEach(function(b){ b.className=b.getAttribute('data-d')===d?'on':''; }); }
 function fkTotal(){ return Math.round(parseNum(document.getElementById('compValor').value)*100)/100||0; }
@@ -1981,26 +2039,28 @@ function fkRepartir(){
 }
 function fkRender(foco){
   var box=document.getElementById('fkBox'); if(!box||!FK) return;
-  var h='<div class="comp-lb">Fornecedor (mesmo nome do Inttegra)</div>';
+  var h='<div class="comp-lb">Fornecedor (mesmo nome do Inttegra) e fazenda</div><div id="fkDia"></div>';
   FK.linhas.forEach(function(l,i){
     h+='<div class="fk-linha">';
     if(l.nome){
       h+='<div class="pk-sel"><b>'+esc(l.nome)+(FORNS.length&&!acharForn(l.nome)?'<small>novo, não está no Inttegra</small>':'')+'</b><button type="button" onclick="fkTrocar('+i+')">Trocar</button></div>';
     } else {
-      h+='<input class="comp-in destaque fk-busca" id="fkBusca'+i+'" type="text" autocomplete="off" autocorrect="off" value="'+escA(l.q)+'" placeholder="'+(FK.dividido?(i+1)+'ª pessoa':'Digite: posto, merenda, atacadão')+'" oninput="FK.linhas['+i+'].q=this.value;fkLista('+i+')"><div id="fkLista'+i+'"></div>';
+      h+='<input class="comp-in destaque fk-busca" id="fkBusca'+i+'" type="text" autocomplete="off" autocorrect="off" value="'+escA(l.q)+'" placeholder="'+(FK.dividido&&!FK.porFaz?(i+1)+'ª pessoa':'Digite: posto, merenda, atacadão')+'" oninput="FK.linhas['+i+'].q=this.value;fkLista('+i+')"><div id="fkLista'+i+'"></div>';
     }
+    h+='<div class="comp-seg fk-faz">'+FAZ_INT.map(function(f){ return '<button type="button" class="'+(l.faz===f?'on':'')+'" onclick="fkFaz('+i+',\''+f+'\')">'+f+'</button>'; }).join('')+'</div>';
     if(FK.dividido) h+='<div class="fk-val"><span>Valor</span><input class="comp-in" id="fkValor'+i+'" type="text" inputmode="decimal" value="'+fmtNum(l.valor)+'" oninput="mascaraMoeda(this);fkValor('+i+',this)"></div>';
+    if(l.info) h+='<div class="fk-info">'+esc(l.info)+'</div>';
     h+='</div>';
   });
   if(FK.recibo) h+='<div class="comp-sug fk-rec">No comprovante: '+esc(FK.recibo)+'</div>';
   else if(!FK.edicao) h+='<div class="comp-aviso">Não consegui ler o nome de quem recebeu. Escolha o fornecedor acima.</div>'+
     '<div class="comp-raw"><b>Texto que chegou do comprovante</b><pre>'+esc(String(compAtual&&compAtual.raw||'').slice(0,1500)||'(chegou vazio)')+'</pre></div>';
   if(FK.dividido){
-    h+='<div class="comp-sug" id="fkSoma"></div><div class="fk-bts">'+(FK.linhas.length<4?'<button type="button" class="pk-bt" onclick="fkMais()">Mais uma pessoa</button>':'')+'<button type="button" class="pk-bt" onclick="fkJuntar()">Não dividir</button></div>';
-  } else if(!FK.edicao) h+='<button type="button" class="pk-bt" onclick="fkDividir()">Dividir entre 2 pessoas</button>';
+    h+='<div class="comp-sug" id="fkSoma"></div><div class="fk-bts">'+(FK.linhas.length<4&&!FK.porFaz?'<button type="button" class="pk-bt" onclick="fkMais()">Mais uma pessoa</button>':'')+'<button type="button" class="pk-bt" onclick="fkJuntar()">Não dividir</button></div>';
+  } else if(!FK.edicao) h+='<button type="button" class="pk-bt" onclick="fkDividirFaz()">Dividir entre Estrela e Canaã</button><button type="button" class="pk-bt" onclick="fkDividir()">Dividir entre 2 pessoas</button>';
   box.innerHTML=h;
   FK.linhas.forEach(function(l,i){ if(!l.nome) fkLista(i); });
-  fkSoma();
+  fkSoma(); fkDiarias();
   if(foco!==undefined){ var el=document.getElementById('fkBusca'+foco); if(el) el.focus(); }
 }
 function fkOp(i,f){ return '<button type="button" class="pk-op" onclick="fkEscolher('+i+','+FORNS.indexOf(f)+')"><b>'+esc(f.n)+'</b>'+(f.r?'<small>'+esc(f.r)+'</small>':'')+'</button>'; }
@@ -2014,21 +2074,25 @@ function fkLista(i){
     }
     el.innerHTML=h; return;
   }
-  var termos=q.split(' '), achados=FORNS.filter(function(f){ return pkBate(f.k,termos); });
+  var termos=q.split(' '), achados=FORNS.filter(function(f){ return fornVale(f)&&pkBate(f.k,termos); });
   achados.sort(function(a,b){ return (chaveProd(b.n).indexOf(q)===0)-(chaveProd(a.n).indexOf(q)===0); });
   h=achados.slice(0,6).map(function(f){ return fkOp(i,f); }).join('');
   if(achados.length>6) h+='<div class="comp-sug">Tem mais '+(achados.length-6)+'. Escreva mais um pouco.</div>';
   if(!acharForn(l.q)) h+='<button type="button" class="pk-op novo" onclick="fkUsar('+i+',FK.linhas['+i+'].q)"><b>Usar “'+esc(l.q.trim())+'”</b><small>'+(FORNS.length?'fornecedor novo, não está no Inttegra':'a lista de fornecedores ainda não carregou')+'</small></button>';
   el.innerHTML=h;
 }
-function fkUsar(i,nome){ FK.linhas[i].nome=String(nome).replace(/\s+/g,' ').trim(); FK.linhas[i].q=''; fkRender(); }
+function fkUsar(i,nome){
+  nome=String(nome).replace(/\s+/g,' ').trim(); FK.linhas[i].nome=nome; FK.linhas[i].q='';
+  if(FK.porFaz) FK.linhas.forEach(function(l){ if(!l.nome){ l.nome=nome; l.q=''; } }); // mesma pessoa nas duas fazendas
+  fkRender();
+}
 function fkEscolher(i,n){ fkUsar(i,FORNS[n].n); }
-function fkTrocar(i){ FK.linhas[i].nome=''; FK.linhas[i].q=''; fkRender(i); }
-function fkDividir(){ FK.dividido=true; FK.mexeuValor=false; FK.linhas.push({nome:'',q:'',valor:0}); fkRepartir(); fkRender(); checarComp(); }
-function fkMais(){ FK.linhas.push({nome:'',q:'',valor:0}); FK.mexeuValor=false; fkRepartir(); fkRender(); checarComp(); }
-function fkJuntar(){ FK.dividido=false; FK.linhas=[FK.linhas[0]]; fkRender(); checarComp(); }
+function fkTrocar(i){ (FK.porFaz?FK.linhas:[FK.linhas[i]]).forEach(function(l){ l.nome=''; l.q=''; l.info=''; }); fkRender(i); }
+function fkDividir(){ fkSoltarDia(); FK.dividido=true; FK.mexeuValor=false; FK.linhas.push({nome:'',q:'',valor:0,faz:FK.linhas[0].faz}); fkRepartir(); fkRender(); checarComp(); }
+function fkMais(){ FK.linhas.push({nome:'',q:'',valor:0,faz:FK.linhas[0].faz}); FK.mexeuValor=false; fkRepartir(); fkRender(); checarComp(); }
+function fkJuntar(){ fkSoltarDia(); FK.dividido=FK.porFaz=false; FK.linhas=[FK.linhas[0]]; fkRender(); checarComp(); }
 function fkValor(i,el){
-  FK.linhas[i].valor=Math.round(parseNum(el.value)*100)/100||0; FK.mexeuValor=true;
+  FK.linhas[i].valor=Math.round(parseNum(el.value)*100)/100||0; FK.mexeuValor=true; fkSoltarDia();
   if(FK.linhas.length===2){ // com duas pessoas, o outro fica com o resto
     var o=1-i, resto=Math.round((fkTotal()-FK.linhas[i].valor)*100)/100;
     if(resto>=0){ FK.linhas[o].valor=resto; document.getElementById('fkValor'+o).value=fmtNum(resto); }
@@ -2044,8 +2108,9 @@ function fkSoma(){
 }
 // o valor total mudou: reparte de novo, se ele não ajustou na mão
 function fkMudouTotal(){
-  if(!FK||!FK.dividido) return;
-  var t=fkTotal(); if(FK.total===t) return; FK.total=t;
+  if(!FK) return;
+  var t=fkTotal(); if(FK.total===t) return; FK.total=t; fkSoltarDia(); fkDiarias();
+  if(!FK.dividido) return;
   if(!FK.mexeuValor){ fkRepartir(); FK.linhas.forEach(function(l,i){ var e=document.getElementById('fkValor'+i); if(e) e.value=fmtNum(l.valor); }); }
   fkSoma();
 }
@@ -2054,12 +2119,14 @@ function fkValorFinal(){
   for(var i=0;i<FK.linhas.length;i++){
     var l=FK.linhas[i];
     if(!l.nome&&acharForn(l.q)) fkUsar(i,acharForn(l.q).n);
-    if(!l.nome){ avisoInt(FK.dividido?'Escolha o nome da '+(i+1)+'ª pessoa':'Toque no fornecedor da lista'); var el=document.getElementById('fkBusca'+i); if(el) el.focus(); return null; }
+    if(!l.nome){ avisoInt(FK.dividido?'Escolha o fornecedor':'Toque no fornecedor da lista'); var el=document.getElementById('fkBusca'+i); if(el) el.focus(); return null; }
   }
-  if(!FK.dividido) return [{nome:FK.linhas[0].nome,valor:fkTotal()}];
-  if(FK.linhas.some(function(l){ return !(l.valor>0); })){ avisoInt('Cada pessoa precisa ter um valor'); return null; }
+  if(FK.porFaz&&chaveProd(FK.linhas[0].nome)!==chaveProd(FK.linhas[1].nome)){ avisoInt('Para dividir por fazenda, o fornecedor tem que ser o mesmo'); return null; }
+  if(FK.porFaz&&FK.linhas[0].faz===FK.linhas[1].faz){ avisoInt('As duas partes estão na mesma fazenda'); return null; }
+  if(!FK.dividido) return [{nome:FK.linhas[0].nome,valor:fkTotal(),faz:FK.linhas[0].faz,info:FK.linhas[0].info||''}];
+  if(FK.linhas.some(function(l){ return !(l.valor>0); })){ avisoInt('Cada parte precisa ter um valor'); return null; }
   if(fkSobra()!==0){ avisoInt('A soma não bate com o comprovante'); return null; }
-  return FK.linhas.map(function(l){ return {nome:l.nome,valor:l.valor}; });
+  return FK.linhas.map(function(l){ return {nome:l.nome,valor:l.valor,faz:l.faz,info:l.info||''}; });
 }
 
 // ── ficha: na ordem da tela de despesa do Inttegra, é só tocar e copiar ──
@@ -2070,8 +2137,10 @@ function abrirFicha(id){
   fichaId=id;
   var f=acharForn(p.fornecedor), pr=acharProd(p.desc);
   var novo=function(x){ return x&&/^Novo/.test(x.s||'')?'cadastrar no Inttegra antes':''; };
-  var L=[['Tipo de documento',p.doc||'Recibo'],['Data de emissão',isoParaExibicao(p.dataISO)],['Fornecedor',p.fornecedor,novo(f)]];
-  if(p.obs) L.push(['Observação',p.obs]);
+  var L=[['Tipo de documento',p.doc||'Recibo'],['Data de emissão',isoParaExibicao(p.dataISO)],['Fazenda',fazDe(p).toUpperCase(),fazDe(p)!==FAZ_INT[0]?'troque lá em cima no Inttegra':''],['Fornecedor',p.fornecedor,novo(f)]];
+  // quem recebeu o Pix não é o fornecedor: fica escrito na despesa
+  var obs=[p.obs,p.parte&&p.recibo&&chaveProd(p.recibo)!==chaveProd(p.fornecedor)&&!/Pix recebido por/i.test(p.obs||'')?'Pix recebido por '+p.recibo:''].filter(Boolean).join('. ');
+  if(obs) L.push(['Observação',obs]);
   L.push(['Produto',p.desc,novo(pr)],['Centro de custo',nomeCC(p.cc)],['Valor',fmtNum(p.valor)],['Pagamento','Pix · '+(p.banco||'')]);
   document.getElementById('fichaCorpo').innerHTML=L.map(function(x){
     return '<button type="button" class="ficha-l" data-c="'+escA(x[1])+'" onclick="copiarFicha(this)"><span>'+x[0]+'</span><b>'+esc(x[1])+(x[2]?'<small>'+x[2]+'</small>':'')+'</b></button>';
@@ -2136,7 +2205,7 @@ function acharParecidoInt(valor,dataISO,foraId){
 function linhaInt(p){
   return '<div class="int-row'+(p.lancado?' feito':'')+'">'+
     '<label class="int-ok"><input type="checkbox" class="item-ok" aria-label="Já lancei no Inttegra"'+(p.lancado?' checked':'')+' onchange="marcarInt(\''+escA(p.id)+'\',this.checked)"></label>'+
-    '<button class="int-corpo" onclick="abrirFicha(\''+escA(p.id)+'\')"><b>'+esc(p.fornecedor)+'</b><span>'+isoParaExibicao(p.dataISO)+(p.doc==='Nota fiscal'?' · Nota fiscal':'')+(p.parte?' · parte '+esc(p.parte.replace('/',' de ')):'')+(p.obs?' · '+esc(p.obs):'')+(p.lancado&&p.banco?' · '+esc(p.banco):'')+'</span>'+
+    '<button class="int-corpo" onclick="abrirFicha(\''+escA(p.id)+'\')"><b>'+esc(p.fornecedor)+'</b><span>'+isoParaExibicao(p.dataISO)+(p.lancado?' · '+esc(fazDe(p)):'')+(p.doc==='Nota fiscal'?' · Nota fiscal':'')+(p.parte?' · parte '+esc(p.parte.replace('/',' de ')):'')+(p.obs?' · '+esc(p.obs):'')+(p.lancado&&p.banco?' · '+esc(p.banco):'')+'</span>'+
       (p.desc?'<span class="int-prod'+(p.cc?'':' falta')+'">'+esc(p.desc)+'<small>'+(p.cc?esc(nomeCC(p.cc)):'Falta o centro de custo. Toque para escolher')+'</small></span>':'')+'</button>'+
     '<span class="int-val">'+fmtBRL(p.valor)+'</span></div>';
 }
@@ -2150,11 +2219,11 @@ function renderInt(){
   if(INT.erro) h+='<div class="comp-aviso" style="margin:0 0 12px">Não consegui atualizar com a planilha agora. A lista pode estar desatualizada. <button class="int-link" onclick="carregarInt()">Tentar de novo</button></div>';
   var bancos=BANCOS_INT.slice();
   faltam.forEach(function(p){ if(bancos.indexOf(p.banco)<0) bancos.push(p.banco); });
-  bancos.forEach(function(b){
-    var its=faltam.filter(function(p){ return p.banco===b; }).sort(porData);
+  FAZ_INT.forEach(function(fz){ bancos.forEach(function(b){
+    var its=faltam.filter(function(p){ return p.banco===b&&fazDe(p)===fz; }).sort(porData);
     if(!its.length) return;
-    h+='<div class="int-card"><div class="int-hd"><span>'+esc(b||'Sem banco')+'</span><span>'+fmtBRL(its.reduce(function(s,p){ return s+p.valor; },0))+'</span></div>'+its.map(linhaInt).join('')+'</div>';
-  });
+    h+='<div class="int-card"><div class="int-hd"><span>'+fz+' · '+esc(b||'Sem banco')+'</span><span>'+fmtBRL(its.reduce(function(s,p){ return s+p.valor; },0))+'</span></div>'+its.map(linhaInt).join('')+'</div>';
+  }); });
   if(!faltam.length) h+='<div class="int-vazio"><b>'+(INT.carregado||INT.erro?'Nada pendente':'Carregando...')+'</b><span>Compartilhe o comprovante do Rafael pelo WhatsApp e ele aparece aqui.</span></div>';
   var feitos=INT.itens.filter(function(p){ return p.lancado; }).sort(function(a,b){ return a.lancadoEm<b.lancadoEm?1:-1; });
   if(feitos.length){
@@ -2204,7 +2273,7 @@ function escolherBancoInt(b){
 }
 function editarInt(id){
   var p=INT.itens.filter(function(x){ return x.id===id; })[0]; if(!p) return;
-  montarComp({valor:p.valor,dataISO:p.dataISO,favorecido:p.fornecedor,banco:p.banco,tipo:'Pix',idPix:p.idPix,raw:'',imp:p.idPix?'pix:'+p.idPix:'',editId:p.id,desc:p.desc,cc:p.cc||'',obs:p.obs||'',doc:p.doc,recibo:p.recibo||'',parte:p.parte||''});
+  montarComp({valor:p.valor,dataISO:p.dataISO,favorecido:p.fornecedor,banco:p.banco,tipo:'Pix',idPix:p.idPix,raw:'',imp:p.idPix?'pix:'+p.idPix:'',editId:p.id,desc:p.desc,cc:p.cc||'',obs:p.obs||'',doc:p.doc,recibo:p.recibo||'',parte:p.parte||'',fazenda:fazDe(p)});
 }
 function checarCompInt(){
   var av=document.getElementById('compAviso'), btn=document.getElementById('btnComp');
@@ -2235,7 +2304,7 @@ function confirmarCompInt(){
   if(!compAtual.novosIds) compAtual.novosIds=compAtual.editId?[compAtual.editId]:[];
   while(compAtual.novosIds.length<partes.length) compAtual.novosIds.push(gerarId());
   var itens=partes.map(function(x,i){ return {id:compAtual.novosIds[i],dataISO:document.getElementById('compData').value||dataHojeISO(),
-    valor:x.valor,fornecedor:x.nome,desc:prod.nome,cc:prod.cc,obs:document.getElementById('compObs').value.trim(),
+    valor:x.valor,fornecedor:x.nome,desc:prod.nome,cc:prod.cc,fazenda:x.faz,obs:[document.getElementById('compObs').value.trim(),x.info].filter(Boolean).join('. '),
     banco:compAtual.bancoInt,idPix:compAtual.idPix||'',doc:FK.doc,recibo:FK.recibo,
     parte:compAtual.editId?(compAtual.parte||''):partes.length>1?(i+1)+'/'+partes.length:''}; });
   var edicao=!!compAtual.editId;

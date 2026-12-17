@@ -733,7 +733,7 @@ function telaFazenda(){
   var e3='<div class="card">'+cab('Do vaqueiro',nv+cf+it)+'<div class="item"><div style="flex:1;min-width:0"><div class="it1" style="font-size:14px">'+(vq.length?esc(vq.join(" · ")):'Nada novo do campo')+'</div></div><div class="acts"><button class="b'+(vq.length?' p':'')+'" onclick="irAba(\'vaqueiro\')">Abrir</button></div></div></div>';
   return x+'<div class="fz-g"><div>'+e1+'</div><div>'+e2+e3+fzdAtalhos(f)+'</div></div>';
 }
-function fzdAtalhos(f){ return '<div style="display:flex;gap:8px;margin-bottom:12px">'+[["Anotar","irAba('anotar')"],["Pesagem","abrir('pesagem-curral.html')"],["App fazenda","abrir('"+hjFazApp(f)+"')"]].map(function(b){ return '<button class="b" style="flex:1;padding:13px 4px;font-size:14px" onclick="'+b[1]+'">'+b[0]+'</button>'; }).join("")+'</div>'; }
+function fzdAtalhos(f){ return '<div style="display:flex;gap:8px;margin-bottom:12px">'+[["Anotar","irAba('anotar')"],["Pesagem","abrir('pesagem-curral.html')"],["GPS","location.href='gps-gpl.html'"],["App fazenda","abrir('"+hjFazApp(f)+"')"]].map(function(b){ return '<button class="b" style="flex:1;padding:13px 4px;font-size:14px" onclick="'+b[1]+'">'+b[0]+'</button>'; }).join("")+'</div>'; }
 
 /* ---------- "Olhei": guarda no aparelho primeiro, depois manda ---------- */
 async function fzdSalvar(){

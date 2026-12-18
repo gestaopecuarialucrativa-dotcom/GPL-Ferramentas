@@ -209,7 +209,7 @@ function render(){
   var ini=hm(PTS[0].t), fim=hm(PTS[PTS.length-1].t);
   h+='<div class="kpis"><div class="kpi"><div class="k1">Início</div><div class="k2">'+(ini||"—")+'</div></div><div class="kpi"><div class="k1">Fim</div><div class="k2">'+(fim||"—")+'</div></div>'
     +'<div class="kpi"><div class="k1">Aplicando</div><div class="k2">'+nf(C.km/1000,1)+' km</div></div><div class="kpi"><div class="k1">Área</div><div class="k2">'+nf(C.area,2)+' ha</div></div></div>';
-  h+='<div class="mini" style="font-size:13px;color:var(--muted);margin:8px 2px 0">'+esc(mapa.nome)+' · faixa da barra '+nf(c.faixa,2)+' m · '+S.pts.length+' pontos · rodou '+nf(C.total/1000,1)+' km no total</div>';
+  h+='<div class="mini" style="font-size:13px;color:var(--muted);margin:8px 2px 0">'+esc(mapa.nome)+' · faixa da barra '+nf(c.faixa,2)+' m · '+PTS.length+' pontos · rodou '+nf(C.total/1000,1)+' km no total</div>';
   h+='<div class="mapa">'+svgMapa(C,mapa)+'</div>';
   h+='<div class="leg"><span><i style="background:#e8aa1e"></i>aplicando (soma)</span><span><i style="background:#8b8b85;height:3px"></i>caminho (não soma)</span></div>';
   h+='<div class="card"><div class="ch">Pastos aplicados<span style="font-size:12px;font-weight:600;color:var(--muted)">toque pra marcar ou tirar</span></div><div class="chips">'

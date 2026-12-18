@@ -68,7 +68,7 @@ textarea{min-height:70px;resize:vertical}
    Usa o mesmo link (token) do vaqueiro e o backend da Central GPL v1.9.
    Não mexe no vaqueiro.html nem no app do trator.
    ===================================================================== */
-var VERSAO="v1.6";   /* v1.6: acha a peça do GPS pelos dois caminhos do Capacitor e mostra o motivo se faltar */ /* v1.5: */   /* v1.5: no aplicativo não registra o service worker (ele escondia o GPS do app) */ /* v1.4: */   /* v1.4: aplicativo GPL Campo (Android): GPS dentro do app, sem GPSLogger */ /* v1.3: */   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
+var VERSAO="v1.7";   /* v1.7: tolerância fora do mapa (igual à Central) */ /* v1.6: */   /* v1.6: acha a peça do GPS pelos dois caminhos do Capacitor e mostra o motivo se faltar */ /* v1.5: */   /* v1.5: no aplicativo não registra o service worker (ele escondia o GPS do app) */ /* v1.4: */   /* v1.4: aplicativo GPL Campo (Android): GPS dentro do app, sem GPSLogger */ /* v1.3: */   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
 var URL_CENTRAL="https://script.google.com/macros/s/AKfycbzTIa9TZj69T5GtLuouKI3C5R8Hb3ceCUvjwHF7zuxp7pWJ10R9rBtGzhyn3FBsa7hh/exec";
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -205,7 +205,7 @@ var PV_TESTE=new URLSearchParams(location.search).get("teste")==="1"||(function(
 function pvL(){ try{ return JSON.parse(localStorage.getItem("gpl_cv_pulv")||"null"); }catch(e){ return null; } }
 function pvS(o){ try{ if(o) localStorage.setItem("gpl_cv_pulv",JSON.stringify(o)); else localStorage.removeItem("gpl_cv_pulv"); }catch(e){} }
 var PV=pvL(), PV_PTS=null, PV_BUSY=false, PV_ERRO="", PV_TM=null;
-function pvCfg(){ var p=INFO.pulv||{}; return { faixa:+p.faixa||4.33, tanque:+p.tanque||80, produtos:(p.produtos&&p.produtos.length)?p.produtos:[{ nome:"Calaris", itens:[{n:"Calaris",q:1,u:"L"},{n:"Óleo mineral",q:100,u:"mL"}] }] }; }
+function pvCfg(){ var p=INFO.pulv||{}; return { faixa:+p.faixa||4.33, tol:(p.tol===0||p.tol)?+p.tol:10, tanque:+p.tanque||80, produtos:(p.produtos&&p.produtos.length)?p.produtos:[{ nome:"Calaris", itens:[{n:"Calaris",q:1,u:"L"},{n:"Óleo mineral",q:100,u:"mL"}] }] }; }
 function pvDose(pr,tq){ return (pr.itens||[]).filter(function(i){ return i.n; }).map(function(i){ return String(i.q).replace(".",",")+" "+i.u+" de "+i.n; }).join(" + ")+" por tanque de "+tq+" L"; }
 function pvNorm(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(); }
 function pvMapa(){ var f=pvNorm(INFO.fazenda); return /canaa/.test(f)?MAPAS_PV.canaa:MAPAS_PV.estrela; }
@@ -213,14 +213,18 @@ function pvPastos(){ return pvMapa().filter(function(q){ return q.t==="p"&&q.n; 
   .sort(function(a,b){ return a.localeCompare(b,"pt",{numeric:true}); }); }
 function pvPip(p,c){ var x=p[0], y=p[1], d=false; for(var i=0,j=c.length-1;i<c.length;j=i++){ var xi=c[i][0], yi=c[i][1], xj=c[j][0], yj=c[j][1]; if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) d=!d; } return d; }
 /* mesma conta da página GPS da Central: faixa num quadriculado de 0,5 m, só dentro do(s) pasto(s) */
-function pvCalc(pts,faixa,pastoEsc){
+function pvDist(x,y,c){ var m=1e18; for(var i=0,j=c.length-1;i<c.length;j=i++){ var ax=c[j][0], ay=c[j][1], dx=c[i][0]-ax, dy=c[i][1]-ay, LL=dx*dx+dy*dy, t=LL?((x-ax)*dx+(y-ay)*dy)/LL:0; if(t<0) t=0; else if(t>1) t=1; var ex=x-ax-t*dx, ey=y-ay-t*dy, d=ex*ex+ey*ey; if(d<m) m=d; } return Math.sqrt(m); }
+/* tolerância: até "tol" m fora da linha do pasto conta (o mapa do Google Earth pode estar deslocado), mas nunca dentro de outro pasto */
+function pvCalc(pts,faixa,pastoEsc,tol){ tol=+tol||0;
   if(!pts||pts.length<2) return null;
   var lat0=pts[0][0], lon0=pts[0][1], kx=111320*Math.cos(lat0*Math.PI/180), ky=110574, P=function(lon,lat){ return [(lon-lon0)*kx,(lat-lat0)*ky]; };
   var xy=pts.map(function(p){ return P(p[1],p[0]); });
   var pastos=pvMapa().filter(function(q){ return (q.t==="p"||q.t==="c")&&q.n; }).map(function(q){ return { n:q.n, c:q.c.map(function(c){ return P(c[0],c[1]); }) }; });
+  pastos.forEach(function(q){ var b=[1e9,1e9,-1e9,-1e9]; q.c.forEach(function(p){ b[0]=Math.min(b[0],p[0]); b[1]=Math.min(b[1],p[1]); b[2]=Math.max(b[2],p[0]); b[3]=Math.max(b[3],p[1]); }); q.bb=b; });
   var dentro=function(x,y){ for(var i=0;i<pastos.length;i++) if(pvPip([x,y],pastos[i].c)) return pastos[i].n; return ""; };
+  var perto=function(x,y,lista){ var bn="", bd=1e9; if(!tol) return ""; lista.forEach(function(q){ if(x<q.bb[0]-tol||x>q.bb[2]+tol||y<q.bb[1]-tol||y>q.bb[3]+tol) return; var d=pvDist(x,y,q.c); if(d<=tol&&d<bd){ bd=d; bn=q.n; } }); return bn; };
   var segs=[], por={};
-  for(var i=1;i<xy.length;i++){ var a=xy[i-1], b=xy[i], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<0.3) continue; var n=dentro((a[0]+b[0])/2,(a[1]+b[1])/2); segs.push({a:a,b:b,d:d,n:n}); if(n) por[n]=(por[n]||0)+d; }
+  for(var i=1;i<xy.length;i++){ var a=xy[i-1], b=xy[i], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<0.3) continue; var mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2, n=dentro(mx,my)||perto(mx,my,pastos); segs.push({a:a,b:b,d:d,n:n}); if(n) por[n]=(por[n]||0)+d; }
   var sel=pastoEsc?[pastoEsc]:[]; if(!sel.length){ var top=Object.keys(por).sort(function(x,y){ return por[y]-por[x]; })[0]; if(top) sel=[top]; }
   var S={}; sel.forEach(function(n){ S[n]=1; });
   var ap=segs.filter(function(s){ return S[s.n]; }), km=ap.reduce(function(s,x){ return s+x.d; },0), area=0, R=faixa/2, G=0.5;
@@ -231,7 +235,7 @@ function pvCalc(pts,faixa,pastoEsc){
       segs.forEach(function(s){ var x0=Math.max(0,Math.floor((Math.min(s.a[0],s.b[0])-R-bx[0])/G)), x1=Math.min(W-1,Math.ceil((Math.max(s.a[0],s.b[0])+R-bx[0])/G)), y0=Math.max(0,Math.floor((Math.min(s.a[1],s.b[1])-R-bx[1])/G)), y1=Math.min(H-1,Math.ceil((Math.max(s.a[1],s.b[1])+R-bx[1])/G));
         if(x0>x1||y0>y1) return; var dx=s.b[0]-s.a[0], dy=s.b[1]-s.a[1], LL=dx*dx+dy*dy;
         for(var yy=y0;yy<=y1;yy++){ var py=bx[1]+yy*G; for(var xx=x0;xx<=x1;xx++){ var k=yy*W+xx; if(M[k]) continue; var px=bx[0]+xx*G, t=LL?((px-s.a[0])*dx+(py-s.a[1])*dy)/LL:0; if(t<0) t=0; else if(t>1) t=1; var ex=px-s.a[0]-t*dx, ey=py-s.a[1]-t*dy; if(ex*ex+ey*ey<=R*R) M[k]=1; } } });
-      for(var k2=0;k2<M.length;k2++){ if(!M[k2]) continue; var px2=bx[0]+(k2%W)*G, py2=bx[1]+Math.floor(k2/W)*G; for(var j=0;j<PS.length;j++){ if(pvPip([px2,py2],PS[j].c)){ area+=G*G; break; } } } }
+      for(var k2=0;k2<M.length;k2++){ if(!M[k2]) continue; var px2=bx[0]+(k2%W)*G, py2=bx[1]+Math.floor(k2/W)*G; var ok=false; for(var j=0;j<PS.length;j++){ if(pvPip([px2,py2],PS[j].c)){ ok=true; break; } } if(!ok&&tol&&!dentro(px2,py2)&&perto(px2,py2,PS)) ok=true; if(ok) area+=G*G; } }
   }
   return { area:area/1e4, km:km/1000, pastos:sel };
 }
@@ -256,7 +260,7 @@ function pvCancelar(){ if(!confirm("Cancelar esta pulverização? Nada vai ser g
 async function pvTerminei(){
   if(!PV) return; if(!PV.tanques){ msg("Marque quantos tanques foram usados.",true); return; }
   var nat=!!PV.nativo; if(nat){ pvGpsDesligar(); PV_LOC=pvPtsL().length>PV_LOC.length?pvPtsL():PV_LOC; }
-  var PTS=nat?PV_LOC:PV_PTS, c=pvCfg(), fim=new Date(), ini=new Date(PV.ini), R=pvCalc(PTS,c.faixa,PV.pasto);
+  var PTS=nat?PV_LOC:PV_PTS, c=pvCfg(), fim=new Date(), ini=new Date(PV.ini), R=pvCalc(PTS,c.faixa,PV.pasto,c.tol);
   var dados={ id:PV.id, data:ini.getFullYear()+"-"+pad2(ini.getMonth()+1)+"-"+pad2(ini.getDate()), ini:pad2(ini.getHours())+":"+pad2(ini.getMinutes()), fim:pad2(fim.getHours())+":"+pad2(fim.getMinutes()),
     pastos:R?R.pastos.join(", "):(PV.pasto||""), produto:PV.produto, dose:PV.dose, tanques:PV.tanques, calda:PV.tanques*c.tanque,
     area:R?R.area.toFixed(2):"", km:R?R.km.toFixed(2):"", origem:R?(nat?"app":"gps"):"sem pontos", teste:PV.teste?1:0 };
@@ -279,7 +283,7 @@ function telaPulv(){
 function pvDoseTela(){ var c=pvCfg(), pr=c.produtos[+campoVal("pvProd")||0]||c.produtos[0], e=$("pvDose"); if(e) e.textContent=pvDose(pr,c.tanque); }
 function telaPulvOn(){
   if(!PV){ TELA="pulv"; return telaPulv(); }
-  var PTS=PV.nativo?PV_LOC:PV_PTS, c=pvCfg(), R=pvCalc(PTS,c.faixa,PV.pasto), min=Math.max(0,Math.round((Date.now()-PV.ini)/60000)), ini=new Date(PV.ini);
+  var PTS=PV.nativo?PV_LOC:PV_PTS, c=pvCfg(), R=pvCalc(PTS,c.faixa,PV.pasto,c.tol), min=Math.max(0,Math.round((Date.now()-PV.ini)/60000)), ini=new Date(PV.ini);
   var tempo=(min>=60?Math.floor(min/60)+"h "+pad2(min%60)+"min":min+" min"), n=PV_PTS?PV_PTS.length:0;
   if(PV.nativo&&!PV_WID&&BGEO) setTimeout(pvGpsLigar,100);
   var gps=PV.nativo?(PV_GPS_ERR===1?"o GPS não foi liberado pra este app":(PV_GPS_ERR?"o GPS do celular não respondeu":(PV_LOC.length?"GPS do app gravando · "+PV_LOC.length+" pontos":"GPS do app ligando…"))):PV_PTS===null?(navigator.onLine?"conferindo o GPS…":"sem sinal agora: a área aparece quando pegar sinal")

@@ -3,8 +3,8 @@
   "appName": "GPL Campo",
   "webDir": "www",
   "server": {
-    "url": "https://gestaopecuarialucrativa.com.br/campo-vaqueiro.html",
-    "cleartext": false,
+    "androidScheme": "https",
+    "hostname": "localhost",
     "allowNavigation": [
       "gestaopecuarialucrativa.com.br",
       "script.google.com",

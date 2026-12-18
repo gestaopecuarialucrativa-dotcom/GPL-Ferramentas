@@ -10,6 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Colocar a tela do app do campo dentro do aplicativo
+        run: |
+          git fetch origin main
+          git show origin/main:campo-vaqueiro.html > app-campo/www/index.html
+          git show origin/main:icone-caixa-gpl.png > app-campo/www/icone-caixa-gpl.png
+          grep -o 'var VERSAO="v[0-9.]*"' app-campo/www/index.html
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -35,6 +43,30 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee -a ../../build.log
           cp app/build/outputs/apk/debug/app-debug.apk ../../gpl-campo.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: gpl-campo.apk
+      - name: Ligar o KVM (emulador)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Testar no celular de mentira (com e sem internet)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash app-campo/teste-emulador.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prints
+          path: prints/
+      - name: Conferir o teste
+        run: grep -q OK prints/resultado.txt
       - name: Publicar pra baixar
         env:
           GH_TOKEN: ${{ github.token }}

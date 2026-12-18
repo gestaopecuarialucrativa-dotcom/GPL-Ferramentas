@@ -68,7 +68,7 @@ textarea{min-height:70px;resize:vertical}
    Usa o mesmo link (token) do vaqueiro e o backend da Central GPL v1.9.
    Não mexe no vaqueiro.html nem no app do trator.
    ===================================================================== */
-var VERSAO="v1.2";   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
+var VERSAO="v1.3";   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
 var URL_CENTRAL="https://script.google.com/macros/s/AKfycbzTIa9TZj69T5GtLuouKI3C5R8Hb3ceCUvjwHF7zuxp7pWJ10R9rBtGzhyn3FBsa7hh/exec";
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -237,15 +237,16 @@ function pvCalc(pts,faixa,pastoEsc){
 }
 async function pvBuscar(){
   if(!PV||PV_BUSY||!navigator.onLine) return; PV_BUSY=true;
-  try{ var r=await fetch(URL_CENTRAL+"?acao=vaq_gps&token="+encodeURIComponent(TOKEN)+"&desde="+PV.ini+"&t="+Date.now(),{credentials:"omit"}); var j=JSON.parse(await r.text());
+  try{ var r=await fetch(URL_CENTRAL+"?acao=vaq_gps&token="+encodeURIComponent(TOKEN)+"&desde="+PV.ini+(PV.teste?"&teste=1":"")+"&t="+Date.now(),{credentials:"omit"}); var j=JSON.parse(await r.text());
     if(j.ok){ PV_PTS=j.itens||[]; PV_ERRO=""; } else PV_ERRO=j.msg||""; }catch(e){ PV_ERRO="sem sinal"; }
   PV_BUSY=false; if(TELA==="pulvOn") render();
 }
-function pvAbrirGPS(){ location.href="intent://#Intent;package=com.mendhak.gpslogger;S.browser_fallback_url="+encodeURIComponent("https://f-droid.org/packages/com.mendhak.gpslogger/")+";end"; }
+/* o navegador não consegue abrir o GPSLogger sozinho (o Android não deixa um site abrir esse app): a tela mostra o passo pra ele abrir */
+function pvAbrirGPS(){ if(!PV) return; PV.aviso=!PV.aviso; pvS(PV); render(); }
 function pvIniciar(){
   var c=pvCfg(), pi=+campoVal("pvProd")||0, pr=c.produtos[pi]||c.produtos[0];
   PV={ id:novoId("pv"), ini:Date.now(), pasto:campoVal("pvPasto"), produto:pr.nome, dose:pvDose(pr,c.tanque), tanques:0, teste:PV_TESTE };
-  pvS(PV); PV_PTS=null; TELA="pulvOn"; render(); setTimeout(pvAbrirGPS,400);
+  PV.aviso=true; pvS(PV); PV_PTS=null; TELA="pulvOn"; render(); window.scrollTo(0,0);
 }
 function pvTanque(n){ if(!PV) return; PV.tanques=Math.max(0,(PV.tanques||0)+n); pvS(PV); render(); }
 function pvCancelar(){ if(!confirm("Cancelar esta pulverização? Nada vai ser guardado.")) return; PV=null; pvS(null); ir("inicio"); }
@@ -264,7 +265,7 @@ function telaPulv(){
   if(PV){ TELA="pulvOn"; return telaPulvOn(); }
   var c=pvCfg(), ps=pvPastos();
   return '<div class="c"><div class="h">Pulverização'+(PV_TESTE?' <span class="pill p-wa">teste</span>':'')+'</div>'
-    +'<div class="s" style="margin:2px 0 12px;font-size:13.5px">Ao tocar em Iniciar, o GPS abre sozinho e começa a gravar. Depois pode guardar o celular no bolso.</div>'
+    +'<div class="s" style="margin:2px 0 12px;font-size:13.5px">Toque em Iniciar e depois abra o app GPSLogger (o satélite azul): ele começa a gravar sozinho. Depois pode guardar o celular no bolso.</div>'
     +'<label class="s" style="font-size:13px">Qual pasto?</label><select id="pvPasto" style="width:100%;padding:13px;border-radius:12px;border:1.5px solid #dfe6dc;font:700 16px Inter,Arial;margin:6px 0 12px;background:#fff"><option value="">O GPS descobre sozinho</option>'+ps.map(function(n){ return '<option>'+esc(n)+'</option>'; }).join("")+'</select>'
     +'<label class="s" style="font-size:13px">Qual produto?</label><select id="pvProd" onchange="pvDoseTela()" style="width:100%;padding:13px;border-radius:12px;border:1.5px solid #dfe6dc;font:700 16px Inter,Arial;margin:6px 0 10px;background:#fff">'+c.produtos.map(function(p,i){ return '<option value="'+i+'">'+esc(p.nome)+'</option>'; }).join("")+'</select>'
     +'<div id="pvDose" style="background:#fff4d6;border-radius:12px;padding:12px;font:700 15px Inter,Arial;color:#5a4100">'+esc(pvDose(c.produtos[0],c.tanque))+'</div></div>'
@@ -279,10 +280,13 @@ function telaPulvOn(){
     :(n?"GPS mandou "+n+" ponto"+(n>1?"s":""):"o GPS ainda não mandou ponto pra Central");
   if(!PV_TM) PV_TM=setInterval(function(){ if(TELA==="pulvOn"&&document.visibilityState==="visible") pvBuscar(); else if(TELA!=="pulvOn"){ clearInterval(PV_TM); PV_TM=null; } },60000);
   if(PV_PTS===null&&!PV_BUSY) setTimeout(pvBuscar,50);
-  return '<div class="c" style="text-align:center"><div class="h" style="justify-content:center">Pulverizando'+(PV.pasto?' · '+esc(PV.pasto):'')+(PV.teste?' <span class="pill p-wa">teste</span>':'')+'</div>'
+  var av=PV.aviso?'<div class="c" style="background:#fff4d6;border-left-color:#e8aa1e"><div style="font:800 17px Inter,Arial;color:#5a4100;margin-bottom:6px">Agora abra o GPSLogger</div>'
+    +'<div style="font-size:15px;color:#5a4100;line-height:1.45">1. Saia daqui e toque no app <b>GPSLogger</b> (o satélite azul).<br>2. Ele começa a gravar sozinho: o botão fica verde, escrito <b>PARAR LOG</b>.<br>3. Guarde o celular e trabalhe. Quando terminar, volte aqui.</div>'
+    +'<button class="btn o" style="margin-top:10px;padding:11px" onclick="pvAbrirGPS()">Entendi</button></div>':'';
+  return av+'<div class="c" style="text-align:center"><div class="h" style="justify-content:center">Pulverizando'+(PV.pasto?' · '+esc(PV.pasto):'')+(PV.teste?' <span class="pill p-wa">teste</span>':'')+'</div>'
     +'<div style="font:800 50px Inter,Arial;color:#123d1d;margin:6px 0 0;line-height:1.1">'+(R?R.area.toFixed(2).replace(".",","):"0,00")+' ha</div><div style="font:700 15px Inter,Arial;color:#555">aplicados até agora'+(R&&!PV.pasto&&R.pastos.length?' · '+esc(R.pastos[0]):'')+'</div>'
     +'<div class="s" style="margin-top:10px;font-size:13px">'+tempo+' · começou '+pad2(ini.getHours())+':'+pad2(ini.getMinutes())+' · '+esc(gps)+'</div>'
-    +'<div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="bt" style="padding:9px 14px;font-size:13px" onclick="pvBuscar()">Atualizar área</button><button class="bt" style="padding:9px 14px;font-size:13px" onclick="pvAbrirGPS()">Abrir o GPS</button></div></div>'
+    +'<div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="bt" style="padding:9px 14px;font-size:13px" onclick="pvBuscar()">Atualizar área</button><button class="bt" style="padding:9px 14px;font-size:13px" onclick="pvAbrirGPS()">Como abrir o GPS</button></div></div>'
     +'<div class="c"><div class="h">Quando terminar</div><div class="s" style="font-size:13px;margin-bottom:4px">'+esc(PV.produto)+': '+esc(PV.dose)+'</div><label class="s" style="font-size:13px">Quantos tanques você usou?</label>'
     +'<div style="display:flex;gap:10px;align-items:center;margin:10px 0"><button class="bt" style="flex:1;padding:12px;font-size:24px" onclick="pvTanque(-1)">−</button><div style="font:800 30px Inter,Arial;width:60px;text-align:center">'+(PV.tanques||0)+'</div><button class="bt" style="flex:1;padding:12px;font-size:24px" onclick="pvTanque(1)">+</button></div>'
     +'<div class="s" style="font-size:13px">'+(PV.tanques?PV.tanques+' × '+c.tanque+' L = '+(PV.tanques*c.tanque)+' L de calda':'toque no + a cada tanque')+'</div></div>'

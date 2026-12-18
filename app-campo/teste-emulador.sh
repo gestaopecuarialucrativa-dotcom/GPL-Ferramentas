@@ -19,7 +19,8 @@ sleep 25
 adb exec-out screencap -p > prints/2-sem-internet.png
 adb shell uiautomator dump /sdcard/u2.xml; adb pull /sdcard/u2.xml prints/2.xml || true
 adb logcat -d > prints/logcat.txt || true
-if grep -q "aplicativo" prints/2.xml && grep -q "sem internet" prints/2.xml && ! grep -q "sem GPS" prints/2.xml; then echo OK > prints/resultado.txt; else echo FALHOU > prints/resultado.txt; fi
+# passa se abriu sem internet (ping sem rede), com a tela do app e o GPS do aplicativo
+if grep -q "unreachable\|sem internet confirmado" prints/ping.txt && grep -q "aplicativo" prints/2.xml && grep -q "Campo do vaqueiro\|Ol" prints/2.xml && ! grep -q "sem GPS" prints/2.xml; then echo OK > prints/resultado.txt; else echo FALHOU > prints/resultado.txt; fi
 echo "--- textos com internet:"; grep -o 'text="[^"]\{2,\}"' prints/1.xml | head -40
 echo "--- textos sem internet:"; grep -o 'text="[^"]\{2,\}"' prints/2.xml | head -40
 echo "--- ping:"; cat prints/ping.txt

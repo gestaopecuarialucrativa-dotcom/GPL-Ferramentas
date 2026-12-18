@@ -68,7 +68,7 @@ textarea{min-height:70px;resize:vertical}
    Usa o mesmo link (token) do vaqueiro e o backend da Central GPL v1.9.
    Não mexe no vaqueiro.html nem no app do trator.
    ===================================================================== */
-var VERSAO="v1.4";   /* v1.4: aplicativo GPL Campo (Android): GPS dentro do app, sem GPSLogger */ /* v1.3: */   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
+var VERSAO="v1.5";   /* v1.5: no aplicativo não registra o service worker (ele escondia o GPS do app) */ /* v1.4: */   /* v1.4: aplicativo GPL Campo (Android): GPS dentro do app, sem GPSLogger */ /* v1.3: */   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
 var URL_CENTRAL="https://script.google.com/macros/s/AKfycbzTIa9TZj69T5GtLuouKI3C5R8Hb3ceCUvjwHF7zuxp7pWJ10R9rBtGzhyn3FBsa7hh/exec";
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -519,7 +519,7 @@ function render(){ limparURLs();
   if(!TOKEN){ $("app").innerHTML='<div class="c"><div class="vazio">Este link está incompleto. Peça pro Rogério mandar o seu link de novo pelo WhatsApp.</div></div>'; return; }
   var h=ERRO_LINK?'<div class="aviso">'+esc(ERRO_LINK)+'</div>':'';
   var T={ inicio:telaInicio, servicos:telaServicos, tarefa:telaTarefa, morte:telaRegistro, doente:telaRegistro, nascimento:telaNascimento, novo:telaNovo, ok:telaOk, brinco:telaBrinco, pulv:telaPulv, pulvOn:telaPulvOn };
-  $("app").innerHTML=h+(T[TELA]||telaInicio)();
+  $("app").innerHTML=h+(T[TELA]||telaInicio)()+'<div style="text-align:center;font-size:11px;color:#9aa59a;margin:18px 0 6px">'+VERSAO.split(" ")[0]+' · '+(NATIVO?(BGEO?'aplicativo':'aplicativo sem GPS'):(EH_APP?'aplicativo (abrindo…)':'pelo navegador'))+'</div>';
   if(TELA==="morte"||TELA==="doente") brDica();
 }
 window.addEventListener("online",function(){ render(); sincronizar(); }); window.addEventListener("offline",render);
@@ -529,7 +529,13 @@ window.addEventListener("online",function(){ render(); sincronizar(); }); window
   render(); await buscarInfo(); render(); sincronizar(); buscarBrincos(false);
 })();
 /* abrir sem internet (só esta página) */
-if("serviceWorker" in navigator && /^https?:/.test(location.protocol)){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw-campo-vaqueiro.js",{scope:"./campo-vaqueiro"}).catch(function(){}); }); }
+/* v1.5: dentro do APLICATIVO (GPL Campo) não usa o "modo sem internet" do navegador: ele esconde do app a peça do GPS.
+   Se ficou um guardado de antes, tira e abre de novo (uma vez só). Pelo navegador continua igual. */
+var EH_APP=/GPLCampoApp/.test(navigator.userAgent)||NATIVO;
+if(EH_APP && "serviceWorker" in navigator){
+  navigator.serviceWorker.getRegistrations().then(function(R){ if(!R.length) return; Promise.all(R.map(function(r){ return r.unregister(); })).then(function(){
+    var k="gpl_cv_sw_tirado"; try{ if(!NATIVO && !sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1"); location.reload(); } }catch(e){} }); }).catch(function(){});
+} else if("serviceWorker" in navigator && /^https?:/.test(location.protocol)){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw-campo-vaqueiro.js",{scope:"./campo-vaqueiro"}).catch(function(){}); }); }
 </script>
 </body>
 </html>

@@ -78,19 +78,23 @@ jobs:
         run: |
           git config user.name "build"; git config user.email "build@users.noreply.github.com"
           cp build.log /tmp/build.log || echo "sem log" > /tmp/build.log
+          cp -r prints /tmp/prints 2>/dev/null || true
           git fetch origin app-campo-log || true
           git checkout --orphan log-tmp
           git rm -rf --cached . >/dev/null
           cp /tmp/build.log build.log
-          git add build.log && git commit -m "registro do build ${{ github.run_id }}"
+          cp -r /tmp/prints prints 2>/dev/null || true
+          git add build.log prints 2>/dev/null; git add build.log && git commit -m "registro do build ${{ github.run_id }}"
           git push -f origin log-tmp:app-campo-log
       - name: Guardar o registro se der certo
         if: success()
         run: |
           git config user.name "build"; git config user.email "build@users.noreply.github.com"
           cp build.log /tmp/build.log
+          cp -r prints /tmp/prints 2>/dev/null || true
           git checkout --orphan log-tmp
           git rm -rf --cached . >/dev/null
           echo "OK ${{ github.run_id }}" > /tmp/ok.txt; cp /tmp/ok.txt build.log
-          git add build.log && git commit -m "build ok ${{ github.run_id }}"
+          cp -r /tmp/prints prints 2>/dev/null || true
+          git add build.log; git add prints 2>/dev/null || true; git commit -m "build ok ${{ github.run_id }}"
           git push -f origin log-tmp:app-campo-log

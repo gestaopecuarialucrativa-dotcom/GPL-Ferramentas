@@ -1,9 +1,9 @@
 {
-  "appId": "br.com.gestaopecuarialucrativa.vaqueiro",
-  "appName": "GPL Vaqueiro",
+  "appId": "br.com.gestaopecuarialucrativa.campo",
+  "appName": "GPL Campo",
   "webDir": "www",
   "server": {
-    "url": "https://gestaopecuarialucrativa.com.br/vaqueiro.html",
+    "url": "https://gestaopecuarialucrativa.com.br/campo-vaqueiro.html",
     "cleartext": false,
     "allowNavigation": [
       "gestaopecuarialucrativa.com.br",

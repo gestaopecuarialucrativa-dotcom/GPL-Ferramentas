@@ -6,7 +6,7 @@
    - Planilha (script.google.com): NUNCA passa por aqui.
    Para forçar atualizar no celular: mude a VERSAO.
    ===================================================================== */
-var VERSAO = 'gpl-campo-vaqueiro-v4';
+var VERSAO = 'gpl-campo-vaqueiro-v5';
 var GUARDAR = ['/campo-vaqueiro.html', '/icone-caixa-gpl.png', '/campo-vaqueiro.webmanifest'];
 
 self.addEventListener('install', function (e) {

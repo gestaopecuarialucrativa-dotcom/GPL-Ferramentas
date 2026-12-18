@@ -68,7 +68,7 @@ textarea{min-height:70px;resize:vertical}
    Usa o mesmo link (token) do vaqueiro e o backend da Central GPL v1.9.
    Não mexe no vaqueiro.html nem no app do trator.
    ===================================================================== */
-var VERSAO="v1.3";   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
+var VERSAO="v1.4";   /* v1.4: aplicativo GPL Campo (Android): GPS dentro do app, sem GPSLogger */ /* v1.3: */   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
 var URL_CENTRAL="https://script.google.com/macros/s/AKfycbzTIa9TZj69T5GtLuouKI3C5R8Hb3ceCUvjwHF7zuxp7pWJ10R9rBtGzhyn3FBsa7hh/exec";
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -201,7 +201,7 @@ var MAPAS_PV={"estrela":[{"n":"M1/P2","t":"p","c":[[-48.130553,-6.154144],[-48.1
    pra Central). No fim marca os tanques e toca Terminei: o serviço fica guardado na Central
    (aba Pulverizacao). Sem sinal, guarda no celular e sobe depois, igual aos outros registros.
    ===================================================================== */
-var PV_TESTE=new URLSearchParams(location.search).get("teste")==="1";
+var PV_TESTE=new URLSearchParams(location.search).get("teste")==="1"||(function(){ try{ return localStorage.getItem("gpl_cv_teste")==="1"; }catch(e){ return false; } })();
 function pvL(){ try{ return JSON.parse(localStorage.getItem("gpl_cv_pulv")||"null"); }catch(e){ return null; } }
 function pvS(o){ try{ if(o) localStorage.setItem("gpl_cv_pulv",JSON.stringify(o)); else localStorage.removeItem("gpl_cv_pulv"); }catch(e){} }
 var PV=pvL(), PV_PTS=null, PV_BUSY=false, PV_ERRO="", PV_TM=null;
@@ -236,6 +236,7 @@ function pvCalc(pts,faixa,pastoEsc){
   return { area:area/1e4, km:km/1000, pastos:sel };
 }
 async function pvBuscar(){
+  if(PV&&PV.nativo){ PV_LOC=pvPtsL().length>PV_LOC.length?pvPtsL():PV_LOC; if(TELA==="pulvOn") render(); return; }
   if(!PV||PV_BUSY||!navigator.onLine) return; PV_BUSY=true;
   try{ var r=await fetch(URL_CENTRAL+"?acao=vaq_gps&token="+encodeURIComponent(TOKEN)+"&desde="+PV.ini+(PV.teste?"&teste=1":"")+"&t="+Date.now(),{credentials:"omit"}); var j=JSON.parse(await r.text());
     if(j.ok){ PV_PTS=j.itens||[]; PV_ERRO=""; } else PV_ERRO=j.msg||""; }catch(e){ PV_ERRO="sem sinal"; }
@@ -246,26 +247,30 @@ function pvAbrirGPS(){ if(!PV) return; PV.aviso=!PV.aviso; pvS(PV); render(); }
 function pvIniciar(){
   var c=pvCfg(), pi=+campoVal("pvProd")||0, pr=c.produtos[pi]||c.produtos[0];
   PV={ id:novoId("pv"), ini:Date.now(), pasto:campoVal("pvPasto"), produto:pr.nome, dose:pvDose(pr,c.tanque), tanques:0, teste:PV_TESTE };
-  PV.aviso=true; pvS(PV); PV_PTS=null; TELA="pulvOn"; render(); window.scrollTo(0,0);
+  if(NATIVO&&BGEO){ PV.nativo=true; PV.aviso=false; PV_LOC=[]; pvPtsS([]); pvS(PV); PV_PTS=null; pvGpsLigar(); }
+  else { PV.aviso=true; pvS(PV); PV_PTS=null; }
+  TELA="pulvOn"; render(); window.scrollTo(0,0);
 }
 function pvTanque(n){ if(!PV) return; PV.tanques=Math.max(0,(PV.tanques||0)+n); pvS(PV); render(); }
-function pvCancelar(){ if(!confirm("Cancelar esta pulverização? Nada vai ser guardado.")) return; PV=null; pvS(null); ir("inicio"); }
+function pvCancelar(){ if(!confirm("Cancelar esta pulverização? Nada vai ser guardado.")) return; pvGpsDesligar(); PV=null; pvS(null); PV_LOC=[]; pvPtsS([]); ir("inicio"); }
 async function pvTerminei(){
   if(!PV) return; if(!PV.tanques){ msg("Marque quantos tanques foram usados.",true); return; }
-  var c=pvCfg(), fim=new Date(), ini=new Date(PV.ini), R=pvCalc(PV_PTS,c.faixa,PV.pasto);
+  var nat=!!PV.nativo; if(nat){ pvGpsDesligar(); PV_LOC=pvPtsL().length>PV_LOC.length?pvPtsL():PV_LOC; }
+  var PTS=nat?PV_LOC:PV_PTS, c=pvCfg(), fim=new Date(), ini=new Date(PV.ini), R=pvCalc(PTS,c.faixa,PV.pasto);
   var dados={ id:PV.id, data:ini.getFullYear()+"-"+pad2(ini.getMonth()+1)+"-"+pad2(ini.getDate()), ini:pad2(ini.getHours())+":"+pad2(ini.getMinutes()), fim:pad2(fim.getHours())+":"+pad2(fim.getMinutes()),
     pastos:R?R.pastos.join(", "):(PV.pasto||""), produto:PV.produto, dose:PV.dose, tanques:PV.tanques, calda:PV.tanques*c.tanque,
-    area:R?R.area.toFixed(2):"", km:R?R.km.toFixed(2):"", origem:R?"gps":"sem pontos", teste:PV.teste?1:0 };
-  var ok=await porNaFila({ id:PV.id, acao:"pulv", dados:dados },"Pulverização · "+(R?R.area.toFixed(2).replace(".",",")+" ha · ":"")+PV.tanques+" tanque(s)");
+    area:R?R.area.toFixed(2):"", km:R?R.km.toFixed(2):"", origem:R?(nat?"app":"gps"):"sem pontos", teste:PV.teste?1:0 };
+  var ok=await porNaFila({ id:PV.id, acao:"pulv", dados:dados, pontos:nat?PV_LOC.slice(0,20000):[] },"Pulverização · "+(R?R.area.toFixed(2).replace(".",",")+" ha · ":"")+PV.tanques+" tanque(s)");
   if(!ok) return;
-  var semPts=!R; PV=null; pvS(null); PV_PTS=null; sincronizar();
+  var semPts=!R; PV=null; pvS(null); PV_PTS=null; PV_LOC=[]; pvPtsS([]); sincronizar();
+  if(nat){ ir("ok",{ txt:semPts?"Guardado, mas o GPS do app não marcou caminho dentro da fazenda.":"Pulverização guardada. O GPS do app já desligou." }); return; }
   ir("ok",{ txt:semPts?"Guardado. O GPS não mandou os pontos: no GPSLogger toque em PARAR LOG e mande o arquivo pro Rogério no WhatsApp.":"Pulverização guardada. Pode tocar em PARAR LOG no GPSLogger." });
 }
 function telaPulv(){
   if(PV){ TELA="pulvOn"; return telaPulvOn(); }
   var c=pvCfg(), ps=pvPastos();
   return '<div class="c"><div class="h">Pulverização'+(PV_TESTE?' <span class="pill p-wa">teste</span>':'')+'</div>'
-    +'<div class="s" style="margin:2px 0 12px;font-size:13.5px">Toque em Iniciar e depois abra o app GPSLogger (o satélite azul): ele começa a gravar sozinho. Depois pode guardar o celular no bolso.</div>'
+    +'<div class="s" style="margin:2px 0 12px;font-size:13.5px">'+(NATIVO&&BGEO?'Ao tocar em Iniciar, o GPS deste app começa a gravar. Pode apagar a tela e guardar o celular no bolso.':'Toque em Iniciar e depois abra o app GPSLogger (o satélite azul): ele começa a gravar sozinho. Depois pode guardar o celular no bolso.')+'</div>'
     +'<label class="s" style="font-size:13px">Qual pasto?</label><select id="pvPasto" style="width:100%;padding:13px;border-radius:12px;border:1.5px solid #dfe6dc;font:700 16px Inter,Arial;margin:6px 0 12px;background:#fff"><option value="">O GPS descobre sozinho</option>'+ps.map(function(n){ return '<option>'+esc(n)+'</option>'; }).join("")+'</select>'
     +'<label class="s" style="font-size:13px">Qual produto?</label><select id="pvProd" onchange="pvDoseTela()" style="width:100%;padding:13px;border-radius:12px;border:1.5px solid #dfe6dc;font:700 16px Inter,Arial;margin:6px 0 10px;background:#fff">'+c.produtos.map(function(p,i){ return '<option value="'+i+'">'+esc(p.nome)+'</option>'; }).join("")+'</select>'
     +'<div id="pvDose" style="background:#fff4d6;border-radius:12px;padding:12px;font:700 15px Inter,Arial;color:#5a4100">'+esc(pvDose(c.produtos[0],c.tanque))+'</div></div>'
@@ -274,25 +279,71 @@ function telaPulv(){
 function pvDoseTela(){ var c=pvCfg(), pr=c.produtos[+campoVal("pvProd")||0]||c.produtos[0], e=$("pvDose"); if(e) e.textContent=pvDose(pr,c.tanque); }
 function telaPulvOn(){
   if(!PV){ TELA="pulv"; return telaPulv(); }
-  var c=pvCfg(), R=pvCalc(PV_PTS,c.faixa,PV.pasto), min=Math.max(0,Math.round((Date.now()-PV.ini)/60000)), ini=new Date(PV.ini);
+  var PTS=PV.nativo?PV_LOC:PV_PTS, c=pvCfg(), R=pvCalc(PTS,c.faixa,PV.pasto), min=Math.max(0,Math.round((Date.now()-PV.ini)/60000)), ini=new Date(PV.ini);
   var tempo=(min>=60?Math.floor(min/60)+"h "+pad2(min%60)+"min":min+" min"), n=PV_PTS?PV_PTS.length:0;
-  var gps=PV_PTS===null?(navigator.onLine?"conferindo o GPS…":"sem sinal agora: a área aparece quando pegar sinal")
+  if(PV.nativo&&!PV_WID&&BGEO) setTimeout(pvGpsLigar,100);
+  var gps=PV.nativo?(PV_GPS_ERR===1?"o GPS não foi liberado pra este app":(PV_GPS_ERR?"o GPS do celular não respondeu":(PV_LOC.length?"GPS do app gravando · "+PV_LOC.length+" pontos":"GPS do app ligando…"))):PV_PTS===null?(navigator.onLine?"conferindo o GPS…":"sem sinal agora: a área aparece quando pegar sinal")
     :(n?"GPS mandou "+n+" ponto"+(n>1?"s":""):"o GPS ainda não mandou ponto pra Central");
-  if(!PV_TM) PV_TM=setInterval(function(){ if(TELA==="pulvOn"&&document.visibilityState==="visible") pvBuscar(); else if(TELA!=="pulvOn"){ clearInterval(PV_TM); PV_TM=null; } },60000);
-  if(PV_PTS===null&&!PV_BUSY) setTimeout(pvBuscar,50);
+  if(!PV_TM) PV_TM=setInterval(function(){ if(TELA==="pulvOn"&&document.visibilityState==="visible") pvBuscar(); else if(TELA!=="pulvOn"){ clearInterval(PV_TM); PV_TM=null; } },PV.nativo?15000:60000);
+  if(!PV.nativo&&PV_PTS===null&&!PV_BUSY) setTimeout(pvBuscar,50);
   var av=PV.aviso?'<div class="c" style="background:#fff4d6;border-left-color:#e8aa1e"><div style="font:800 17px Inter,Arial;color:#5a4100;margin-bottom:6px">Agora abra o GPSLogger</div>'
     +'<div style="font-size:15px;color:#5a4100;line-height:1.45">1. Saia daqui e toque no app <b>GPSLogger</b> (o satélite azul).<br>2. Ele começa a gravar sozinho: o botão fica verde, escrito <b>PARAR LOG</b>.<br>3. Guarde o celular e trabalhe. Quando terminar, volte aqui.</div>'
     +'<button class="btn o" style="margin-top:10px;padding:11px" onclick="pvAbrirGPS()">Entendi</button></div>':'';
   return av+'<div class="c" style="text-align:center"><div class="h" style="justify-content:center">Pulverizando'+(PV.pasto?' · '+esc(PV.pasto):'')+(PV.teste?' <span class="pill p-wa">teste</span>':'')+'</div>'
     +'<div style="font:800 50px Inter,Arial;color:#123d1d;margin:6px 0 0;line-height:1.1">'+(R?R.area.toFixed(2).replace(".",","):"0,00")+' ha</div><div style="font:700 15px Inter,Arial;color:#555">aplicados até agora'+(R&&!PV.pasto&&R.pastos.length?' · '+esc(R.pastos[0]):'')+'</div>'
     +'<div class="s" style="margin-top:10px;font-size:13px">'+tempo+' · começou '+pad2(ini.getHours())+':'+pad2(ini.getMinutes())+' · '+esc(gps)+'</div>'
-    +'<div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="bt" style="padding:9px 14px;font-size:13px" onclick="pvBuscar()">Atualizar área</button><button class="bt" style="padding:9px 14px;font-size:13px" onclick="pvAbrirGPS()">Como abrir o GPS</button></div></div>'
+    +'<div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="bt" style="padding:9px 14px;font-size:13px" onclick="pvBuscar()">Atualizar área</button>'+(PV.nativo?(PV_GPS_ERR===1?'<button class="bt" style="padding:9px 14px;font-size:13px;background:#fff4d6" onclick="pvAbrirConfig()">Liberar o GPS</button>':''):'<button class="bt" style="padding:9px 14px;font-size:13px" onclick="pvAbrirGPS()">Como abrir o GPS</button>')+'</div>'+(PV.nativo?'<div class="s" style="margin-top:8px;font-size:12.5px">Pode apagar a tela e guardar o celular no bolso.</div>':'')+'</div>'
     +'<div class="c"><div class="h">Quando terminar</div><div class="s" style="font-size:13px;margin-bottom:4px">'+esc(PV.produto)+': '+esc(PV.dose)+'</div><label class="s" style="font-size:13px">Quantos tanques você usou?</label>'
     +'<div style="display:flex;gap:10px;align-items:center;margin:10px 0"><button class="bt" style="flex:1;padding:12px;font-size:24px" onclick="pvTanque(-1)">−</button><div style="font:800 30px Inter,Arial;width:60px;text-align:center">'+(PV.tanques||0)+'</div><button class="bt" style="flex:1;padding:12px;font-size:24px" onclick="pvTanque(1)">+</button></div>'
     +'<div class="s" style="font-size:13px">'+(PV.tanques?PV.tanques+' × '+c.tanque+' L = '+(PV.tanques*c.tanque)+' L de calda':'toque no + a cada tanque')+'</div></div>'
     +'<button class="btn" onclick="pvTerminei()">Terminei</button><div class="msg" id="msg"></div>'
     +'<button class="btn o" style="margin-top:22px;font-size:14px;padding:11px" onclick="pvCancelar()">Cancelar pulverização</button>';
 }
+
+
+/* =====================================================================
+   v1.4 — APLICATIVO "GPL Campo" (Android, instalado): o GPS fica DENTRO do app.
+   Iniciar liga o GPS do próprio app (continua gravando com a tela apagada, com aviso fixo na barra).
+   Os pontos ficam guardados no celular; a área é calculada aqui mesmo, sem depender de internet.
+   No Terminei o GPS desliga e o serviço vai pra Central com o caminho junto (sobe quando tiver sinal).
+   Aberto pelo link no Chrome (sem o aplicativo), continua o jeito antigo (GPSLogger).
+   ===================================================================== */
+var NATIVO=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()), BGEO=null, PV_WID=null, PV_GPS_ERR=0, PV_ULT=null;
+try{ if(NATIVO) BGEO=Capacitor.registerPlugin("BackgroundGeolocation"); }catch(e){ BGEO=null; }
+function pvPtsL(){ try{ return JSON.parse(localStorage.getItem("gpl_cv_pvpts")||"[]")||[]; }catch(e){ return []; } }
+function pvPtsS(L){ try{ localStorage.setItem("gpl_cv_pvpts",JSON.stringify(L)); }catch(e){} }
+function pvHora(ms){ var d=new Date(ms); return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds()); }
+var PV_LOC=pvPtsL(), PV_TELA_TM=null;
+function pvPonto(loc){
+  if(!loc||!PV) return; var acc=Math.round(loc.accuracy||0), t=loc.time||Date.now(); PV_ULT={ acc:acc, t:Date.now() }; PV_GPS_ERR=0;
+  if(acc>30) return;                                     /* ponto ruim (sinal fraco) não entra */
+  var q=[+loc.latitude.toFixed(7), +loc.longitude.toFixed(7), pvHora(t)], u=PV_LOC[PV_LOC.length-1];
+  if(u){ var la=(u[0]+q[0])/2*Math.PI/180, d=Math.hypot((q[1]-u[1])*111320*Math.cos(la),(q[0]-u[0])*110574); if(d<2) return; }
+  PV_LOC.push(q); if(PV_LOC.length%5===0) pvPtsS(PV_LOC); else setTimeout(function(){ pvPtsS(PV_LOC); },0);
+}
+function pvGpsLigar(){
+  if(!BGEO||PV_WID) return;
+  try{ var LN=Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications; if(LN&&LN.requestPermissions) LN.requestPermissions().catch(function(){}); }catch(e){}
+  PV_WID="ligando";
+  BGEO.addWatcher({ backgroundTitle:"GPL Campo · pulverizando", backgroundMessage:"Gravando o caminho. Toque pra abrir o app.", requestPermissions:true, stale:false, distanceFilter:2 },
+    function(loc,err){ if(err){ PV_GPS_ERR=(err.code==="NOT_AUTHORIZED")?1:2; if(TELA==="pulvOn") render(); return; } pvPonto(loc); })
+    .then(function(id){ PV_WID=id; }).catch(function(){ PV_WID=null; PV_GPS_ERR=2; if(TELA==="pulvOn") render(); });
+}
+function pvGpsDesligar(){ try{ if(BGEO&&PV_WID&&PV_WID!=="ligando") BGEO.removeWatcher({ id:PV_WID }); }catch(e){} PV_WID=null; }
+function pvAbrirConfig(){ try{ if(BGEO&&BGEO.openSettings) BGEO.openSettings(); }catch(e){} }
+/* app fechado no meio do serviço: ao abrir de novo, o GPS volta a gravar sozinho */
+if(NATIVO&&PV) setTimeout(pvGpsLigar,800);
+document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible"){ PV_LOC=pvPtsL().length>PV_LOC.length?pvPtsL():PV_LOC; if(TELA==="pulvOn") render(); } else pvPtsS(PV_LOC); });
+
+/* link do vaqueiro dentro do aplicativo: na 1ª vez ele cola o link que o Rogério mandou */
+function telaLink(){
+  return '<div class="c"><div class="h">Primeira vez neste aplicativo</div><div class="s" style="font-size:14px;margin-bottom:10px">Cole aqui o link que o Rogério mandou no WhatsApp (o do app do campo).</div>'
+    +'<input id="lnk" placeholder="https://gestaopecuarialucrativa.com.br/campo-vaqueiro.html?v=…" style="width:100%;padding:13px;border-radius:12px;border:1.5px solid #dfe6dc;font:600 15px Inter,Arial">'
+    +'<button class="btn" onclick="salvarLink()">Entrar</button><div class="msg" id="msg"></div></div>';
+}
+function salvarLink(){ var v=campoVal("lnk"), m=v.match(/[?&]v=([A-Za-z0-9]{12,})/)||v.match(/^([A-Za-z0-9]{24,})$/); if(!m){ msg("Esse não parece o link do app do campo.",true); return; }
+  try{ localStorage.setItem("gpl_cv_token",m[1]); if(/[?&]teste=1/.test(v)) localStorage.setItem("gpl_cv_teste","1"); else localStorage.removeItem("gpl_cv_teste"); }catch(e){}
+  location.href=location.pathname+"?v="+m[1]+(/[?&]teste=1/.test(v)?"&teste=1":""); }
 
 /* ---------- estado ---------- */
 var TELA="inicio", F={}, TAREFA=null;
@@ -464,6 +515,7 @@ function render(){ limparURLs();
   $("kick").textContent=(INFO.fazenda||"GPL · campo");
   var st=$("st"); st.className="st"+(navigator.onLine?"":" off");
   st.textContent=(navigator.onLine?"com sinal":"sem sinal")+(FILA.length?" · "+FILA.length+" esperando envio":"");
+  if(!TOKEN&&NATIVO){ $("app").innerHTML=telaLink(); return; }
   if(!TOKEN){ $("app").innerHTML='<div class="c"><div class="vazio">Este link está incompleto. Peça pro Rogério mandar o seu link de novo pelo WhatsApp.</div></div>'; return; }
   var h=ERRO_LINK?'<div class="aviso">'+esc(ERRO_LINK)+'</div>':'';
   var T={ inicio:telaInicio, servicos:telaServicos, tarefa:telaTarefa, morte:telaRegistro, doente:telaRegistro, nascimento:telaNascimento, novo:telaNovo, ok:telaOk, brinco:telaBrinco, pulv:telaPulv, pulvOn:telaPulvOn };

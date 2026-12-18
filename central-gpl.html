@@ -2138,7 +2138,7 @@ async function salvarAjustes(){
    VAQUEIRO — o que ele mandou do campo, tarefas pra conferir e cadastro (backend v1.6)
    ===================================================================== */
 var VQ={ t:{}, p:{}, m:{}, naoAberto:"", msg:"", msgA:"" };
-var VQ_URL="https://gestaopecuarialucrativa.com.br/vaqueiro.html?v=";
+var VQ_URL="https://gestaopecuarialucrativa.com.br/campo-vaqueiro.html?v=";   /* 18/12: link do vaqueiro agora é o app do campo */
 function vqNovos(){ return D.vaq.filter(function(v){ return !v.situacao||v.situacao==="novo"; }); }
 function vqConferir(){ return D.plano.filter(function(p){ return p.situacao==="conferir"; }); }
 function rotuloVaq(){ var n=vqNovos().length+vqConferir().length; return "Vaqueiro"+(n?" · "+n:""); }

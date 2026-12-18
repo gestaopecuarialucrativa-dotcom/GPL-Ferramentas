@@ -7,8 +7,6 @@
 <meta name="theme-color" content="#123d1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>GPL Vaqueiro</title>
-<script>/* trator não fica aqui: vai pro operador-trator.html com o mesmo endereço (app GPL Trator já instalado) */
-(function(){ try{ var s=location.search, t=/[?&]app=trator/.test(s)||(/[?&]o=/.test(s)&&/[?&]a=/.test(s)); if(!t&&!/[?&]v=/.test(s)&&localStorage.getItem("gpl_app_trator")==="1") t=true; if(t){ window.VAI_TRATOR=1; location.replace("operador-trator.html"+s); } }catch(e){} })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="apple-touch-icon" href="icone-caixa-gpl.png">
 <link rel="icon" type="image/png" href="icone-caixa-gpl.png">
@@ -367,7 +365,6 @@ function aba(a){ ABA=a; FZ=null; if(IR){ IR=null; gpsDesligar(); } render(); win
 async function carregar(){ ENVIOS=await todos("envios"); FEITOS=await todos("feitos"); }
 window.addEventListener("online",function(){ render(); sincronizar(); }); window.addEventListener("offline",render);
 (async function(){
-  if(window.VAI_TRATOR) return;
   try{ await abrirDB(); await carregar(); }catch(e){ $("app").innerHTML='<div class="c">Este navegador não deixou guardar dados no celular: '+esc(e.message||e)+'</div>'; return; }
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   if(LOCALM){ IR="__local"; gpsLigar(); acordar(); render(); return; }

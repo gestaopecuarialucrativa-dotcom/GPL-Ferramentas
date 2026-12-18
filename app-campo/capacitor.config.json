@@ -13,6 +13,8 @@
   },
   "android": {
     "useLegacyBridge": true,
-    "adjustMarginsForEdgeToEdge": "force"
-  }
+    "adjustMarginsForEdgeToEdge": "force",
+    "appendUserAgent": "GPLCampoApp"
+  },
+  "appendUserAgent": "GPLCampoApp"
 }

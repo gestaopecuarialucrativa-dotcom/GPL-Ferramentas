@@ -528,10 +528,10 @@ function locBox(){ if(GPS_ERR===1) return '<span style="font-size:14px;font-weig
   if(!GPS||Date.now()-GPS.t>120000) return '<span style="font-size:14px;color:var(--muted)">Pegando o local…</span>';
   var a=GPS.acc; return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px;font-weight:700;color:'+(a<=15?'var(--v1)':'var(--warn)')+'">Pego aqui · GPS '+(a<=6?'bom':a<=15?'médio':'fraco')+' ('+a+' m)</span><button class="lk" style="color:#1d4f91;font-weight:800" onclick="GPS=null;locBox2();ligarGPS()">pegar de novo</button></div>'; }
 function locBox2(){ var e=$("locBox"); if(e) e.innerHTML=locBox(); }
-function linkPara(n,d){ var B="https://gestaopecuarialucrativa.com.br/vaqueiro.html";
+function linkPara(n,d){ var B="https://gestaopecuarialucrativa.com.br/campo-vaqueiro.html";   /* 18/12: o "ir até o local" agora é no app do campo */
   if(d&&d.token) return B+"?v="+d.token+"&ir=n"+n.id;
   return B+"?local="+n.loc.lat.toFixed(6)+","+n.loc.lon.toFixed(6)+"&f="+encodeURIComponent(n.fazenda||"")+"&t="+encodeURIComponent(String(n.texto||"Serviço").replace(/\s+/g," ").slice(0,60)); }
-function trocarLink(m,n,d){ if(!n||!n.loc) return m; return String(m).replace(/https:\/\/(www\.google\.com\/maps\/dir|gestaopecuarialucrativa\.com\.br\/vaqueiro\.html)\S*/g,linkPara(n,d)); }
+function trocarLink(m,n,d){ if(!n||!n.loc) return m; return String(m).replace(/https:\/\/(www\.google\.com\/maps\/dir|gestaopecuarialucrativa\.com\.br\/(?:campo-)?vaqueiro\.html)\S*/g,linkPara(n,d)); }
 function mdTrocaDest(k){ MD.msg=($("mdMsg")||{}).value||MD.msg; MD.dest=k; MD.zap=false; var n=notaAtual(); if(n){ var d=mdDest(), nm=d.k==="outro"||d.k==="agenda"?"":String(d.nome||"").split(" ")[0]; MD.msg=trocarLink(MD.msg,n,d).replace(/^(Bom dia|Boa tarde|Boa noite)(, [^!\n]*)?!/,function(x,g){ return g+(nm?", "+nm:"")+"!"; }); } render(); }
 function linkIr(l){ return "https://www.google.com/maps/dir/?api=1&destination="+l.lat.toFixed(6)+","+l.lon.toFixed(6); }
 function pegarLocal(ms){ return new Promise(function(res){ if(!navigator.geolocation){ res(); return; } var t0=Date.now(); ligarGPS();

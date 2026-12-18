@@ -7,6 +7,17 @@
 <meta name="theme-color" content="#123d1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>GPL Campo</title>
+<script>
+/* v1.9: no APLICATIVO a tela fica DENTRO dele (abre sem internet). Quando tem internet, ele baixa a versão nova do site
+   e guarda no celular; na próxima vez que abrir, usa a guardada (se for mais nova que a que veio no app). */
+var VERSAO="v1.9";
+function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
+var APP_LOCAL=location.hostname==="localhost";
+(function(){ try{ if(!APP_LOCAL||window.__GPL_TROCOU) return; window.__GPL_TROCOU=1;
+  var h=localStorage.getItem("gpl_cv_html"), v=localStorage.getItem("gpl_cv_html_v");
+  if(h&&_vNum(v)>_vNum(VERSAO)&&h.indexOf("</html>")>0){ document.open(); document.write(h); document.close(); }
+  else if(h){ localStorage.removeItem("gpl_cv_html"); localStorage.removeItem("gpl_cv_html_v"); } }catch(e){} })();
+</script>
 <link rel="manifest" href="campo-vaqueiro.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="apple-touch-icon" href="icone-caixa-gpl.png">
@@ -68,7 +79,7 @@ textarea{min-height:70px;resize:vertical}
    Usa o mesmo link (token) do vaqueiro e o backend da Central GPL v1.9.
    Não mexe no vaqueiro.html nem no app do trator.
    ===================================================================== */
-var VERSAO="v1.7";   /* v1.7: tolerância fora do mapa (igual à Central) */ /* v1.6: */   /* v1.6: acha a peça do GPS pelos dois caminhos do Capacitor e mostra o motivo se faltar */ /* v1.5: */   /* v1.5: no aplicativo não registra o service worker (ele escondia o GPS do app) */ /* v1.4: */   /* v1.4: aplicativo GPL Campo (Android): GPS dentro do app, sem GPSLogger */ /* v1.3: */   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
+/* VERSAO fica no <head> (v1.9: tela dentro do app) */ /* v1.8: Ir até o local (mapa, distância, caminho) — veio do vaqueiro.html */ /* v1.7: */   /* v1.7: tolerância fora do mapa (igual à Central) */ /* v1.6: */   /* v1.6: acha a peça do GPS pelos dois caminhos do Capacitor e mostra o motivo se faltar */ /* v1.5: */   /* v1.5: no aplicativo não registra o service worker (ele escondia o GPS do app) */ /* v1.4: */   /* v1.4: aplicativo GPL Campo (Android): GPS dentro do app, sem GPSLogger */ /* v1.3: */   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
 var URL_CENTRAL="https://script.google.com/macros/s/AKfycbzTIa9TZj69T5GtLuouKI3C5R8Hb3ceCUvjwHF7zuxp7pWJ10R9rBtGzhyn3FBsa7hh/exec";
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -178,7 +189,7 @@ async function sincronizar(){
       if(n.foto && !url){ var jf=await post("vaq_arquivo",{ nome:n.id+".jpg", tipo:"image/jpeg", b64:await b64De(n.foto) }); url=jf.url; n.fotoUrl=url; await guardar(n); }
       if(n.acao==="campo"){ var it=Object.assign({},n.dados,{ id:n.id, foto:url }); await post("vaq_campo",{ item:it }); }
       else if(n.acao==="comecei") await post("vaq_comecei",{ id:n.tarefa, quando:n.dados.quando });
-      else if(n.acao==="feito") await post("vaq_feito",{ id:n.tarefa, foto:url, obs:n.dados.obs||"" });
+      else if(n.acao==="feito"){ await post("vaq_feito",{ id:n.tarefa, foto:url, obs:n.dados.obs||"", rota:n.dados.rota||null }); try{ localStorage.removeItem("gpl_cv_rota_"+n.tarefa); }catch(e){} }
       else if(n.acao==="pulv") await post("vaq_pulv",{ item:n.dados, pontos:n.pontos||[] });
       else if(n.acao==="enviar") await post("vaq_enviar",{ item:{ id:n.id, criado:n.dados.criado, texto:n.dados.texto, fotos:url, audios:"", local:n.dados.local||"" } });
       await tirarDaFila(n.id); histMarcar(n.id); }
@@ -357,6 +368,72 @@ function salvarLink(){ var v=campoVal("lnk"), m=v.match(/[?&]v=([A-Za-z0-9]{12,}
   location.href=location.pathname+"?v="+m[1]+(/[?&]teste=1/.test(v)?"&teste=1":""); }
 
 /* ---------- estado ---------- */
+/* ===== v1.8: IR ATÉ O LOCAL (veio do vaqueiro.html): mapa da fazenda, distância e por onde passou — funciona sem internet =====
+   Abre por: serviço com local (botão "Ir até o local"), link ?v=TOKEN&ir=ID, ou link avulso ?local=lat,lon&f=Fazenda&t=Texto (sem token) */
+var QSI=new URLSearchParams(location.search), IR_INICIAL=QSI.get("ir")||"", LOCALM=(function(){ var l=String(QSI.get("local")||"").split(","); if(l.length!==2||!isFinite(+l[0])||!isFinite(+l[1])||!+l[0]) return null;
+  return { id:"__local", acao:QSI.get("t")||"Local do serviço", local:{ lat:+l[0], lon:+l[1] }, fazenda:QSI.get("f")||"" }; })();
+var IR=null, VGPS=null, VGPS_ERR=0, _vw=null, _vwake=null, _irWid=null;
+function nrm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim(); }
+function irTarefa(){ return LOCALM||(INFO.tarefas||[]).filter(function(x){ return x.id===IR; })[0]; }
+function gpsPonto(lon,lat,acc,t){ VGPS={ lon:lon, lat:lat, acc:Math.round(acc||0), t:t||Date.now() }; VGPS_ERR=0;
+  if(IR && VGPS.acc<=30){ var r=rotaL(IR)||{ ini:Date.now(), pts:[] }, q=[VGPS.lon,VGPS.lat,VGPS.t], u=r.pts[r.pts.length-1]; if(!u||dM(u,q)>=4){ r.pts.push(q); rotaS(IR,r); } }
+  if(IR) irAtualizar(); }
+function mapaFazV(){ var k=nrm(LOCALM?LOCALM.fazenda:INFO.fazenda);
+  if(!LOCALM&&INFO.mapa&&INFO.mapa.pastos&&INFO.mapa.pastos.length) return INFO.mapa.pastos;
+  return /estrela/.test(k)?MAPAS_PV.estrela:(/canaa/.test(k)?MAPAS_PV.canaa:[]); }
+function dM(a,b){ var la=(a[1]+b[1])/2*Math.PI/180, dx=(b[0]-a[0])*111320*Math.cos(la), dy=(b[1]-a[1])*110574; return Math.sqrt(dx*dx+dy*dy); }
+function rotaL(id){ try{ return JSON.parse(localStorage.getItem("gpl_cv_rota_"+id)||"null"); }catch(e){ return null; } }
+function rotaS(id,r){ try{ localStorage.setItem("gpl_cv_rota_"+id,JSON.stringify(r)); }catch(e){} }
+function rotaKm(r){ var L=0; for(var i=1;i<((r&&r.pts)||[]).length;i++) L+=dM(r.pts[i-1],r.pts[i]); return L/1000; }
+function gpsLigar(){ if(_vw!==null) return;
+  if(NATIVO&&pvAcharGPS()){ _vw="bg";
+    BGEO.addWatcher({ backgroundTitle:"GPL Campo · indo ao serviço", backgroundMessage:"Gravando o caminho até o serviço", requestPermissions:true, stale:false, distanceFilter:4 },
+      function(loc,err){ if(err){ VGPS_ERR=err.code==="NOT_AUTHORIZED"?1:2; if(IR) irAtualizar(); return; } if(loc) gpsPonto(loc.longitude,loc.latitude,loc.accuracy,loc.time); })
+      .then(function(id){ _irWid=id; }).catch(function(){ _vw=null; });
+    return; }
+  if(!navigator.geolocation) return;
+  _vw=navigator.geolocation.watchPosition(function(p){ gpsPonto(p.coords.longitude,p.coords.latitude,p.coords.accuracy,Date.now()); },
+    function(e){ VGPS_ERR=e.code||2; if(IR) irAtualizar(); },{ enableHighAccuracy:true, maximumAge:0, timeout:30000 }); }
+function gpsDesligar(){ try{ if(_vw==="bg"){ if(_irWid&&BGEO) BGEO.removeWatcher({ id:_irWid }); _irWid=null; } else if(_vw!==null) navigator.geolocation.clearWatch(_vw); }catch(e){} _vw=null; try{ if(_vwake){ _vwake.release(); _vwake=null; } }catch(e){} }
+function acordar(){ try{ if(navigator.wakeLock&&!_vwake) navigator.wakeLock.request("screen").then(function(w){ _vwake=w; w.addEventListener("release",function(){ _vwake=null; }); }).catch(function(){}); }catch(e){} }
+document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible"&&IR) acordar(); });
+function abrirIr(id){ IR=id; var r=rotaL(id); if(!r) rotaS(id,{ ini:Date.now(), pts:[] }); gpsLigar(); acordar(); TELA="irLocal"; render(); window.scrollTo(0,0); }
+function fecharIr(){ var id=IR; IR=null; gpsDesligar(); if(id&&id!=="__local"){ TAREFA=id; F={ foto:null }; TELA="tarefa"; } else TELA="inicio"; render(); window.scrollTo(0,0); }
+function irTopo(t){
+  if(VGPS_ERR===1) return '<div class="aviso"><b>O celular bloqueou a localização.</b><br>Ligue a <b>Localização</b> do celular e, quando perguntar, toque em <b>Permitir</b>. Depois abra de novo.<br><br>Se abriu <b>dentro do WhatsApp</b>: toque nos <b>três pontinhos</b> e escolha <b>Abrir no navegador</b>.</div>';
+  if(!VGPS) return '<div style="background:#1d4f91;color:#fff;border-radius:14px;padding:14px;margin-bottom:10px;font-size:18px;font-weight:800">Procurando o GPS…<div style="font-size:14px;font-weight:400;opacity:.9">fique a céu aberto uns segundos</div></div>';
+  var d=dM([VGPS.lon,VGPS.lat],[t.local.lon,t.local.lat]);
+  if(d<=25) return '<div style="background:#1B5E20;color:#fff;border-radius:14px;padding:14px;margin-bottom:10px"><div style="font-size:28px;font-weight:800">Você chegou ✓</div><div style="font-size:15px;opacity:.9">'+(LOCALM?'é aqui o serviço':'faça o serviço e depois toque em Fazer o serviço')+'</div></div>';
+  var tx=d>=1000?(d/1000).toFixed(1).replace(".",",")+" km":Math.round(d/10)*10+" m";
+  return '<div style="background:#1d4f91;color:#fff;border-radius:14px;padding:14px;margin-bottom:10px"><div style="font-size:30px;font-weight:800">Faltam '+tx+'</div><div style="font-size:15px;opacity:.9">vá pelo caminho que der (porteira, corredor)</div></div>';
+}
+function irMapa(t){
+  var past=mapaFazV(), r=rotaL(t.id)||{pts:[]}, P=[[t.local.lon,t.local.lat]], W=360;
+  if(past.length){ var pc=[0,0], nn=0; past.forEach(function(q){ q.c.forEach(function(c){ pc[0]+=c[0]; pc[1]+=c[1]; nn++; }); }); pc=[pc[0]/nn,pc[1]/nn]; if(dM(P[0],pc)>8000) past=[]; }
+  past.forEach(function(q){ q.c.forEach(function(c){ P.push(c); }); }); r.pts.forEach(function(p){ P.push(p); }); if(VGPS&&dM([VGPS.lon,VGPS.lat],P[0])<20000) P.push([VGPS.lon,VGPS.lat]);
+  var la0=P[0][1]*Math.PI/180, kx=111320*Math.cos(la0), ky=110574, xs=P.map(function(p){ return p[0]*kx; }), ys=P.map(function(p){ return p[1]*ky; });
+  var x0=Math.min.apply(0,xs), x1=Math.max.apply(0,xs), y0=Math.min.apply(0,ys), y1=Math.max.apply(0,ys), m=14, ex=Math.max(x1-x0,150), ey=Math.max(y1-y0,150);
+  var H=Math.round(Math.max(W*0.8,Math.min(W*1.3,(W-2*m)*ey/ex+2*m))), s=Math.min((W-2*m)/ex,(H-2*m)/ey), ox=(W-(x1-x0)*s)/2, oy=(H-(y1-y0)*s)/2;
+  var X=function(v){ return (ox+(v*kx-x0)*s).toFixed(1); }, Y=function(v){ return (H-oy-(v*ky-y0)*s).toFixed(1); };
+  var h='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;background:#eef3ea;border-radius:12px">';
+  past.forEach(function(q){ h+='<polygon points="'+q.c.map(function(c){ return X(c[0])+','+Y(c[1]); }).join(' ')+'" fill="'+(q.t==="f"?'#e9f0e3':q.t==="x"?'#e4e4dc':(q.t==="c"?'#efe8d4':(/praca/.test(nrm(q.n))?'#f1c76b':'#d4e6c9')))+'" stroke="#2E7D32" stroke-width="1"/>'; });
+  past.forEach(function(q){ if(!q.n||q.t==="x") return; var cx=0, cy=0; q.c.forEach(function(c){ cx+=c[0]; cy+=c[1]; }); cx/=q.c.length; cy/=q.c.length;
+    h+='<text x="'+X(cx)+'" y="'+Y(cy)+'" font-size="9" font-weight="700" fill="#16261a" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="#eef3ea" stroke-width="3">'+esc(q.n)+'</text>'; });
+  if(r.pts.length>1) h+='<polyline points="'+r.pts.map(function(p){ return X(p[0])+','+Y(p[1]); }).join(' ')+'" fill="none" stroke="#378ADD" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>';
+  var sx=X(t.local.lon), sy=Y(t.local.lat); h+='<circle cx="'+sx+'" cy="'+sy+'" r="13" fill="#e08a00" stroke="#fff" stroke-width="3"/><text x="'+sx+'" y="'+(+sy+5)+'" font-size="15" text-anchor="middle" fill="#fff" font-weight="800">!</text>';
+  if(VGPS&&P[P.length-1][0]===VGPS.lon){ var vx=X(VGPS.lon), vy=Y(VGPS.lat); h+='<circle cx="'+vx+'" cy="'+vy+'" r="9" fill="#378ADD" stroke="#fff" stroke-width="3"/><text x="'+(+vx+13)+'" y="'+(+vy+4)+'" font-size="12" font-weight="800" fill="#1d4f91" style="paint-order:stroke" stroke="#fff" stroke-width="3">você</text>'; }
+  h+='<text x="'+(W-12)+'" y="16" font-size="12" font-weight="800" fill="#16261a" text-anchor="middle">N</text><path d="M'+(W-12)+' 20 l-5 10 h10z" fill="#16261a"/></svg>';
+  return h; }
+function telaIrLocal(){ var t=irTarefa(); if(!t||!t.local){ IR=null; gpsDesligar(); TELA="inicio"; return telaInicio(); }
+  return (LOCALM?'':'<button class="lk" onclick="fecharIr()">‹ voltar</button>')+'<div style="font-size:18px;font-weight:800;margin:4px 0 10px">'+esc(t.acao)+'</div>'
+    +'<div id="irTopo">'+irTopo(t)+'</div><div id="irMapa">'+irMapa(t)+'</div>'
+    +'<div class="s" style="margin:6px 0 4px;font-size:13px">Laranja é o serviço. Azul é você e por onde passou. '+(NATIVO&&BGEO?'Pode guardar o celular no bolso: o caminho continua gravando.':'Funciona sem internet.')+'</div>'
+    +(LOCALM?'':'<button class="btn" onclick="fecharIr()">Fazer o serviço — foto e Terminei</button>')
+    +'<div style="text-align:center;margin-top:12px"><a class="lk" style="font-size:13px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+t.local.lat+','+t.local.lon+'">abrir no Google Maps (precisa de sinal)</a></div>'; }
+function irAtualizar(){ var t=irTarefa(); if(!t||!t.local) return; var a=$("irTopo"), b=$("irMapa"); if(!a||!b) return; a.innerHTML=irTopo(t); b.innerHTML=irMapa(t); }
+function rotaPraMandar(id){ var r=rotaL(id); if(!r||!r.pts||r.pts.length<2) return null; var fim=r.pts[r.pts.length-1][2]||Date.now();
+  return { ini:new Date(r.ini).toISOString(), fim:new Date(fim).toISOString(), km:+rotaKm(r).toFixed(3), min:Math.max(1,Math.round((fim-r.ini)/60000)),
+    coords:r.pts.map(function(p){ return p[0].toFixed(6)+","+p[1].toFixed(6); }).join(";") }; }
 var TELA="inicio", F={}, TAREFA=null;
 function ir(t,extra){ TELA=t; F=extra||{}; if(t==="morte"||t==="doente"||t==="novo"){ LOC=null; LOC_ERR=0; pegarLocal(); } render(); window.scrollTo(0,0); }
 function msg(t,erro){ var e=$("msg"); if(e){ e.textContent=t; e.className="msg"+(erro?" e":""); } }
@@ -410,6 +487,7 @@ function telaTarefa(){
     +'<div class="s">'+(t.prazo?(t.prazo<hj?'passou do prazo · era até '+dm(t.prazo):'até '+dm(t.prazo)):'sem prazo')+'</div>'
     +'<div class="steps" style="margin-top:12px"><div class="sp on">Pra fazer</div><div class="sp'+(s!=="fazer"?' on':'')+'">Comecei</div><div class="sp'+(s==="terminei"?' on':'')+'">Terminei</div></div></div>';
   if(s==="terminei") return h+'<div class="c"><div class="vazio">Você já terminou este serviço. O Rogério vai conferir.</div></div>';
+  if(t.local&&t.local.lat) h+='<button class="btn" style="background:#1d4f91" onclick="abrirIr(\''+esc(t.id)+'\')">Ir até o local</button>';
   if(s==="fazer") h+='<button class="btn o" onclick="comecei()">Comecei agora</button>';
   h+='<div class="c" style="margin-top:12px"><span class="lbl" style="margin-top:0">Foto do serviço pronto (precisa pra terminar)</span>'
     +(F.foto?'<img class="fimg" src="'+urlDe(F.foto)+'" alt=""><button class="lk" onclick="F.foto=null;render()">tirar outra</button>':'<div class="foto" onclick="pegarFoto(function(b){ F.foto=b; render(); })">'+I.cam+'Tirar foto</div>')
@@ -425,7 +503,7 @@ async function comecei(){
 async function terminei(){
   if(!F.foto){ msg("Tire a foto do serviço pronto antes.",true); return; }
   var t=(INFO.tarefas||[]).filter(function(x){ return x.id===TAREFA; })[0]||{};
-  var n={ id:novoId("f"), acao:"feito", tarefa:TAREFA, foto:F.foto, dados:{ obs:campoVal("obs") } };
+  var n={ id:novoId("f"), acao:"feito", tarefa:TAREFA, foto:F.foto, dados:{ obs:campoVal("obs"), rota:rotaPraMandar(TAREFA) } };
   if(await porNaFila(n,"Terminei: "+(t.acao||"serviço"))){ ir("ok",{ txt:navigator.onLine?"Guardado ✓ mandando pro Rogério…":"Guardado ✓ vai sozinho quando pegar sinal" }); sincronizar(); }
 }
 /* morte e doente: mesma tela */
@@ -521,23 +599,35 @@ function brMostrar(){
     +kv("GMD",gmd)+'</div>';
 }
 
+function rodape(){ return '<div style="text-align:center;font-size:11px;color:#9aa59a;margin:18px 0 6px">'+VERSAO.split(" ")[0]+' · '+(NATIVO?(BGEO?'aplicativo':'aplicativo sem GPS'+(BGEO_ERR?' ('+esc(BGEO_ERR)+')':'')):(EH_APP?'aplicativo (abrindo…)':'pelo navegador'))+(APP_LOCAL?' · '+(navigator.onLine?'com internet':'sem internet')+(ATUALIZOU?' · versão nova baixada, vale na próxima vez que abrir':''):'')+'</div>'; }
+/* v1.9: com internet, baixa a versão do site e guarda pro app usar na próxima abertura */
+var ATUALIZOU=false;
+function buscarVersaoNova(){ if(!APP_LOCAL||!navigator.onLine) return;
+  fetch("https://gestaopecuarialucrativa.com.br/campo-vaqueiro.html?t="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.text():""; }).then(function(h){
+    var m=h&&h.match(/var VERSAO="(v\d+\.\d+)"/); if(!m||h.indexOf("</html>")<0) return;
+    if(_vNum(m[1])>_vNum(VERSAO)&&m[1]!==localStorage.getItem("gpl_cv_html_v")){ localStorage.setItem("gpl_cv_html",h); localStorage.setItem("gpl_cv_html_v",m[1]); ATUALIZOU=true; render(); }
+  }).catch(function(){}); }
 function render(){ limparURLs();
   $("ola").textContent=INFO.nome?"Olá, "+String(INFO.nome).split(" ")[0]:"Campo do vaqueiro";
   $("kick").textContent=(INFO.fazenda||"GPL · campo");
   var st=$("st"); st.className="st"+(navigator.onLine?"":" off");
   st.textContent=(navigator.onLine?"com sinal":"sem sinal")+(FILA.length?" · "+FILA.length+" esperando envio":"");
-  if(!TOKEN&&NATIVO){ $("app").innerHTML=telaLink(); return; }
+  if(LOCALM){ $("ola").textContent=LOCALM.fazenda||"Local do serviço"; $("kick").textContent="GPL · campo"; $("app").innerHTML=telaIrLocal(); return; }
+  if(!TOKEN&&NATIVO){ $("app").innerHTML=telaLink()+rodape(); return; }
   if(!TOKEN){ $("app").innerHTML='<div class="c"><div class="vazio">Este link está incompleto. Peça pro Rogério mandar o seu link de novo pelo WhatsApp.</div></div>'; return; }
   var h=ERRO_LINK?'<div class="aviso">'+esc(ERRO_LINK)+'</div>':'';
-  var T={ inicio:telaInicio, servicos:telaServicos, tarefa:telaTarefa, morte:telaRegistro, doente:telaRegistro, nascimento:telaNascimento, novo:telaNovo, ok:telaOk, brinco:telaBrinco, pulv:telaPulv, pulvOn:telaPulvOn };
-  $("app").innerHTML=h+(T[TELA]||telaInicio)()+'<div style="text-align:center;font-size:11px;color:#9aa59a;margin:18px 0 6px">'+VERSAO.split(" ")[0]+' · '+(NATIVO?(BGEO?'aplicativo':'aplicativo sem GPS'+(BGEO_ERR?' ('+esc(BGEO_ERR)+')':'')):(EH_APP?'aplicativo (abrindo…)':'pelo navegador'))+'</div>';
+  var T={ inicio:telaInicio, servicos:telaServicos, tarefa:telaTarefa, morte:telaRegistro, doente:telaRegistro, nascimento:telaNascimento, novo:telaNovo, ok:telaOk, brinco:telaBrinco, pulv:telaPulv, pulvOn:telaPulvOn, irLocal:telaIrLocal };
+  $("app").innerHTML=h+(T[TELA]||telaInicio)()+rodape();
   if(TELA==="morte"||TELA==="doente") brDica();
 }
-window.addEventListener("online",function(){ render(); sincronizar(); }); window.addEventListener("offline",render);
+window.addEventListener("online",function(){ render(); sincronizar(); buscarVersaoNova(); }); window.addEventListener("offline",render);
 (async function(){
   try{ await abrirDB(); FILA=await lerFila(); }catch(e){ $("app").innerHTML='<div class="c">Este navegador não deixou guardar dados no celular: '+esc(e.message||e)+'</div>'; return; }
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-  render(); await buscarInfo(); render(); sincronizar(); buscarBrincos(false);
+  if(LOCALM){ IR="__local"; gpsLigar(); acordar(); render(); return; }
+  render(); buscarVersaoNova(); await buscarInfo();
+  if(IR_INICIAL && (INFO.tarefas||[]).some(function(t){ return t.id===IR_INICIAL && t.local && t.local.lat && sitTarefa(t)!=="terminei"; })) abrirIr(IR_INICIAL);
+  render(); sincronizar(); buscarBrincos(false);
 })();
 /* abrir sem internet (só esta página) */
 /* v1.5: dentro do APLICATIVO (GPL Campo) não usa o "modo sem internet" do navegador: ele esconde do app a peça do GPS.

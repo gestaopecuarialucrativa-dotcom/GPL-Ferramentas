@@ -394,7 +394,8 @@ body{padding-bottom:60px}
 #compCorpo{display:flex;flex-direction:column}
 #compCorpo>*{flex-shrink:0}
 #compDestino{margin-bottom:14px;order:-2}
-#compCorpo.modo-caixa .so-int,#compCorpo.modo-int .so-caixa{display:none}
+#compCorpo.modo-caixa .so-int,#compCorpo.modo-int .so-caixa,#compCorpo.modo-dep .so-int,#compCorpo.modo-dep .so-desp,#compCorpo.modo-dep #pkBox{display:none}
+.dep-aviso{background:#E8F5E9;color:#1b5e20;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px}
 #compCorpo.modo-int .bx-banco{order:-1;margin:0 0 12px}
 #compCorpo.modo-int .bx-banco .comp-seg{margin-top:6px}
 .comp-excluir{background:none;border:0;color:var(--fraco);text-decoration:underline;font-size:13px;padding:14px;font-family:inherit;cursor:pointer}
@@ -2290,7 +2291,7 @@ function desfazerInt(){ if(INT.desfazer) marcarInt(INT.desfazer,false); }
 
 function trocarDestino(d){
   compAtual.dest=d;
-  document.getElementById('compCorpo').className='modal-body'+(d==='int'?' modo-int':' modo-caixa');
+  document.getElementById('compCorpo').className='modal-body'+(d==='int'?' modo-int':d==='dep'?' modo-dep':' modo-caixa');
   document.querySelectorAll('#compDestino button').forEach(function(b){ b.className=b.getAttribute('data-d')===d?'on':''; });
   checarComp();
 }
@@ -2392,10 +2393,12 @@ function sugestaoDesc(fav){
   return pi.length?pi[pi.length-1].desc:'';
 }
 
+// comprovante do Rafael para o Rogério = dinheiro entrando no caixa
+function ehDeposito(r){ return r.pagoPeloRafael && /^rogerio\b/.test(semAcentoCx(r.favorecido)); }
 function acharLancado(imp){
   if(!imp)return null;
   for(var i=0;i<estado.semanas.length;i++){
-    var its=estado.semanas[i].itens||[];
+    var its=(estado.semanas[i].itens||[]).concat(estado.semanas[i].depositos||[]);
     for(var j=0;j<its.length;j++){ if(its[j].imp===imp) return estado.semanas[i]; }
   }
   return null;
@@ -2423,7 +2426,7 @@ function montarComp(r){
   document.getElementById('compBanco').textContent=(r.banco?r.banco+' · ':'')+(r.tipo||'Pix');
   var sug=r.editId?'':sugestaoDesc(r.favorecido);
   var h='';
-  if(!r.editId) h+='<div class="comp-seg" id="compDestino"><button data-d="caixa" onclick="trocarDestino(\'caixa\')">Caixa semanal</button><button data-d="int" onclick="trocarDestino(\'int\')">Lançar no Inttegra</button></div>';
+  if(!r.editId) h+='<div class="comp-seg" id="compDestino"><button data-d="caixa" onclick="trocarDestino(\'caixa\')">Despesa</button><button data-d="dep" onclick="trocarDestino(\'dep\')">Depósito</button><button data-d="int" onclick="trocarDestino(\'int\')">Inttegra</button></div>';
   h+='<div class="so-int bx-banco"><div class="comp-lb">Banco que pagou</div><div class="comp-seg" id="compBancoInt">'+
      BANCOS_INT.map(function(b){ return '<button data-b="'+b+'" class="'+(b===compAtual.bancoInt?'on':'')+'" onclick="escolherBancoInt(\''+b+'\')">'+b+'</button>'; }).join('')+'</div></div>';
   h+='<div class="comp-lb">Valor</div>'+
@@ -2432,15 +2435,15 @@ function montarComp(r){
   h+='<div class="so-int" style="margin-top:12px"><div class="comp-lb">Tipo de documento</div><div class="comp-seg" id="compDoc">'+
      ['Recibo','Nota fiscal'].map(function(d){ return '<button data-d="'+d+'" onclick="fkDoc(\''+d+'\')">'+d+'</button>'; }).join('')+'</div></div>';
   h+='<div class="comp-box so-int" id="fkBox"></div>';
-  h+='<div class="comp-box so-caixa"><div class="comp-lb">Pago para (como está no comprovante)</div>'+
+  h+='<div class="comp-box so-caixa so-desp"><div class="comp-lb">Pago para (como está no comprovante)</div>'+
      '<input class="comp-in" id="compFav" type="text" value="'+escA(r.favorecido)+'" placeholder="Nome de quem recebeu" oninput="checarComp()"></div>';
   h+=pkHtml();
-  if(sug) h+='<div class="comp-sug">Sugestão pela última vez com esse favorecido. Confira antes de lançar.</div>';
+  if(sug) h+='<div class="comp-sug so-desp">Sugestão pela última vez com esse favorecido. Confira antes de lançar.</div>';
   h+='<div class="comp-box so-int" id="qtBox"><div class="comp-lb">Quantidade</div>'+
      '<input class="comp-in qt-in" id="compQtd" type="text" inputmode="decimal" autocomplete="off" value="'+fmtQtd(r.qtd||1)+'" oninput="qtInfo()" onfocus="this.select()">'+
      '<div id="qtUnitBox" style="display:none;margin-top:10px"><div class="comp-lb">Valor de cada, como está na nota</div>'+
      '<input class="comp-in" id="compUnit" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" oninput="mascaraMoeda(this);qtInfo()"></div><div id="qtInfo"></div></div>';
-  h+='<div class="comp-box"><div class="comp-lb">Observação, se quiser</div>'+
+  h+='<div class="comp-box so-desp"><div class="comp-lb">Observação, se quiser</div>'+
      '<input class="comp-in" id="compObs" type="text" autocomplete="off" value="'+escA(r.obs||'')+'" placeholder="Ex.: rancho do mês"></div>';
   h+='<div class="comp-box so-caixa"><div class="comp-lb">Lançar na semana</div><select class="comp-in" id="compSemana"></select></div>';
   h+='<div id="compAviso"></div>';
@@ -2452,7 +2455,7 @@ function montarComp(r){
   qtInfo();
   if(r.editId) pkIniciar(r.desc,r.cc||''); else pkIniciar(sug);
   montarSemanasComp();
-  trocarDestino(r.editId||r.pagoPeloRafael?'int':'caixa');
+  trocarDestino(r.editId?'int':ehDeposito(r)?'dep':r.pagoPeloRafael?'int':'caixa');
   document.getElementById('modalComp').classList.add('open');
 }
 function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; PK=null; FK=null; }
@@ -2474,6 +2477,7 @@ function checarComp(){
   var av=document.getElementById('compAviso'), btn=document.getElementById('btnComp');
   if(!av||!compAtual)return;
   if(compAtual.dest==='int'){ checarCompInt(); return; }
+  if(compAtual.dest==='dep'){ checarCompDep(); return; }
   var valor=parseNum(document.getElementById('compValor').value);
   var data=document.getElementById('compData').value;
   var fav=document.getElementById('compFav').value;
@@ -2492,14 +2496,30 @@ function checarComp(){
   btn.textContent=bloqueia?'Já lançado':(valor>0?'Lançar '+fmtBRL(valor):'Lançar');
 }
 
+function checarCompDep(){
+  var av=document.getElementById('compAviso'), btn=document.getElementById('btnComp');
+  var valor=parseNum(document.getElementById('compValor').value), data=document.getElementById('compData').value;
+  var ja=acharLancado(compAtual.imp), msg='';
+  if(ja) msg='<div class="comp-aviso erro">Esse comprovante já foi lançado na semana '+esc(ja.data)+'. Não vou lançar de novo.</div>';
+  else if(!(valor>0)) msg='<div class="comp-aviso erro">Não consegui ler o valor. Digite o valor acima.</div>';
+  else {
+    var par=estado.semanas.filter(function(s){ return (s.depositos||[]).some(function(d){ return d.dataISO===data&&Math.abs((parseFloat(d.valor)||0)-valor)<0.005; }); })[0];
+    msg=par?'<div class="comp-aviso">Atenção: já tem um depósito de '+fmtBRL(valor)+' no dia '+isoParaCurto(data)+' na semana '+esc(par.data)+'. Confira se não é o mesmo.</div>'
+      :'<div class="dep-aviso">'+(ehDeposito(compAtual)?'Rafael mandou para você: ':'')+'entra em Depósitos Rafael da semana escolhida.</div>';
+  }
+  av.innerHTML=msg;
+  btn.disabled=!!ja||!(valor>0);
+  btn.textContent=ja?'Já lançado':(valor>0?'Lançar depósito '+fmtBRL(valor):'Lançar depósito');
+}
 function confirmarComp(){
   if(!compAtual)return;
   if(compAtual.dest==='int'){ confirmarCompInt(); return; }
+  var dep=compAtual.dest==='dep';
   var btn=document.getElementById('btnComp'); if(btn.disabled)return;
   var valor=Math.round(parseNum(document.getElementById('compValor').value)*100)/100;
   var data=document.getElementById('compData').value||dataHojeISO();
   var fav=document.getElementById('compFav').value.trim();
-  var prod=pkValor(); if(!prod) return;
+  var prod=dep?{nome:'',cc:''}:pkValor(); if(!prod) return;
   var desc=prod.nome, obsC=document.getElementById('compObs').value.trim();
   var semId=document.getElementById('compSemana').value;
   if(!(valor>0)){ document.getElementById('compValor').focus(); return; }
@@ -2527,9 +2547,13 @@ function confirmarComp(){
         if(!sem) throw new Error('A semana escolhida não existe mais na planilha. Feche e abra de novo.');
       }
       if(!sem.itens) sem.itens=[];
+      if(!sem.depositos) sem.depositos=[];
+      if(dep){ var d={id:gerarId(),dataISO:data,valor:valor}; if(imp) d.imp=imp; if(banco) d.banco=banco; sem.depositos.push(d); }
+      else {
       var item={id:gerarId(),desc:desc,valor:valor,dataISO:data,obs:(obsC?obsC+' · ':'')+'Pix · '+fav+(banco?' · '+banco:''),fav:fav,cc:prod.cc};
       if(imp) item.imp=imp;
       sem.itens.push(item);
+      }
       btn.textContent='Salvando...';
       setSyncStatus('sync');
       var desfazer=function(){ estado.semanas=copiaSegura; normalizarSemanas(); salvarLocal(); renderTudo(); setSyncStatus('erro'); };
@@ -2542,9 +2566,9 @@ function confirmarComp(){
         .then(function(resp){
           if(!resp.ok) throw new Error(resp.msg||'Erro');
           salvarLocal(); setSyncStatus('ok');
-          registrarProd(desc,prod.cc);
+          if(!dep) registrarProd(desc,prod.cc);
           atualizarAutocomplete(); renderTudo(); fecharComp();
-          toast('Lançado e salvo · '+fmtBRL(valor));
+          toast((dep?'Depósito lançado · ':'Lançado e salvo · ')+fmtBRL(valor));
         })
         .catch(function(err){
           desfazer();

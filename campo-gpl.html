@@ -169,7 +169,7 @@ var IMIC='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="cu
 var ISTOP='<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 function telaAnotar(){
   var FZ=fazendas(); if(!NOVA.fazenda||FZ.indexOf(NOVA.fazenda)<0) NOVA.fazenda=FZ[0];
-  var h='<div class="c"><div class="lbl">Fazenda</div><select id="fz" onchange="NOVA.fazenda=this.value">'+FZ.map(function(f){ return '<option'+(f===NOVA.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join("")+'</select></div>';
+  var h='<div class="c"><div class="lbl">Fazenda</div><select id="fz" onchange="trocarFaz(this.value)">'+FZ.map(function(f){ return '<option'+(f===NOVA.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join("")+'</select></div>';
   h+='<div class="c"><div class="big"><div class="bb" onclick="tirarFoto()">'+ICAM+'Foto</div>'
     +'<div class="bb'+(REC?' rec':'')+'" onclick="gravar()">'+(REC?ISTOP+'Parar · <span id="recT">0:00</span>':IMIC+'Gravar áudio')+'</div></div>';
   if(NOVA.fotos.length) h+='<div class="thumbs">'+NOVA.fotos.map(function(b,i){ return '<div class="th"><img src="'+urlDe(b)+'" alt=""><button onclick="NOVA.fotos.splice('+i+',1);render()" aria-label="tirar foto">×</button></div>'; }).join("")+'</div>';
@@ -596,7 +596,7 @@ function telaVisita(){
     return h;
   }
   var ns=notasDaVisita(v);
-  h+='<div class="c"><div class="lbl">Visita em andamento · '+esc(v.fazenda)+'</div><div id="vInfo" style="font-size:22px;font-weight:800;color:var(--v1)">'+fmtKm(kmVis(v))+' km · '+durTxt(Date.now()-v.ini)+'</div>'
+  h+='<div class="c"><div class="lbl">Visita em andamento · fazenda</div><select id="vfzA" style="margin-bottom:8px" onchange="trocarFaz(this.value)">'+(function(){ var FZ=fazendas(); if(FZ.indexOf(v.fazenda)<0) FZ=FZ.concat([v.fazenda]); return FZ.map(function(f){ return '<option'+(f===v.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join(''); })()+'</select><div id="vInfo" style="font-size:22px;font-weight:800;color:var(--v1)">'+fmtKm(kmVis(v))+' km · '+durTxt(Date.now()-v.ini)+'</div>'
     +'<div id="vGps">'+gpsCaixa()+'</div><div id="vMapa" style="margin:0 -10px">'+mapaSVG(v,ns,520,null)+'</div>'
     +'<div class="mini" style="margin-top:6px">Pode guardar o celular no bolso. Pra ter o caminho certinho, grave no Geo Tracker e no fim importe o arquivo aqui.</div><div style="margin-top:6px">'+btTrilha(v)+'</div></div>';
   h+='<button class="btn" onclick="aba(\'anotar\')">Anotar aqui (foto, áudio, texto)</button>';
@@ -610,6 +610,13 @@ function atualizarVisitaTela(){ var v=visAtiva(); if(!v){ return; } var a=$("vIn
 function iniciarVisita(){ var f=($("vfz")||{}).value||fazendas()[0]; var v={ id:"v"+Date.now().toString(36), fazenda:f, ini:Date.now(), fim:null, pts:[] };
   var L=visitas(); L.push(v); salvarVisitas(L); localStorage.setItem(VIS_AT,v.id); try{ localStorage.setItem("gpl_campo_faz",f); }catch(e){}
   NOVA.fazenda=f; ligarGPS(); telaAcordada(true); render(); }
+/* v2.4 — trocou a fazenda (no Anotar ou na visita), troca tudo: a visita aberta e as anotações dela passam pra fazenda escolhida (mapa, pastos, fotos e PDF) */
+async function trocarFaz(f){ if(!f) return; NOVA.fazenda=f; try{ localStorage.setItem("gpl_campo_faz",f); }catch(e){}
+  var v=visAtiva(); if(v&&v.fazenda!==f){ var L=visitas(); L.forEach(function(x){ if(x.id===v.id) x.fazenda=f; }); salvarVisitas(L);
+    var ns=NOTAS.filter(function(n){ return n.visita===v.id&&n.fazenda!==f; });
+    for(var i=0;i<ns.length;i++){ ns[i].fazenda=f; ns[i].nuvemOk=false; try{ await salvarNota(ns[i]); }catch(e){} }
+    if(ns.length){ try{ sincronizar(); }catch(e){} } }
+  render(); }
 function finalizarVisita(){ var v=visAtiva(); if(!v) return; if(!confirm("Finalizar a visita? O caminho para de marcar.")) return;
   var L=visitas(); L.forEach(function(x){ if(x.id===v.id) x.fim=Date.now(); }); salvarVisitas(L); localStorage.removeItem(VIS_AT); telaAcordada(false); desligarGPS();
   render(); if(confirm("Visita finalizada: "+fmtKm(kmVis(v))+" km. Gerar o PDF agora?")) pdfVisita(v.id); }

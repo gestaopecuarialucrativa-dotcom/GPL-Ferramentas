@@ -10,7 +10,7 @@
 <script>
 /* v1.9: no APLICATIVO a tela fica DENTRO dele (abre sem internet). Quando tem internet, ele baixa a versão nova do site
    e guarda no celular; na próxima vez que abrir, usa a guardada (se for mais nova que a que veio no app). */
-var VERSAO="v1.9";
+var VERSAO="v1.10";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(!APP_LOCAL||window.__GPL_TROCOU) return; window.__GPL_TROCOU=1;
@@ -79,7 +79,7 @@ textarea{min-height:70px;resize:vertical}
    Usa o mesmo link (token) do vaqueiro e o backend da Central GPL v1.9.
    Não mexe no vaqueiro.html nem no app do trator.
    ===================================================================== */
-/* VERSAO fica no <head> (v1.9: tela dentro do app) */ /* v1.8: Ir até o local (mapa, distância, caminho) — veio do vaqueiro.html */ /* v1.7: */   /* v1.7: tolerância fora do mapa (igual à Central) */ /* v1.6: */   /* v1.6: acha a peça do GPS pelos dois caminhos do Capacitor e mostra o motivo se faltar */ /* v1.5: */   /* v1.5: no aplicativo não registra o service worker (ele escondia o GPS do app) */ /* v1.4: */   /* v1.4: aplicativo GPL Campo (Android): GPS dentro do app, sem GPSLogger */ /* v1.3: */   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
+/* v1.10: o Terminei grava o GPS de onde ele tirou a foto do serviço (a Central mostra no mapa) */ /* VERSAO fica no <head> (v1.9: tela dentro do app) */ /* v1.8: Ir até o local (mapa, distância, caminho) — veio do vaqueiro.html */ /* v1.7: */   /* v1.7: tolerância fora do mapa (igual à Central) */ /* v1.6: */   /* v1.6: acha a peça do GPS pelos dois caminhos do Capacitor e mostra o motivo se faltar */ /* v1.5: */   /* v1.5: no aplicativo não registra o service worker (ele escondia o GPS do app) */ /* v1.4: */   /* v1.4: aplicativo GPL Campo (Android): GPS dentro do app, sem GPSLogger */ /* v1.3: */   /* v1.3: o site não abre o GPSLogger sozinho — mostra o passo; no teste conta os pontos de teste */ /* v1.2: */   /* v1.2: Pulverização (abre o GPSLogger, área enquanto trabalha, tanques, Terminei guarda na Central) */ /* v1.1: */   /* v1.1: Buscar brinco (sem internet, cópia do celular) + lote/pasto na morte e no doente */
 var URL_CENTRAL="https://script.google.com/macros/s/AKfycbzTIa9TZj69T5GtLuouKI3C5R8Hb3ceCUvjwHF7zuxp7pWJ10R9rBtGzhyn3FBsa7hh/exec";
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -189,7 +189,7 @@ async function sincronizar(){
       if(n.foto && !url){ var jf=await post("vaq_arquivo",{ nome:n.id+".jpg", tipo:"image/jpeg", b64:await b64De(n.foto) }); url=jf.url; n.fotoUrl=url; await guardar(n); }
       if(n.acao==="campo"){ var it=Object.assign({},n.dados,{ id:n.id, foto:url }); await post("vaq_campo",{ item:it }); }
       else if(n.acao==="comecei") await post("vaq_comecei",{ id:n.tarefa, quando:n.dados.quando });
-      else if(n.acao==="feito"){ await post("vaq_feito",{ id:n.tarefa, foto:url, obs:n.dados.obs||"", rota:n.dados.rota||null }); try{ localStorage.removeItem("gpl_cv_rota_"+n.tarefa); }catch(e){} }
+      else if(n.acao==="feito"){ await post("vaq_feito",{ id:n.tarefa, foto:url, obs:n.dados.obs||"", rota:n.dados.rota||null, local:n.dados.local||"" }); try{ localStorage.removeItem("gpl_cv_rota_"+n.tarefa); }catch(e){} }
       else if(n.acao==="pulv") await post("vaq_pulv",{ item:n.dados, pontos:n.pontos||[] });
       else if(n.acao==="enviar") await post("vaq_enviar",{ item:{ id:n.id, criado:n.dados.criado, texto:n.dados.texto, fotos:url, audios:"", local:n.dados.local||"" } });
       await tirarDaFila(n.id); histMarcar(n.id); }
@@ -490,7 +490,7 @@ function telaTarefa(){
   if(t.local&&t.local.lat) h+='<button class="btn" style="background:#1d4f91" onclick="abrirIr(\''+esc(t.id)+'\')">Ir até o local</button>';
   if(s==="fazer") h+='<button class="btn o" onclick="comecei()">Comecei agora</button>';
   h+='<div class="c" style="margin-top:12px"><span class="lbl" style="margin-top:0">Foto do serviço pronto (precisa pra terminar)</span>'
-    +(F.foto?'<img class="fimg" src="'+urlDe(F.foto)+'" alt=""><button class="lk" onclick="F.foto=null;render()">tirar outra</button>':'<div class="foto" onclick="pegarFoto(function(b){ F.foto=b; render(); })">'+I.cam+'Tirar foto</div>')
+    +(F.foto?'<img class="fimg" src="'+urlDe(F.foto)+'" alt=""><button class="lk" onclick="F.foto=null;render()">tirar outra</button>':'<div class="foto" onclick="pegarFoto(function(b){ F.foto=b; F.loc=\'\'; render(); pegarLocal(20000).then(function(){ if(locOk()) F.loc=locStr(); }); })">'+I.cam+'Tirar foto</div>')
     +'<span class="lbl">Recado (se quiser)</span><textarea id="obs" placeholder="ex.: troquei 6 telhas, faltou parafuso"></textarea>'
     +'<button class="btn" onclick="terminei()">Terminei</button><div class="msg" id="msg"></div></div>';
   return h;
@@ -503,7 +503,8 @@ async function comecei(){
 async function terminei(){
   if(!F.foto){ msg("Tire a foto do serviço pronto antes.",true); return; }
   var t=(INFO.tarefas||[]).filter(function(x){ return x.id===TAREFA; })[0]||{};
-  var n={ id:novoId("f"), acao:"feito", tarefa:TAREFA, foto:F.foto, dados:{ obs:campoVal("obs"), rota:rotaPraMandar(TAREFA) } };
+  if(!F.loc){ msg("Pegando o local do serviço…",false); await pegarLocal(10000); if(locOk()) F.loc=locStr(); }
+  var n={ id:novoId("f"), acao:"feito", tarefa:TAREFA, foto:F.foto, dados:{ obs:campoVal("obs"), rota:rotaPraMandar(TAREFA), local:F.loc||"" } };
   if(await porNaFila(n,"Terminei: "+(t.acao||"serviço"))){ ir("ok",{ txt:navigator.onLine?"Guardado ✓ mandando pro Rogério…":"Guardado ✓ vai sozinho quando pegar sinal" }); sincronizar(); }
 }
 /* morte e doente: mesma tela */

@@ -1206,7 +1206,7 @@ function orgTela(){
     var chip=function(k,lab,dias,cor){ var on=ORG.u[id]===k; return '<button class="b" style="'+(on?'background:'+cor+';border-color:'+cor+';color:'+(k==="urg"?'#3a2a00':'#fff'):'')+'" onclick="orgUrg(\''+id+'\','+dias+',\''+k+'\')">'+lab+'</button>'; };
     x+='<div class="card" style="padding:12px">'
      +'<div style="display:flex;gap:10px">'+ft+'<div style="flex:1;min-width:0"><input value="'+esc(ORG.t[id])+'" placeholder="O que fazer" oninput="ORG.t[\''+id+'\']=this.value" style="font-weight:700">'
-     +'<div class="mini" style="margin-top:4px">'+esc(String(a.criado||"").slice(8,10)+"/"+String(a.criado||"").slice(5,7)+" "+String(a.criado||"").slice(11,16))+' · '+esc(a.fazenda||"")+(fs.length>1?' · '+fs.length+' fotos':'')+au.map(function(u,i){ return ' · <a href="'+esc(u)+'" target="_blank" rel="noopener">ouvir áudio'+(au.length>1?' '+(i+1):'')+'</a>'; }).join("")+'</div></div></div>'
+     +'<div class="mini" style="margin-top:4px">'+esc(String(a.criado||"").slice(8,10)+"/"+String(a.criado||"").slice(5,7)+" "+String(a.criado||"").slice(11,16))+' · '+esc(a.fazenda||"")+(a.local?' · <a href="'+mapaPontoUrl(a.local,a.fazenda,ORG.t[id]||a.texto,"Onde você anotou")+'" target="_blank">📍 ver no mapa</a>':'')+(fs.length>1?' · '+fs.length+' fotos':'')+au.map(function(u,i){ return ' · <a href="'+esc(u)+'" target="_blank" rel="noopener">ouvir áudio'+(au.length>1?' '+(i+1):'')+'</a>'; }).join("")+'</div></div></div>'
      +'<div class="lbl">Urgência</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+chip("urg","Urgente",2,"#E8AA1E")+chip("sem","Essa semana",7,"#2E7D32")+chip("der","Quando der",30,"#5f7f5f")+'</div>'
      +'<div class="linha"><div><div class="lbl">Quem faz</div><select onchange="ORG.r[\''+id+'\']=this.value;ORG.esc[\''+id+'\']=\'\';render()"><option value="">— escolha —</option>'+quem.map(function(q){ return '<option'+(q===ORG.r[id]?' selected':'')+'>'+esc(q)+'</option>'; }).join("")+'</select></div>'
      +'<div><div class="lbl">Prazo</div><input type="date" value="'+esc(pr)+'" onchange="ORG.d[\''+id+'\']=this.value;ORG.u[\''+id+'\']=\'\';ORG.esc[\''+id+'\']=\'\';render()"></div></div>';
@@ -1244,7 +1244,7 @@ async function orgAgendar(id){
   if(ch.length&&e==="frente") mudar=orgFrente(ch,pr);
   if(tit.length>110) tit=tit.slice(0,107)+"…";
   var fs=vqLinks(a.fotos), au=vqLinks(a.audios);
-  var it={ id:"n"+a.id, fazenda:a.fazenda, acao:tit, resp:resp, prazo:pr, situacao:"aberto", origem:"Anotação do campo "+String(a.criado||"").slice(8,10)+"/"+String(a.criado||"").slice(5,7)+" · organizada na Central", obs:(fs.length?"Foto: "+fs.join(" "):"")+(au.length?(fs.length?"\n":"")+"Áudio: "+au.join(" "):""), criado:String(a.criado||"").slice(0,10)||hoje() };
+  var it={ id:"n"+a.id, fazenda:a.fazenda, acao:tit, resp:resp, prazo:pr, situacao:"aberto", origem:"Anotação do campo "+String(a.criado||"").slice(8,10)+"/"+String(a.criado||"").slice(5,7)+" · organizada na Central", obs:[fs.length?"Foto: "+fs.join(" "):"", au.length?"Áudio: "+au.join(" "):"", a.local?"📍 https://www.google.com/maps/dir/?api=1&destination="+a.local:""].filter(Boolean).join("\n"), criado:String(a.criado||"").slice(0,10)||hoje() };
   ORG.msg[id]="Salvando…"; render();
   try{ await centralPost("tabela_salvar",{tabela:"Plano",itens:[it]}); }catch(er){ ORG.msg[id]="Não salvou: "+er.message; render(); return; }
   D.plano.push(it);
@@ -2238,7 +2238,11 @@ function vqConferir(){ return D.plano.filter(function(p){ return p.situacao==="c
 function rotuloVaq(){ var n=vqNovos().length+vqConferir().length; return "Vaqueiro"+(n?" · "+n:""); }
 function vqLinks(s){ return String(s||"").split(/\s+/).filter(function(u){ return /^https?:/.test(u); }); }
 function vqQuando(c){ var m=String(c||"").match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?/); return m?(m[3]+"/"+m[2]+(m[4]?" "+m[4]:"")):""; }
-function vqObs(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g,function(u){ return '<a href="'+u+'" target="_blank" rel="noopener" style="color:var(--v2);font-weight:700">'+(/google\.com\/maps/.test(u)?'abrir local':'abrir foto')+'</a>'; }).replace(/\n/g,"<br>"); }
+function vqObs(t){ return esc(String(t||"").replace(/\s*\[Local do feito:[^\]]*\]/g,"")).replace(/(https?:\/\/[^\s<]+)/g,function(u){ return '<a href="'+u+'" target="_blank" rel="noopener" style="color:var(--v2);font-weight:700">'+(/google\.com\/maps/.test(u)?'local da anotação':'abrir foto')+'</a>'; }).replace(/\n/g,"<br>"); }
+/* v: link pro mapa da fazenda com o ponto (página do app de campo desenha os pastos) */
+function mapaPontoUrl(ll,faz,tit,leg){ return 'campo-gpl.html?ponto='+encodeURIComponent(ll)+'&f='+encodeURIComponent(faz||"")+'&t='+encodeURIComponent(tit||"")+'&q='+encodeURIComponent(leg||""); }
+function feitoLocal(obs){ var m=String(obs||"").match(/\[Local do feito:\s*(-?\d+\.\d+),\s*(-?\d+\.\d+)\]/g); if(!m) return ""; var u=m[m.length-1].match(/(-?\d+\.\d+),\s*(-?\d+\.\d+)/); return u[1]+","+u[2]; }
+function feitoFoto(obs){ var m=String(obs||"").match(/Foto:\s*(https?:\/\/\S+)/g); if(!m) return ""; return m[m.length-1].replace(/^Foto:\s*/,""); }
 function vqPadrao(v){ return v.texto&&v.texto.trim()?v.texto.trim():"Ver o que o vaqueiro mandou ("+vqQuando(v.criado).split(" ")[0]+")"; }
 function vqCard(v){
   var fs=vqLinks(v.fotos), as=vqLinks(v.audios), nov=!v.situacao||v.situacao==="novo", id=v.id;
@@ -2318,6 +2322,9 @@ function telaVaqueiro(){
   x+=cpBloco();
   x+='<div class="dia">Feito, falta conferir</div>'+(cf.length?cf.map(function(p){
     return '<div class="card" style="padding:12px 14px;border-left:4px solid var(--warn)"><b>'+esc(p.acao)+'</b><div class="mini">'+esc(p.resp||"")+' · '+esc(p.fazenda)+(p.prazo?' · prazo '+brd(p.prazo):'')+'</div>'
+      +(function(){ var fu=feitoFoto(p.obs), fid=orgFotoId(fu), ll=feitoLocal(p.obs);
+          return (fid?'<a href="'+esc(fu)+'" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id='+fid+'&sz=w600" alt="" style="display:block;width:100%;max-width:420px;max-height:320px;object-fit:cover;border-radius:12px;margin:8px 0;background:#e9eee6" onerror="this.style.display=\'none\'"></a>':'')
+            +(ll?'<a class="b" style="display:inline-block;text-decoration:none;margin:2px 6px 4px 0;background:#eaf1fb;border-color:#bcd2ee;color:#1d4f91" target="_blank" href="'+mapaPontoUrl(ll,p.fazenda,p.acao,"Onde "+String(p.resp||"ele").split(" ")[0]+" terminou")+'">📍 Onde terminou (mapa)</a>':'<div class="mini" style="margin:4px 0">Sem o local de onde terminou (o app ainda não mandava).</div>'); })()
       +(p.obs?'<div style="margin:6px 0;font-size:14px">'+vqObs(p.obs)+'</div>':'')
       +(/\[Andou /.test(p.obs||"")?'<a class="b" style="display:inline-block;text-decoration:none;margin-top:4px" target="_blank" href="campo-gpl.html?rota='+encodeURIComponent(p.id)+'">📍 Ver por onde foi</a>':'')
       +'<div style="display:flex;gap:8px;margin-top:8px"><button class="b p" onclick="sitPlano(\''+p.id+'\',\'feito\')">Conferido</button><button class="b" onclick="RFZ.id=(RFZ.id===\''+p.id+'\'?\'\':\''+p.id+'\');render()">Refazer</button></div>'

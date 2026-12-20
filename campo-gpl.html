@@ -208,8 +208,7 @@ function telaVer(){
       +(n.prazoPend?'<div class="mini" style="margin-top:4px;color:var(--warn)">Data nova guardada no celular · vai pra Central quando tiver internet.</div>':''):'')
     +'<button class="btn" style="margin-top:12px" onclick="mdAbrir(\''+n.id+'\')">'+(n.mandada?'Mandar de novo':'Mandar tarefa')+'</button>'
     +'<div style="display:flex;gap:14px;margin-top:12px"><button class="lk" style="color:var(--v1);font-weight:800" onclick="EDN=\''+n.id+'\';render()">Editar</button><button class="lk" onclick="apagar(\''+n.id+'\')">Apagar esta anotação</button></div></div>';
-  if(EDN===n.id) h='<div class="c"><button class="lk" onclick="EDN=null;render()">‹ cancelar</button><div class="lbl" style="margin-top:8px">Fazenda</div><select id="ednF">'+fazendas().map(function(f){ return '<option'+(f===n.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select>'
-    +'<div class="lbl" style="margin-top:10px">Texto</div><textarea id="ednT">'+esc(n.texto||"")+'</textarea>'
+  if(EDN===n.id) h='<div class="c"><button class="lk" onclick="EDN=null;render()">‹ cancelar</button><div class="lbl" style="margin-top:10px">Texto</div><textarea id="ednT">'+esc(n.texto||"")+'</textarea>'
     +(n.loc?'<button class="lk" style="margin-top:8px;color:#1d4f91;font-weight:800" onclick="ednLocal(\''+n.id+'\')">trocar o local pelo de agora</button>':'')
     +'<button class="btn" style="margin-top:12px" onclick="salvarEdNota(\''+n.id+'\')">Salvar</button></div>';
   return h;
@@ -227,7 +226,7 @@ async function enviarPrazos(){ var c=centralL(); if(!c.senha||!navigator.onLine)
     var h=new Date(), q=Object.assign({},p); q.prazo=n.mandada.prazo||""; q.obs=String(p.obs||"")+"\n[Data mudada pra "+(q.prazo?dmIso(q.prazo):"sem data")+" em "+pad(h.getDate())+"/"+pad(h.getMonth()+1)+"]";
     try{ var r=await postCentral(c,"tabela_salvar",{ tabela:"Plano", itens:[q] }); if(r&&r.ok){ n.prazoPend=false; await salvarNota(n); } }catch(e){} } }
 async function salvarEdNota(id){ var n=NOTAS.filter(function(x){ return x.id===id; })[0]; if(!n) return;
-  n.texto=(($("ednT")||{}).value||"").trim(); n.fazenda=($("ednF")||{}).value||n.fazenda; n.nuvemOk=false;
+  n.texto=(($("ednT")||{}).value||"").trim(); n.nuvemOk=false;
   try{ await salvarNota(n); }catch(e){ alert("Não salvou: "+(e.message||e)); return; }
   EDN=null; await carregar(); render(); sincronizar(); }
 async function ednLocal(id){ var n=NOTAS.filter(function(x){ return x.id===id; })[0]; if(!n) return;
@@ -512,7 +511,7 @@ function pastosVis(v){ var runs=[], u=null;
   L.forEach(function(x){ var w=out[out.length-1]; if(w&&w.n===x.n){ w.fim=Math.max(w.fim,x.fim); } else out.push({n:x.n,ini:x.ini,fim:x.fim}); });
   return out; }
 /* esqueceu de finalizar: ficou mais de 30 min FORA do mapa → fecha sozinha na hora que saiu */
-function autoFechar(v,q){ if(!v||!q||!q[2]) return false; var lim=limiteFaz(v.fazenda); if(!lim||naFaz(lim,q)) return false;
+function autoFechar(v,q){ if(!v||!q||!q[2]) return false; if(v.trilha) return false; /* v2.7: caminho importado de arquivo não fecha sozinho — fecha pela pergunta depois do PDF */ var lim=limiteFaz(v.fazenda); if(!lim||naFaz(lim,q)) return false;
   var r=segsVis(v); if(!r.sai||q[2]-r.sai<FORA_MIN*60000) return false;
   var L=visitas(); L.forEach(function(x){ if(x.id===v.id){ x.fim=r.sai; x.auto=true; } }); salvarVisitas(L); localStorage.removeItem(VIS_AT); telaAcordada(false); desligarGPS();
   if(ABA==="visita") render(); return true; }
@@ -596,8 +595,8 @@ function telaVisita(){
     var L=visitas().filter(function(x){ return x.fim&&normF(x.fazenda)===normF(fs); }).sort(function(a,b){ return b.ini-a.ini; });
     h+='<div class="c"><div class="lbl">Visitas feitas</div>'+(L.length?L.map(function(x){ var d=new Date(x.ini);
       return '<div class="it" style="cursor:default"><div class="tx"><b>'+esc(x.fazenda)+'</b><span class="mini">'+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+fmtKm(kmVis(x))+' km · '+durTxt(horasVis(x).fim-horasVis(x).ini)+(x.auto?' · fechou sozinha':'')+'</span></div>'
-        +'<button class="lk" style="color:var(--v1);font-weight:800" onclick="pdfVisita(\''+x.id+'\')">PDF</button><button class="lk" onclick="editarVisita(\''+x.id+'\')">editar</button><button class="lk" onclick="apagarVisita(\''+x.id+'\')">apagar</button></div>'
-      +'<div style="margin:-4px 0 8px">'+btTrilha(x)+' <button class="lk" style="color:#1d4f91;font-weight:800" onclick="abrirFG(\''+x.id+'\')">📷 fotos da galeria'+(FGN[x.id]?' ('+FGN[x.id]+')':'')+'</button></div>'+(FG===x.id?painelFG(x):'')+(EDV===x.id?'<div style="display:flex;gap:6px;margin-bottom:10px"><select id="edvF">'+fazendas().map(function(f){ return '<option'+(f===x.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select><button class="btn" style="width:auto;padding:10px 14px" onclick="salvarEdVisita(\''+x.id+'\')">Salvar</button></div>':''); }).join(''):'<div class="vazio">Nenhuma visita da '+esc(fs.replace(/^fazenda\s+/i,""))+' ainda.</div>')+'</div>';
+        +'<button class="lk" style="color:var(--v1);font-weight:800" onclick="pdfVisita(\''+x.id+'\')">PDF</button><button class="lk" onclick="apagarVisita(\''+x.id+'\')">apagar</button></div>'
+      +'<div style="margin:-4px 0 8px">'+btTrilha(x)+' <button class="lk" style="color:#1d4f91;font-weight:800" onclick="abrirFG(\''+x.id+'\')">📷 fotos da galeria'+(FGN[x.id]?' ('+FGN[x.id]+')':'')+'</button></div>'+(FG===x.id?painelFG(x):''); }).join(''):'<div class="vazio">Nenhuma visita da '+esc(fs.replace(/^fazenda\s+/i,""))+' ainda.</div>')+'</div>';
     return h;
   }
   var ns=notasDaVisita(v);

@@ -530,7 +530,7 @@ function hjItem(a){
 }
 function hjEntregas(f,fi){
   var h=hoje(), mesH=h.slice(0,7), MES0=MES; MES=mesH;
-  var x=cpLinha(f,fi)+bolLinha(f);
+  var x=cpLinha(f,fi)+svLinha(f,fi)+bolLinha(f);
   MES=MES0;
   var fe=etapasDe(f,mesH).filter(function(E){ return /fechamento/i.test(E.nome); })[0];
   if(fe){ var ei=etapasDe(f,mesH).indexOf(fe), r=rotItem(f.nome,mesH,fe.nome), ok=r&&r.feito;
@@ -1354,8 +1354,10 @@ async function prazoPlano(id){
   try{ await centralPost("tabela_salvar",{tabela:"Plano",itens:[p]}); }catch(er){ p.prazo=ant; render(); alert("Não salvou: "+er.message); }
 }
 async function sitPlano(id,sit){
-  var p=D.plano.filter(function(x){ return x.id===id; })[0]; if(!p) return; var ant=p.situacao; p.situacao=sit; render();
-  try{ await centralPost("tabela_salvar",{tabela:"Plano",itens:[p]}); }catch(e){ p.situacao=ant; render(); alert("Não salvou: "+e.message); }
+  var p=D.plano.filter(function(x){ return x.id===id; })[0]; if(!p) return; var ant=p.situacao, antO=p.obs; p.situacao=sit;
+  if(sit==="feito"&&ant!=="feito"){ var n=new Date(); p.obs=String(p.obs||"")+"\n[Conferido "+String(n.getDate()).padStart(2,"0")+"/"+String(n.getMonth()+1).padStart(2,"0")+"/"+n.getFullYear()+"]"; }   /* data que entra no relatório do mês */
+  render();
+  try{ await centralPost("tabela_salvar",{tabela:"Plano",itens:[p]}); }catch(e){ p.situacao=ant; p.obs=antO; render(); alert("Não salvou: "+e.message); }
 }
 async function apagarPlano(id){
   var p=D.plano.filter(function(x){ return x.id===id; })[0]; if(!p||!confirm("Apagar a ação \""+p.acao+"\"?")) return;
@@ -1664,6 +1666,57 @@ function bancoMsg(id,txt,ok){ var m=$(id); if(m){ m.textContent=txt; m.style.col
 
 var CP={ faz:"", dados:null, obs:"" };
 function idCP(faz,mes){ return "cp|"+faz+"|"+mes; }
+/* ---------- Serviços do mês ao dono (PDF com foto, quem fez, dia e pasto) — entra nas entregas do mês, até o dia 05 ---------- */
+function idSV(faz,mes){ return "sv|"+faz+"|"+mes; }
+function svAgenda(faz,mes){ return D.agenda.filter(function(a){ return a.id===idSV(faz,mes); })[0]; }
+function svData(p,mesRel){   /* dia em que terminou (vaqueiro) ou em que você conferiu; só serve se cair no mês do relatório */
+  var o=String(p.obs||""), ano=mesRel.slice(0,4), m=o.match(/\[Feito pelo vaqueiro (\d{2})\/(\d{2})/), c=o.match(/\[Conferido (\d{2})\/(\d{2})\/(\d{4})\]/);
+  if(m){ var d=ano+"-"+m[2]+"-"+m[1]; if(d.slice(0,7)===mesRel) return d; }
+  if(c){ var d2=c[3]+"-"+c[2]+"-"+c[1]; if(d2.slice(0,7)===mesRel) return d2; }
+  return ""; }
+function svFeitos(faz,mesRel){ return D.plano.filter(function(p){ return p.fazenda===faz && p.situacao==="feito" && svData(p,mesRel); })
+  .map(function(p){ return {p:p, d:svData(p,mesRel)}; }).sort(function(a,b){ return a.d.localeCompare(b.d); }); }
+function svLinha(f,fi){
+  var mesRel=mesMais(MES,-1), a=svAgenda(f.nome,mesRel), ok=a&&a.feito, n=svFeitos(f.nome,mesRel).length, atras=!ok&&n>0&&hoje()>MES+"-05"&&MES<=hoje().slice(0,7);
+  return '<div class="item" style="background:'+(ok?'transparent':(atras?'#FFF8E1':'#f6f9f5'))+';margin:2px -8px 6px;padding:10px 8px;border-radius:10px;border-bottom:0">'
+    +'<div class="ico '+(ok?'ok':'warn')+'">'+(ok?ICO.check:ICO.agenda)+'</div>'
+    +'<div style="flex:1;min-width:0"><div class="it1'+(ok?' feito':'')+'" style="font-size:14px">Serviços de '+MESES[+mesRel.split("-")[1]-1]+' ao dono</div><div class="it2">'+n+' feito'+(n===1?'':'s')+' · '+(ok?esc(String(a.obs||"enviado").replace(/^enviado/,"enviado ao dono")):'enviar até o dia 05'+(atras?' · <b style="color:#8a5a00">atrasado</b>':''))+'</div></div>'
+    +'<div class="acts"><button class="b p" onclick="svPDF('+fi+',\''+mesRel+'\')">Gerar PDF</button>'+(ok?'<button class="b g" onclick="svEnviado(cfg().fazendas['+fi+'].nome,false,\''+mesRel+'\')">Desfazer</button>':'<button class="b" onclick="svEnviado(cfg().fazendas['+fi+'].nome,true,\''+mesRel+'\')">Enviado</button>')+'</div></div>';
+}
+async function svEnviado(faz,v,mesRel){
+  var a=svAgenda(faz,mesRel);
+  if(!a){ a={ id:idSV(faz,mesRel), data:mesMais(mesRel,1)+"-05", hora:"", titulo:"Enviar serviços do mês ao dono", fazenda:faz, tipo:"compromisso", origem:"auto-sv", feito:false }; D.agenda.push(a); }
+  var ant=a.feito, antObs=a.obs, n=new Date();
+  a.feito=v; a.obs=v?("enviado em "+String(n.getDate()).padStart(2,"0")+"/"+String(n.getMonth()+1).padStart(2,"0")+"/"+n.getFullYear()):"";
+  render();
+  try{ await centralPost("agenda_salvar",{itens:[a]}); }catch(e){ a.feito=ant; a.obs=antObs; render(); alert("Não salvou: "+e.message); }
+}
+var SV_MAPAS=null;
+async function svMapas(){ if(SV_MAPAS) return SV_MAPAS;
+  try{ var t=await (await fetch("campo-gpl.html",{cache:"no-store"})).text(), m=t.match(/var MAPAS_FIXOS=(\{[\s\S]*?\});\s*\n/); SV_MAPAS=m?JSON.parse(m[1]):{}; }catch(e){ SV_MAPAS={}; }
+  return SV_MAPAS; }
+function svPip(pt,c){ var x=pt[0], y=pt[1], d=false; for(var i=0,j=c.length-1;i<c.length;j=i++){ var xi=c[i][0], yi=c[i][1], xj=c[j][0], yj=c[j][1]; if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/((yj-yi)||1e-12)+xi)) d=!d; } return d; }
+function svPasto(M,faz,ll){ if(!ll) return ""; var k=String(faz||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""), L=/estrela/.test(k)?M.estrela:(/canaa/.test(k)?M.canaa:null); if(!L) return "";
+  var a=ll.split(","), pt=[+a[1],+a[0]]; for(var i=0;i<L.length;i++){ var q=L[i]; if(q.n&&q.t!=="x"&&svPip(pt,q.c)) return q.n; } return ""; }
+async function svPDF(fi,mesRel){
+  var f=cfg().fazendas[fi], L=svFeitos(f.nome,mesRel), M=await svMapas(), nomeMes=MESES[+mesRel.split("-")[1]-1].toLowerCase()+" de "+mesRel.slice(0,4), prox=MESES[+mesMais(mesRel,1).split("-")[1]-1].toLowerCase();
+  var ab=D.plano.filter(function(p){ return p.fazenda===f.nome && p.situacao!=="feito"; });
+  var w=window.open("","_blank"); if(!w){ alert("Libere as janelas (pop-up) pra gerar o PDF."); return; }
+  var limpa=function(t){ return String(t||"").replace(/\s*·\s*Refazer:.*$/,""); };
+  var itens=L.map(function(o){ var p=o.p, fu=feitoFoto(p.obs), fid=orgFotoId(fu), pas=svPasto(M,f.nome,feitoLocal(p.obs));
+    return '<div class="sv">'+(fid?'<img src="https://drive.google.com/thumbnail?id='+fid+'&sz=w800">':'<div class="sf">sem foto</div>')+'<div><b>'+esc(limpa(p.acao))+'</b><div class="mi">'+esc(String(p.resp||"").split(" ")[0]||"—")+' · terminou '+brd(o.d)+(pas?' · no '+esc(pas):'')+'</div></div></div>'; }).join("");
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Serviços de '+esc(nomeMes)+' — '+esc(f.nome)+'</title><style>body{font-family:Arial,sans-serif;color:#1c241c;margin:28px;max-width:720px}'
+    +'h1{font-size:22px;margin:0;color:#1f4d2b}.sub{font-size:13px;color:#667;margin:4px 0 16px}.res{display:flex;gap:10px;margin-bottom:14px}.res div{flex:1;background:#eef5ea;border-radius:8px;padding:9px 12px;font-size:12px;color:#445}.res b{display:block;font-size:22px;color:#1f4d2b}'
+    +'.sv{display:flex;gap:14px;padding:12px 0;border-top:1px solid #e3e8df;page-break-inside:avoid}.sv img,.sf{width:180px;height:125px;object-fit:cover;border-radius:6px;flex:none;background:#eef1ec}.sf{display:flex;align-items:center;justify-content:center;color:#889;font-size:12px}'
+    +'.sv b{font-size:15px}.mi{font-size:12.5px;color:#667;margin-top:4px}.ab{font-size:12.5px;color:#445;margin-top:12px;border-top:1px solid #e3e8df;padding-top:10px}.rod{font-size:11px;color:#889;margin-top:18px}'
+    +'.bt{position:fixed;top:12px;right:12px;padding:10px 16px;border:0;border-radius:10px;background:#2E7D32;color:#fff;font-weight:700;font-size:14px}@media print{.bt{display:none}}</style></head><body>'
+    +'<button class="bt" onclick="window.print()">Salvar PDF</button><h1>Serviços feitos na fazenda</h1><div class="sub">'+esc(f.nome)+' · '+esc(nomeMes)+'</div>'
+    +'<div class="res"><div><b>'+L.length+'</b>serviço'+(L.length===1?'':'s')+' feito'+(L.length===1?'':'s')+'</div><div><b>'+ab.length+'</b>ficaram pra '+esc(prox)+'</div></div>'
+    +(itens||'<div class="mi" style="padding:12px 0;border-top:1px solid #e3e8df">Nenhum serviço conferido neste mês.</div>')
+    +(ab.length?'<div class="ab"><b>Ficaram pra '+esc(prox)+':</b> '+ab.slice(0,8).map(function(p){ return esc(limpa(p.acao)); }).join(" · ")+(ab.length>8?' · e mais '+(ab.length-8):'')+'</div>':'')
+    +'<div class="rod">Rogério · Consultor GPL</div></body></html>');
+  w.document.close();
+}
 function cpAgenda(faz,mes){ return D.agenda.filter(function(a){ return a.id===idCP(faz,mes); })[0]; }
 /* cria o lembrete do dia 01 de cada fazenda (só se ainda não existe) */
 async function garantirLembretesCP(){

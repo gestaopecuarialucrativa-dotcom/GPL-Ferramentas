@@ -111,6 +111,10 @@ function fazendas(){ var L=[], c=centralL();
 /* ---------- estado da anotação em andamento ---------- */
 var NOVA={ fazenda:"", texto:"", fotos:[], audios:[] }, ABA="anotar", NOTAS=[], VER=null, URLS=[];
 try{ NOVA.fazenda=localStorage.getItem("gpl_campo_faz")||""; }catch(e){}
+/* v2.6 — UMA fazenda pra tudo: a escolhida na Central manda aqui (mesmo site, mesmo aparelho); trocar aqui troca lá */
+try{ var _cz=localStorage.getItem("gpl_central_fzsel")||""; if(_cz) NOVA.fazenda=_cz; }catch(e){}
+function fazSel(f){ if(!f) return; NOVA.fazenda=f; try{ localStorage.setItem("gpl_campo_faz",f); localStorage.setItem("gpl_central_fzsel",f); }catch(e){} }
+function fazAtual(){ var FZ=fazendas(); if(!NOVA.fazenda||FZ.indexOf(NOVA.fazenda)<0) NOVA.fazenda=FZ[0]; return NOVA.fazenda; }
 function limparURLs(){ URLS.forEach(function(u){ try{ URL.revokeObjectURL(u); }catch(e){} }); URLS=[]; }
 function urlDe(blob){ var u=URL.createObjectURL(blob); URLS.push(u); return u; }
 
@@ -156,7 +160,7 @@ async function guardar(){
   if(GPS && Date.now()-GPS.t<120000) n.loc={ lat:GPS.lat, lon:GPS.lon, acc:GPS.acc };
   if(!_va) desligarGPS();
   try{ await salvarNota(n); }catch(e){ msg("Não guardou: "+(e.message||e),true); return; }
-  try{ localStorage.setItem("gpl_campo_faz",n.fazenda); }catch(e){}
+  fazSel(n.fazenda);
   NOVA={ fazenda:n.fazenda, texto:"", fotos:[], audios:[] };
   await carregar(); render(); msg("Guardada no celular ✓",false); sincronizar();
   var e=$("msg"); if(e){ var b=document.createElement("button"); b.className="btn"; b.style.cssText="margin-top:10px"; b.textContent="Mandar como tarefa (pra quem vai fazer)"; b.onclick=function(){ aba("lista"); mdAbrir(n.id); }; e.parentNode.insertBefore(b,e.nextSibling); }
@@ -185,9 +189,9 @@ function tagNota(n){ return n.status==="mandada"?'<span class="tag t3">mandada'+
 function telaLista(){
   if(MD) return telaMandar();
   if(VER) return telaVer();
-  var TODAS=listaTodas();
-  if(!TODAS.length) return cardNuvem()+'<div class="c"><div class="vazio">Nenhuma anotação ainda.</div></div>';
-  return cardNuvem()+'<div class="c">'+TODAS.map(function(n){ if(n.vaq) return itemVaq(n); if(n.remoto) return itemRemoto(n); var tit=n.texto||((n.fotos.length?n.fotos.length+" foto"+(n.fotos.length>1?"s":""):"")+(n.audios.length?(n.fotos.length?" · ":"")+"áudio":""));
+  var TODAS=listaFaz(), _fb='<div class="mini" style="background:#fffaf0;border-radius:8px;padding:6px 10px;margin:0 0 10px;color:#7a5a12">Mostrando só <b>'+esc(fazAtual())+'</b></div>';
+  if(!TODAS.length) return cardNuvem()+_fb+'<div class="c"><div class="vazio">Nenhuma anotação da '+esc(fazAtual().replace(/^fazenda\s+/i,""))+' ainda.</div></div>';
+  return cardNuvem()+_fb+'<div class="c">'+TODAS.map(function(n){ if(n.vaq) return itemVaq(n); if(n.remoto) return itemRemoto(n); var tit=n.texto||((n.fotos.length?n.fotos.length+" foto"+(n.fotos.length>1?"s":""):"")+(n.audios.length?(n.fotos.length?" · ":"")+"áudio":""));
     return '<div class="it" onclick="VER=\''+n.id+'\';render()">'+(n.fotos[0]?'<div class="mi"><img src="'+urlDe(n.fotos[0])+'" alt=""></div>':'')
       +'<div class="tx"><b>'+esc(tit)+'</b><span class="mini">'+esc(n.fazenda)+' · '+dataHora(n.criado)+(n.fotos.length?' · '+n.fotos.length+' foto'+(n.fotos.length>1?'s':''):'')+(n.audios.length?' · '+n.audios.length+' áudio'+(n.audios.length>1?'s':''):'')+'</span></div>'+'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">'+tagNota(n)+'<button class="lk" style="padding:2px 4px" onclick="event.stopPropagation();apagar(\''+n.id+'\')">apagar</button></div></div>'; }).join("")+'</div>'
     +'<div class="mini" style="text-align:center">Toque pra ver. Suas anotações: mandar no WhatsApp. Do vaqueiro: ver foto, áudio e mapa.</div>';
@@ -399,7 +403,7 @@ function filaApagar(){ try{ return JSON.parse(localStorage.getItem("gpl_campo_ap
 function aba(a){ ABA=a; VER=null; MD=null; $("abA").className="aba"+(a==="anotar"?" on":""); $("abL").className="aba"+(a==="lista"?" on":""); $("abV").className="aba"+(a==="visita"?" on":""); if(a==="visita") ligarGPS(); else if(a!=="anotar" && !visAtiva()) desligarGPS(); render(); window.scrollTo(0,0);  if(a==="lista") carregarRemotas(); }
 function statusTopo(){ var e=$("st"), pend=NOTAS.filter(function(n){ return n.status!=="mandada"; }).length, on=navigator.onLine;
   e.className="st"+(on?"":" off"); e.textContent=(on?"com sinal":"sem sinal")+(pend?" · "+pend+" pra mandar":"");
-  var tot=listaTodas().length; $("nL").textContent=tot?"("+tot+")":""; }
+  var tot=listaFaz().length; $("nL").textContent=tot?"("+tot+")":""; }
 function render(){ limparURLs(); $("app").innerHTML=ABA==="anotar"?telaAnotar():(ABA==="visita"?telaVisita():telaLista()); statusTopo(); }
 /* anotações da planilha (feitas em outro aparelho): só pra ver e apagar aqui */
 var REMOTAS=[];
@@ -445,6 +449,7 @@ function telaVerVaq(n){
     +n.audiosUrl.map(function(u,i){ return '<a class="btn" href="'+esc(u)+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#fff;color:var(--v1);border:1.5px solid var(--line);margin-bottom:8px">▶ Ouvir áudio'+(n.audiosUrl.length>1?' '+(i+1):'')+'</a>'; }).join("")
     +'<div class="mini" style="margin-top:6px">Por enquanto, "vai fazer" ou "não precisa" você responde na Central, na tela do Vaqueiro. Na próxima etapa isso vem pra cá ("Virar tarefa").</div></div>';
   return h; }
+function listaFaz(){ var k=normF(fazAtual()); return listaTodas().filter(function(n){ return normF(n.fazenda)===k; }); }
 function listaTodas(){ var ids={}; NOTAS.forEach(function(n){ ids[n.id]=1; });
   return NOTAS.concat(REMOTAS.filter(function(r){ return !ids[r.id]; })).concat(VAQENT).sort(function(a,b){ return String(b.criado).localeCompare(String(a.criado)); }); }
 function itemRemoto(n){ var nf=n.fotosUrl.length, na=n.audiosUrl.length, tit=n.texto||((nf?nf+" foto"+(nf>1?"s":""):"")+(na?(nf?" · ":"")+"áudio":"")), fid=idDrive(n.fotosUrl[0]);
@@ -583,16 +588,16 @@ function notasDaVisita(v){ return NOTAS.filter(function(n){ return n.visita===v.
 function telaVisita(){
   var v=visAtiva(), h='';
   if(!v){
-    var FZ=fazendas(), fs=localStorage.getItem("gpl_campo_faz")||FZ[0];
-    h+='<div class="c"><div class="lbl">Nova visita</div><select id="vfz">'+FZ.map(function(f){ return '<option'+(f===fs?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select>'
+    var FZ=fazendas(), fs=fazAtual();
+    h+='<div class="c"><div class="lbl">Nova visita</div><select id="vfz" onchange="trocarFaz(this.value)">'+FZ.map(function(f){ return '<option'+(f===fs?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select>'
       +'<button class="btn" style="margin-top:10px" onclick="iniciarVisita()">Iniciar visita</button>'
       +'<div class="mini" style="margin-top:8px">Marca o caminho e os km. Tudo que você anotar durante a visita sai no PDF com o local. Funciona sem internet.</div></div>';
     h+=nfCard()+(FAZ_ERRO?'<div class="c" style="border-left-color:#c9a227;background:#fffaf0;font-size:14px">'+esc(FAZ_ERRO)+'</div>':'')+(fazPend().length&&!FAZ_ERRO?'<div class="mini" style="margin:-4px 0 12px">'+fazPend().length+' fazenda(s)/mapa(s) esperando ir pra planilha.</div>':'');
-    var L=visitas().filter(function(x){ return x.fim; }).sort(function(a,b){ return b.ini-a.ini; });
+    var L=visitas().filter(function(x){ return x.fim&&normF(x.fazenda)===normF(fs); }).sort(function(a,b){ return b.ini-a.ini; });
     h+='<div class="c"><div class="lbl">Visitas feitas</div>'+(L.length?L.map(function(x){ var d=new Date(x.ini);
       return '<div class="it" style="cursor:default"><div class="tx"><b>'+esc(x.fazenda)+'</b><span class="mini">'+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+fmtKm(kmVis(x))+' km · '+durTxt(horasVis(x).fim-horasVis(x).ini)+(x.auto?' · fechou sozinha':'')+'</span></div>'
         +'<button class="lk" style="color:var(--v1);font-weight:800" onclick="pdfVisita(\''+x.id+'\')">PDF</button><button class="lk" onclick="editarVisita(\''+x.id+'\')">editar</button><button class="lk" onclick="apagarVisita(\''+x.id+'\')">apagar</button></div>'
-      +'<div style="margin:-4px 0 8px">'+btTrilha(x)+' <button class="lk" style="color:#1d4f91;font-weight:800" onclick="abrirFG(\''+x.id+'\')">📷 fotos da galeria'+(FGN[x.id]?' ('+FGN[x.id]+')':'')+'</button></div>'+(FG===x.id?painelFG(x):'')+(EDV===x.id?'<div style="display:flex;gap:6px;margin-bottom:10px"><select id="edvF">'+fazendas().map(function(f){ return '<option'+(f===x.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select><button class="btn" style="width:auto;padding:10px 14px" onclick="salvarEdVisita(\''+x.id+'\')">Salvar</button></div>':''); }).join(''):'<div class="vazio">Nenhuma visita ainda.</div>')+'</div>';
+      +'<div style="margin:-4px 0 8px">'+btTrilha(x)+' <button class="lk" style="color:#1d4f91;font-weight:800" onclick="abrirFG(\''+x.id+'\')">📷 fotos da galeria'+(FGN[x.id]?' ('+FGN[x.id]+')':'')+'</button></div>'+(FG===x.id?painelFG(x):'')+(EDV===x.id?'<div style="display:flex;gap:6px;margin-bottom:10px"><select id="edvF">'+fazendas().map(function(f){ return '<option'+(f===x.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join('')+'</select><button class="btn" style="width:auto;padding:10px 14px" onclick="salvarEdVisita(\''+x.id+'\')">Salvar</button></div>':''); }).join(''):'<div class="vazio">Nenhuma visita da '+esc(fs.replace(/^fazenda\s+/i,""))+' ainda.</div>')+'</div>';
     return h;
   }
   var ns=notasDaVisita(v);
@@ -610,10 +615,10 @@ function telaVisita(){
 function atualizarVisitaTela(){ var v=visAtiva(); if(!v){ return; } var a=$("vInfo"), g=$("vGps"), m=$("vMapa"); if(!a){ render(); return; }
   a.textContent=fmtKm(kmVis(v))+" km · "+durTxt(Date.now()-v.ini); g.innerHTML=gpsCaixa(); m.innerHTML=mapaSVG(v,notasDaVisita(v),520,null); }
 function iniciarVisita(){ var f=($("vfz")||{}).value||fazendas()[0]; var v={ id:"v"+Date.now().toString(36), fazenda:f, ini:Date.now(), fim:null, pts:[] };
-  var L=visitas(); L.push(v); salvarVisitas(L); localStorage.setItem(VIS_AT,v.id); try{ localStorage.setItem("gpl_campo_faz",f); }catch(e){}
+  var L=visitas(); L.push(v); salvarVisitas(L); localStorage.setItem(VIS_AT,v.id); fazSel(f);
   NOVA.fazenda=f; ligarGPS(); telaAcordada(true); render(); }
 /* v2.4 — trocou a fazenda (no Anotar ou na visita), troca tudo: a visita aberta e as anotações dela passam pra fazenda escolhida (mapa, pastos, fotos e PDF) */
-async function trocarFaz(f){ if(!f) return; NOVA.fazenda=f; try{ localStorage.setItem("gpl_campo_faz",f); }catch(e){}
+async function trocarFaz(f){ if(!f) return; fazSel(f);
   var v=visAtiva(); if(v&&v.fazenda!==f){ var L=visitas(); L.forEach(function(x){ if(x.id===v.id) x.fazenda=f; }); salvarVisitas(L);
     var ns=NOTAS.filter(function(n){ return n.visita===v.id&&n.fazenda!==f; });
     for(var i=0;i<ns.length;i++){ ns[i].fazenda=f; ns[i].nuvemOk=false; try{ await salvarNota(ns[i]); }catch(e){} }
@@ -902,7 +907,7 @@ async function nfSalvar(){ var nome=NF.alvo==="__nova"?String(NF.nome||"").trim(
   if(NF.alvo!=="__nova" && !NF.lat && !NF.pastos){ NF.msg="Pegue a localização ou escolha o arquivo dos pastos."; render(); return; }
   var L=fazPend().filter(function(p){ return normF(p.nome)!==normF(nome); });
   L.push({ nome:nome, lat:NF.lat, lon:NF.lon, pastos:NF.pastos, cfgOk:NF.alvo!=="__nova" && !NF.lat });
-  salvarFazPend(L); try{ localStorage.setItem("gpl_campo_faz",nome); }catch(e){}
+  salvarFazPend(L); fazSel(nome);
   NF=null; render();
   if(!centralL().senha){ FAZ_ERRO="Guardado no celular. Pra ir pra planilha, digite a senha da Central na aba Anotar."; render(); return; }
   if(!navigator.onLine){ FAZ_ERRO="Guardado no celular. Vai pra planilha quando tiver sinal."; render(); return; }
@@ -940,6 +945,7 @@ window.addEventListener("online",function(){ carregarRemotas(); carregarMapas();
   var _rt=new URLSearchParams(location.search).get("rota"); if(_rt){ verRota(_rt); return; }
   var _qs=new URLSearchParams(location.search); if(_qs.get("ponto")){ verPonto(_qs); return; }
   (function(){ var va=visAtiva(); if(!va) return; var R=rotaVis(va), u=R[R.length-1]; if(u) autoFechar(va,u); })();
+  fazAtual(); (function(){ var va=visAtiva(); if(va&&va.fazenda!==NOVA.fazenda) trocarFaz(NOVA.fazenda); })();
   render(); sincronizar(); carregarRemotas(); carregarMapas();
   if("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw-campo.js",{scope:"./campo-gpl"}).catch(function(){});
 })();

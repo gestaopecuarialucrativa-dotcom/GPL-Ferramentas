@@ -225,6 +225,7 @@ async function carregarTudo(forcar){
   // vaqueiro (backend v1.6): mensagens do campo e cadastro dos vaqueiros; sem v1.6 só fica vazio
   tarefas.push(central("tabela_ler","&tabela=Vaqueiro").then(function(r){ D.vaq=(r&&r.ok&&r.itens)||[]; }).catch(function(){}));
   // backend v1.9: o que o vaqueiro registrou no app do campo (morte, doente, nascimento); sem v1.9 só fica vazio
+  tarefas.push(central("tabela_ler","&tabela=Anotacoes").then(function(r){ if(r&&r.ok) D.anot=r.itens||[]; }).catch(function(){ D.anot=D.anot||[]; }));   /* anotações do app de campo (pra organizar) */
   tarefas.push(central("tabela_ler","&tabela=Campo").then(function(r){ D.campo=(r&&r.ok&&r.itens)||[]; }).catch(function(){ D.campo=D.campo||[]; }));
   tarefas.push(central("vaqueiros_ler").then(function(r){ if(r&&r.ok&&r.itens){ D.vaqueiros=r.itens; D.vaqLido=true; D.meuCanal=r.canal||""; } }).catch(function(){}));   // sem v1.3 só fica vazio
   await Promise.all(tarefas);
@@ -1173,6 +1174,88 @@ function waLateral(){
   return x+'</div></div>';
 }
 var PL_NOVA=false;
+/* ---------- Do campo pra organizar: anotações do app de campo viram serviço com prazo e responsável ---------- */
+var ORG={aberto:false, u:{}, r:{}, d:{}, t:{}, esc:{}, msg:{}};
+function orgFotoId(u){ var m=String(u||"").match(/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/); return m?(m[1]||m[2]):""; }
+function orgPend(){ var ids={}; D.plano.forEach(function(p){ ids[p.id]=1; });
+  return (D.anot||[]).filter(function(a){ return (a.situacao==="só anotada"||a.situacao==="depois") && !ids["n"+a.id] && fzOk(a.fazenda) && (!PL_FAZ||a.fazenda===PL_FAZ); })
+    .sort(function(a,b){ var x=a.situacao==="depois"?1:0, y=b.situacao==="depois"?1:0; return x!==y?x-y:String(b.criado).localeCompare(String(a.criado)); }); }
+function orgQuem(a){ var L=(D.vaqueiros||[]).map(function(v){ return v.nome||v.vaqueiro; }).filter(Boolean); return L; }
+function orgUrg(id,dias,k){ ORG.u[id]=k; ORG.d[id]=somaDias(hoje(),dias); ORG.esc[id]=""; render(); }
+function orgChoques(resp,exceto){ return D.plano.filter(function(p){ return p.situacao!=="feito" && p.resp && resp && p.resp.toLowerCase()===resp.toLowerCase() && p.id!==exceto; })
+    .sort(function(a,b){ return (a.prazo||"9999").localeCompare(b.prazo||"9999"); }); }
+function orgDepois(ch,pr){ var h=hoje(), dur=Math.max(1,difDias(h,pr)), fim=h; ch.forEach(function(p){ if(p.prazo&&p.prazo>fim) fim=p.prazo; }); return somaDias(fim,dur); }
+function orgFrente(ch,pr){ var h=hoje(), dur=Math.max(1,difDias(h,pr)); return ch.map(function(p){ var b=(p.prazo&&p.prazo>h)?p.prazo:h; return {p:p, novo:somaDias(b,dur)}; }); }
+function orgTela(){
+  var L=orgPend(); if(!L.length) return '';
+  var nNov=L.filter(function(a){ return a.situacao!=="depois"; }).length;
+  var x='<button class="b" style="width:100%;padding:12px;margin-bottom:10px;font-size:15px;background:#FFFBEF;border-color:#f0d58a;color:#6a5200;font-weight:800" onclick="ORG.aberto=!ORG.aberto;render()">'+(ORG.aberto?'▾':'▸')+' Do campo pra organizar · '+L.length+(nNov<L.length?' ('+(L.length-nNov)+' pra depois)':'')+'</button>';
+  if(!ORG.aberto) return x;
+  x+='<div class="mini" style="margin:-4px 2px 10px">O que você anotou no campo. Escolha a urgência, quem faz e a data. <b>Agendar</b> manda pro app de quem vai fazer.</div>';
+  var quem=orgQuem(), h=hoje(), viuDepois=false;
+  L.forEach(function(a){ var id=a.id;
+    if(a.situacao==="depois"&&!viuDepois){ viuDepois=true; x+='<div class="dia" style="margin-top:6px">Guardadas pra depois</div>'; }
+    if(ORG.d[id]==null){ ORG.d[id]=somaDias(h,7); ORG.u[id]="sem"; }
+    if(ORG.r[id]==null) ORG.r[id]=a.para||(quem.length===1?quem[0]:"");
+    if(ORG.t[id]==null) ORG.t[id]=String(a.texto||"").replace(/\s+/g," ").trim();
+    var fs=vqLinks(a.fotos), au=vqLinks(a.audios), fid=orgFotoId(fs[0]);
+    if(a.situacao==="depois"&&!ORG.abre){ ORG.abre={}; }
+    if(a.situacao==="depois"&&!ORG.abre[id]){ x+='<div class="card" style="padding:10px 12px;display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b style="font-size:14px">'+esc(ORG.t[id]||(au.length?"Áudio do campo":"Anotação do campo"))+'</b><div class="mini">'+esc(String(a.criado||"").slice(8,10)+"/"+String(a.criado||"").slice(5,7))+(au.length?' · <a href="'+esc(au[0])+'" target="_blank" rel="noopener">ouvir áudio</a>':'')+(fs.length?' · <a href="'+esc(fs[0])+'" target="_blank" rel="noopener">ver foto</a>':'')+'</div></div><button class="b" onclick="ORG.abre[\''+id+'\']=1;render()">Organizar</button></div>'; return; }
+    var ft=fid?'<a href="'+esc(fs[0])+'" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id='+fid+'&sz=w300" style="width:74px;height:74px;border-radius:10px;object-fit:cover;background:#e9eee6" onerror="this.outerHTML=\'<span class=mini>ver foto</span>\'"></a>':'';
+    var ch=orgChoques(ORG.r[id]), pr=ORG.d[id];
+    var chip=function(k,lab,dias,cor){ var on=ORG.u[id]===k; return '<button class="b" style="'+(on?'background:'+cor+';border-color:'+cor+';color:'+(k==="urg"?'#3a2a00':'#fff'):'')+'" onclick="orgUrg(\''+id+'\','+dias+',\''+k+'\')">'+lab+'</button>'; };
+    x+='<div class="card" style="padding:12px">'
+     +'<div style="display:flex;gap:10px">'+ft+'<div style="flex:1;min-width:0"><input value="'+esc(ORG.t[id])+'" placeholder="O que fazer" oninput="ORG.t[\''+id+'\']=this.value" style="font-weight:700">'
+     +'<div class="mini" style="margin-top:4px">'+esc(String(a.criado||"").slice(8,10)+"/"+String(a.criado||"").slice(5,7)+" "+String(a.criado||"").slice(11,16))+' · '+esc(a.fazenda||"")+(fs.length>1?' · '+fs.length+' fotos':'')+au.map(function(u,i){ return ' · <a href="'+esc(u)+'" target="_blank" rel="noopener">ouvir áudio'+(au.length>1?' '+(i+1):'')+'</a>'; }).join("")+'</div></div></div>'
+     +'<div class="lbl">Urgência</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+chip("urg","Urgente",2,"#E8AA1E")+chip("sem","Essa semana",7,"#2E7D32")+chip("der","Quando der",30,"#5f7f5f")+'</div>'
+     +'<div class="linha"><div><div class="lbl">Quem faz</div><select onchange="ORG.r[\''+id+'\']=this.value;ORG.esc[\''+id+'\']=\'\';render()"><option value="">— escolha —</option>'+quem.map(function(q){ return '<option'+(q===ORG.r[id]?' selected':'')+'>'+esc(q)+'</option>'; }).join("")+'</select></div>'
+     +'<div><div class="lbl">Prazo</div><input type="date" value="'+esc(pr)+'" onchange="ORG.d[\''+id+'\']=this.value;ORG.u[\''+id+'\']=\'\';ORG.esc[\''+id+'\']=\'\';render()"></div></div>';
+    if(ORG.r[id]&&ch.length){ var dp=orgDepois(ch,pr), fr=orgFrente(ch,pr), e=ORG.esc[id];
+      var op=function(k,t,sub){ var on=e===k; return '<div onclick="ORG.esc[\''+id+'\']=\''+k+'\';render()" style="cursor:pointer;background:'+(on?'#eef6ea':'#fff')+';border:1.5px solid '+(on?'#2E7D32':'#d8e2d2')+';border-radius:12px;padding:9px 11px;margin-top:7px"><b style="color:#1f4d2b">'+(on?'● ':'○ ')+t+'</b><div class="mini" style="margin-top:2px">'+sub+'</div></div>'; };
+      x+='<div style="margin-top:10px;background:#FFFBEF;border:1.5px solid #f0d58a;border-radius:12px;padding:10px">'
+       +'<b style="color:#6a5200">'+esc(ORG.r[id])+' já tem serviço marcado</b>'
+       +ch.slice(0,3).map(function(p){ return '<div style="background:#fff;border:1px solid #eee3bf;border-radius:9px;padding:6px 9px;margin-top:6px;font-size:13px"><b>'+esc(p.acao)+'</b>'+(p.prazo?' · até '+brd(p.prazo)+(p.prazo<h?' (atrasado)':''):' · sem prazo')+'</div>'; }).join("")+(ch.length>3?'<div class="mini" style="margin-top:4px">e mais '+(ch.length-3)+'</div>':'')
+       +'<div class="mini" style="margin-top:8px;color:#5a4a10">Ele consegue fazer os dois? Você decide:</div>'
+       +op("junto","Fazer junto","Os dois ficam na lista dele ao mesmo tempo · prazo "+brd(pr))
+       +op("depois","Colocar depois","Começa quando terminar o que já tem · prazo vira "+brd(dp))
+       +op("frente","Passar na frente","Este primeiro, prazo "+brd(pr)+" · "+fr.slice(0,3).map(function(f){ return esc(f.p.acao.slice(0,28))+' passa pra '+brd(f.novo); }).join(" · "))
+       +'</div>'; }
+    x+='<div style="display:flex;gap:6px;margin-top:10px"><button class="b p" style="flex:1;padding:11px" onclick="orgAgendar(\''+id+'\')">Agendar</button>'
+     +(a.situacao==="depois"?'':'<button class="b g" onclick="orgSit(\''+id+'\',\'depois\')">Depois</button>')
+     +'<button class="b g" onclick="orgSit(\''+id+'\',\'não fazer\')">Não fazer</button></div>'
+     +(ORG.msg[id]?'<div class="mini" style="margin-top:6px;color:#8a5a00">'+esc(ORG.msg[id])+'</div>':'')+'</div>'; });
+  return x+'<div style="height:6px"></div>';
+}
+async function orgSit(id,sit){
+  var a=(D.anot||[]).filter(function(x){ return x.id===id; })[0]; if(!a) return;
+  if(sit==="não fazer"&&!confirm("Tirar da lista \""+(a.texto||"anotação")+"\"? (continua guardada na planilha)")) return;
+  var ant=a.situacao, q=Object.assign({},a); q.situacao=sit; a.situacao=sit; render();
+  try{ var r=await centralPost("tabela_salvar",{tabela:"Anotacoes",itens:[q]}); }catch(e){ a.situacao=ant; ORG.msg[id]="Não salvou: "+e.message; render(); }
+}
+async function orgAgendar(id){
+  var a=(D.anot||[]).filter(function(x){ return x.id===id; })[0]; if(!a) return;
+  var tit=String(ORG.t[id]||"").replace(/\s+/g," ").trim(), resp=ORG.r[id]||"", pr=ORG.d[id]||"";
+  if(!tit){ ORG.msg[id]="Escreva o que fazer."; render(); return; }
+  if(!resp){ ORG.msg[id]="Escolha quem faz."; render(); return; }
+  if(!pr){ ORG.msg[id]="Escolha o prazo."; render(); return; }
+  var ch=orgChoques(resp), e=ORG.esc[id], mudar=[];
+  if(ch.length&&!e){ ORG.msg[id]=resp+" já tem serviço: escolha Fazer junto, Colocar depois ou Passar na frente."; render(); return; }
+  if(ch.length&&e==="depois") pr=orgDepois(ch,pr);
+  if(ch.length&&e==="frente") mudar=orgFrente(ch,pr);
+  if(tit.length>110) tit=tit.slice(0,107)+"…";
+  var fs=vqLinks(a.fotos), au=vqLinks(a.audios);
+  var it={ id:"n"+a.id, fazenda:a.fazenda, acao:tit, resp:resp, prazo:pr, situacao:"aberto", origem:"Anotação do campo "+String(a.criado||"").slice(8,10)+"/"+String(a.criado||"").slice(5,7)+" · organizada na Central", obs:(fs.length?"Foto: "+fs.join(" "):"")+(au.length?(fs.length?"\n":"")+"Áudio: "+au.join(" "):""), criado:String(a.criado||"").slice(0,10)||hoje() };
+  ORG.msg[id]="Salvando…"; render();
+  try{ await centralPost("tabela_salvar",{tabela:"Plano",itens:[it]}); }catch(er){ ORG.msg[id]="Não salvou: "+er.message; render(); return; }
+  D.plano.push(it);
+  var falhou=[];
+  for(var i=0;i<mudar.length;i++){ var p=mudar[i].p, ant=p.prazo; p.prazo=mudar[i].novo;
+    try{ await centralPost("tabela_salvar",{tabela:"Plano",itens:[p]}); }catch(er){ p.prazo=ant; falhou.push(p.acao); } }
+  var q=Object.assign({},a); q.situacao="mandada pro app"; q.para=resp; a.situacao=q.situacao; a.para=resp;
+  try{ await centralPost("tabela_salvar",{tabela:"Anotacoes",itens:[q]}); }catch(er){}
+  ORG.msg[id]=falhou.length?"Agendou, mas não mudou o prazo de: "+falhou.join(", "):"";
+  render();
+}
 function telaPlano(){ return '<div class="rot-g"><div>'+telaPlanoLista()+'</div><div class="rot-lat" style="margin-top:0">'+waLateral()+'</div></div>'+(WA.aberto?waSheet():''); }
 function telaPlanoLista(){
   var c=cfg(), h=hoje();
@@ -1188,6 +1271,7 @@ function telaPlanoLista(){
    +'<button class="b'+(PL_FILTRO==="abertos"?' p':'')+'" onclick="PL_FILTRO=\'abertos\';render()">Abertas</button><button class="b'+(PL_FILTRO==="todos"?' p':'')+'" onclick="PL_FILTRO=\'todos\';render()">Todas</button>'
    +'<button class="b" onclick="imprimirPlano()">Imprimir</button></div>';
   var lista=planoFiltrado();
+  x=orgTela()+x;
   if(!lista.length) return x+'<div class="vazio">Nenhuma ação '+(PL_FILTRO==="abertos"?'em aberto':'')+'.</div>';
   x+='<div class="card">'+lista.map(function(p){
     var feito=p.situacao==="feito", atr=!feito&&p.prazo&&p.prazo<h;

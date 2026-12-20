@@ -2320,9 +2320,25 @@ function telaVaqueiro(){
     return '<div class="card" style="padding:12px 14px;border-left:4px solid var(--warn)"><b>'+esc(p.acao)+'</b><div class="mini">'+esc(p.resp||"")+' · '+esc(p.fazenda)+(p.prazo?' · prazo '+brd(p.prazo):'')+'</div>'
       +(p.obs?'<div style="margin:6px 0;font-size:14px">'+vqObs(p.obs)+'</div>':'')
       +(/\[Andou /.test(p.obs||"")?'<a class="b" style="display:inline-block;text-decoration:none;margin-top:4px" target="_blank" href="campo-gpl.html?rota='+encodeURIComponent(p.id)+'">📍 Ver por onde foi</a>':'')
-      +'<div style="display:flex;gap:8px;margin-top:8px"><button class="b p" onclick="sitPlano(\''+p.id+'\',\'feito\')">Conferido</button><button class="b" onclick="sitPlano(\''+p.id+'\',\'aberto\')">Refazer</button></div></div>'; }).join(""):'<div class="vazio">Nada pra conferir.</div>');
+      +'<div style="display:flex;gap:8px;margin-top:8px"><button class="b p" onclick="sitPlano(\''+p.id+'\',\'feito\')">Conferido</button><button class="b" onclick="RFZ.id=(RFZ.id===\''+p.id+'\'?\'\':\''+p.id+'\');render()">Refazer</button></div>'
+      +(RFZ.id===p.id?'<div style="margin-top:10px;padding:10px;border:1.5px solid #f0d58a;background:#FFFBEF;border-radius:12px"><div class="lbl" style="margin-top:0">O que precisa corrigir</div><textarea id="rfzT" rows="2" placeholder="Arame ficou frouxo perto da porteira, esticar de novo"></textarea>'
+        +'<div class="lbl">Prazo novo</div><input id="rfzD" type="date" value="'+somaDias(hoje(),3)+'" style="max-width:180px">'
+        +'<div style="display:flex;gap:6px;margin-top:10px"><button class="b p" onclick="refazerPlano(\''+p.id+'\')">Mandar refazer</button><button class="b g" onclick="RFZ.id=\'\';render()">Cancelar</button></div><div class="mini" style="margin-top:5px">O recado vai no nome do serviço, que é o que aparece no app dele.</div></div>':'')
+      +'</div>'; }).join(""):'<div class="vazio">Nada pra conferir.</div>');
   if(ja.length) x+='<div class="dia">Já respondidas</div>'+ja.map(vqCard).join("");
   return x;
+}
+var RFZ={id:""};
+async function refazerPlano(id){
+  var p=D.plano.filter(function(x){ return x.id===id; })[0]; if(!p) return;
+  var t=(($("rfzT")||{}).value||"").replace(/\s+/g," ").trim(), d=($("rfzD")||{}).value||"";
+  if(!t){ alert("Escreva o que precisa corrigir."); return; }
+  if(!d){ alert("Escolha o prazo novo."); return; }
+  var base=String(p.acao||"").replace(/\s*·\s*Refazer:.*$/,""), q=Object.assign({},p), h=hoje();
+  q.acao=(base+" · Refazer: "+t).slice(0,180); q.prazo=d; q.situacao="aberto";
+  q.obs=String(p.obs||"")+"\n[Refazer "+brd(h)+": "+t+" · prazo "+brd(d)+"]";
+  try{ await centralPost("tabela_salvar",{tabela:"Plano",itens:[q]}); Object.assign(p,q); RFZ.id=""; render(); }
+  catch(e){ alert("Não salvou: "+e.message); }
 }
 async function vqSalvar(v,campos){
   var novo=Object.assign({},v,campos);

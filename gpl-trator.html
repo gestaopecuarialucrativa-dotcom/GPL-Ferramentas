@@ -352,7 +352,7 @@ function telaComo(){ var R=["Trabalhando normal","Parado: chuva","Parado: trator
 function telaOk(){ return '<div class="c"><div style="font-size:16px;font-weight:800;text-align:center;padding:10px 0">'+esc(F.txt||"Guardado ✓")+'</div><button class="btn" onclick="ir(\'inicio\')">Voltar</button></div>'; }
 function telaLink(){
   return '<div class="c"><div class="h">Primeira vez neste aplicativo</div><div class="s" style="font-size:14px;margin-bottom:10px">Cole aqui o link que o Rogério mandou no WhatsApp.</div>'
-    +'<input id="lnk" placeholder="https://gestaopecuarialucrativa.com.br/gpl-trator.html?o=…"><button class="btn" onclick="salvarLink()">Entrar</button><div class="msg" id="msg"></div></div>'; }
+    +'<input id="lnk" placeholder="https://gestaopecuarialucrativa.com.br/gpl-trator.html?o=…" onkeydown="if(event.key===\'Enter\') salvarLink()"><button class="btn" onclick="salvarLink()">Entrar</button><div class="msg" id="msg"></div></div>'; }
 function salvarLink(){ var v=($("lnk").value||"").trim(), o=v.match(/[?&]o=([^&\s]+)/), a=v.match(/[?&]a=([^&\s]+)/), f=v.match(/[?&]f=([^&\s]+)/);
   if(!o||!a){ msg("Esse não parece o link do trator. Peça o link de novo ao Rogério.",true); return; }
   lsS("gpl_tr_conta",{ o:decodeURIComponent(o[1]), a:decodeURIComponent(a[1]), f:f?decodeURIComponent(f[1]):"" }); location.href=location.pathname; }

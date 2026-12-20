@@ -1193,7 +1193,8 @@ function orgFotoId(u){ var m=String(u||"").match(/\/d\/([\w-]{20,})|[?&]id=([\w-
 function orgPend(){ var ids={}; D.plano.forEach(function(p){ ids[p.id]=1; });
   return (D.anot||[]).filter(function(a){ return (a.situacao==="só anotada"||a.situacao==="depois") && !ids["n"+a.id] && fzOk(a.fazenda) && (!PL_FAZ||a.fazenda===PL_FAZ); })
     .sort(function(a,b){ var x=a.situacao==="depois"?1:0, y=b.situacao==="depois"?1:0; return x!==y?x-y:String(b.criado).localeCompare(String(a.criado)); }); }
-function orgQuem(a){ var L=(D.vaqueiros||[]).map(function(v){ return v.nome||v.vaqueiro; }).filter(Boolean); return L; }
+function orgQuem(fz){ var V=(D.vaqueiros||[]).filter(function(v){ return v.ativo!==false; }), F=V.filter(function(v){ return !fz||v.fazenda===fz; }); if(!F.length) F=V;
+  var L=[]; F.forEach(function(v){ var n=v.nome||v.vaqueiro; if(n&&L.indexOf(n)<0) L.push(n); }); return L; }
 function orgUrg(id,dias,k){ ORG.u[id]=k; ORG.d[id]=somaDias(hoje(),dias); ORG.esc[id]=""; render(); }
 function orgChoques(resp,exceto){ return D.plano.filter(function(p){ return p.situacao!=="feito" && p.resp && resp && p.resp.toLowerCase()===resp.toLowerCase() && p.id!==exceto; })
     .sort(function(a,b){ return (a.prazo||"9999").localeCompare(b.prazo||"9999"); }); }
@@ -1209,6 +1210,7 @@ function orgTela(){
   L.forEach(function(a){ var id=a.id;
     if(a.situacao==="depois"&&!viuDepois){ viuDepois=true; x+='<div class="dia" style="margin-top:6px">Guardadas pra depois</div>'; }
     if(ORG.d[id]==null){ ORG.d[id]=somaDias(h,7); ORG.u[id]="sem"; }
+    quem=orgQuem(a.fazenda);
     if(ORG.r[id]==null) ORG.r[id]=a.para||(quem.length===1?quem[0]:"");
     if(ORG.t[id]==null) ORG.t[id]=String(a.texto||"").replace(/\s+/g," ").trim();
     var fs=vqLinks(a.fotos), au=vqLinks(a.audios), fid=orgFotoId(fs[0]);

@@ -1,6 +1,6 @@
 {
-  "appId": "br.com.gestaopecuarialucrativa.campo",
-  "appName": "GPL Campo",
+  "appId": "br.com.gestaopecuarialucrativa.trator",
+  "appName": "GPL Trator",
   "webDir": "www",
   "server": {
     "androidScheme": "https",
@@ -14,7 +14,7 @@
   "android": {
     "useLegacyBridge": true,
     "adjustMarginsForEdgeToEdge": "force",
-    "appendUserAgent": "GPLCampoApp"
+    "appendUserAgent": "GPLTratorApp"
   },
-  "appendUserAgent": "GPLCampoApp"
+  "appendUserAgent": "GPLTratorApp"
 }

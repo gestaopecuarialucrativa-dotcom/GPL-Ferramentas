@@ -583,6 +583,10 @@ function mapaSVG(v,notas,W,H){
 /* cor dos pastos por módulo (mesmas cores do mapa do boletim, suaves) */
 function corPasto(q){ if(q.t==="f") return '#e9f0e3'; if(q.t==="x") return '#e4e4dc'; if(q.t==="c") return '#efe8d4'; var n=normF(q.n); if(/praca/.test(n)) return '#f1c76b';
   var m=/^m(\d)/.exec(n), C={1:'#c9e2bd',2:'#ebcfc6',3:'#d6cfe6',4:'#e6e3bd',5:'#c9dcf0'}; if(m&&C[m[1]]) return C[m[1]]; if(/^pa/.test(n)) return '#dfe9d2'; return '#d4e6c9'; }
+/* v2.8 — anotação feita longe da fazenda (ex.: em casa) não entra no mapa da visita: o mapa não afasta pra caber a cidade */
+function locLonge(v,n){ if(!n||!n.loc) return false; var lim=limiteFaz(v.fazenda); return !!lim&&!naFaz(lim,[n.loc.lon,n.loc.lat]); }
+function notasMapa(v,ns){ return ns.map(function(n){ return locLonge(v,n)?Object.assign({},n,{loc:null}):n; }); }
+function salvarObsVisita(id,t){ var L=visitas(); L.forEach(function(x){ if(x.id===id) x.obs=t; }); salvarVisitas(L); }
 function notasDaVisita(v){ return NOTAS.filter(function(n){ return n.visita===v.id; }).sort(function(a,b){ return a.criado.localeCompare(b.criado); }); }
 function telaVisita(){
   var v=visAtiva(), h='';
@@ -601,18 +605,19 @@ function telaVisita(){
   }
   var ns=notasDaVisita(v);
   h+='<div class="c"><div class="lbl">Visita em andamento · fazenda</div><select id="vfzA" style="margin-bottom:8px" onchange="trocarFaz(this.value)">'+(function(){ var FZ=fazendas(); if(FZ.indexOf(v.fazenda)<0) FZ=FZ.concat([v.fazenda]); return FZ.map(function(f){ return '<option'+(f===v.fazenda?' selected':'')+'>'+esc(f)+'</option>'; }).join(''); })()+'</select><div id="vInfo" style="font-size:22px;font-weight:800;color:var(--v1)">'+fmtKm(kmVis(v))+' km · '+durTxt(Date.now()-v.ini)+'</div>'
-    +'<div id="vGps">'+gpsCaixa()+'</div><div id="vMapa" style="margin:0 -10px">'+mapaSVG(v,ns,520,null)+'</div>'
+    +'<div id="vGps">'+gpsCaixa()+'</div><div id="vMapa" style="margin:0 -10px">'+mapaSVG(v,notasMapa(v,ns),520,null)+'</div>'
     +'<div class="mini" style="margin-top:6px">Pode guardar o celular no bolso. Pra ter o caminho certinho, grave no Geo Tracker e no fim importe o arquivo aqui.</div><div style="margin-top:6px">'+btTrilha(v)+'</div></div>';
   h+='<button class="btn" onclick="aba(\'anotar\')">Anotar aqui (foto, áudio, texto)</button>';
   h+='<div class="c" style="margin-top:12px"><div class="lbl">Anotado nesta visita ('+ns.length+')</div>'+(ns.length?ns.map(function(n,i){ return '<div class="it" onclick="aba(\'lista\');VER=\''+n.id+'\';render()"><div class="tx"><b>'+(i+1)+'. '+esc(n.texto||((n.fotos||[]).length?'foto':'áudio'))+'</b><span class="mini">'+dataHora(n.criado)+(n.loc?' · com local':' · sem local')+'</span></div>'+tagNota(n)+'</div>'
       +'<button class="lk" style="color:var(--v1);font-weight:800;margin:-2px 0 8px" onclick="aba(\'lista\');mdAbrir(\''+n.id+'\')">'+(n.mandada?'mandada pra '+esc(n.mandada.para||'')+' · mandar de novo':'Mandar como tarefa')+'</button>'; }).join(''):'<div class="vazio">Nada anotado ainda.</div>')+'</div>';
+  h+='<div class="c" style="margin-top:12px"><div class="lbl">Observação da visita</div><div class="mini" style="margin-bottom:6px">Sai no PDF em "Observações". Não vira tarefa e não marca local.</div><textarea id="vObs" placeholder="Escreva ou cole aqui o que viu na visita" oninput="salvarObsVisita(\''+v.id+'\',this.value)">'+esc(v.obs||'')+'</textarea></div>';
   h+='<button class="btn" style="margin-bottom:10px" onclick="pdfVisita(\''+v.id+'\')">Gerar PDF da visita</button>';
   h+='<button class="btn" style="background:#fff;color:var(--v1);border:1.5px solid var(--v2)" onclick="finalizarVisita()">Finalizar visita</button>';
   if(PFIN.mostrar&&PFIN.id===v.id) h='<div class="c" style="border-left-color:#c9a227;background:#fffaf0;text-align:center"><div style="font-size:18px;font-weight:800;margin-bottom:4px">Finalizou a visita?</div><div class="mini" style="margin-bottom:12px">O caminho para de marcar.</div><div style="display:flex;gap:8px"><button class="btn" style="background:#fff;color:var(--v1);border:1.5px solid var(--v2)" onclick="pfinNao()">Ainda não</button><button class="btn" onclick="pfinSim()">Sim, finalizar</button></div></div>'+h;
   return h;
 }
 function atualizarVisitaTela(){ var v=visAtiva(); if(!v){ return; } var a=$("vInfo"), g=$("vGps"), m=$("vMapa"); if(!a){ render(); return; }
-  a.textContent=fmtKm(kmVis(v))+" km · "+durTxt(Date.now()-v.ini); g.innerHTML=gpsCaixa(); m.innerHTML=mapaSVG(v,notasDaVisita(v),520,null); }
+  a.textContent=fmtKm(kmVis(v))+" km · "+durTxt(Date.now()-v.ini); g.innerHTML=gpsCaixa(); m.innerHTML=mapaSVG(v,notasMapa(v,notasDaVisita(v)),520,null); }
 function iniciarVisita(){ var f=($("vfz")||{}).value||fazendas()[0]; var v={ id:"v"+Date.now().toString(36), fazenda:f, ini:Date.now(), fim:null, pts:[] };
   var L=visitas(); L.push(v); salvarVisitas(L); localStorage.setItem(VIS_AT,v.id); fazSel(f);
   NOVA.fazenda=f; ligarGPS(); telaAcordada(true); render(); }
@@ -699,7 +704,7 @@ async function pdfVisita(id){
   var w=window.open("","_blank"); if(!w){ alert("Libere a abertura de janela para gerar o PDF."); return; }
   if(!v.fim){ var _va=visAtiva(); if(_va&&_va.id===v.id) PFIN={ id:v.id, t:Date.now(), mostrar:false }; }
   w.document.write("<p style='font-family:Arial;padding:20px'>Montando o PDF…</p>");
-  var ns=notasDaVisita(v), d=new Date(v.ini), dt=pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear(), hr=function(t){ var x=new Date(t); return pad(x.getHours())+":"+pad(x.getMinutes()); };
+  var ns=notasMapa(v,notasDaVisita(v)), d=new Date(v.ini), dt=pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear(), hr=function(t){ var x=new Date(t); return pad(x.getHours())+":"+pad(x.getMinutes()); };
   var HV=horasVis(v), SV=segsVis(v), PV=pastosVis(v), diaV=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
   var logo=(document.querySelector(".top .lg")||{}).src||"", itens="";
   var plano=await lerTabela("Plano"), olh=await lerTabela("Visitas"), PL={}; (plano||[]).forEach(function(p){ PL[p.id]=p; });
@@ -731,9 +736,10 @@ async function pdfVisita(id){
     +'<div class="bar"><button id="b1" disabled>Preparando o PDF…</button><button class="b2" onclick="fechar()">Fechar e voltar</button><div id="bi">Monta o arquivo com o nome e a data. Depois toque em <b>Mandar / salvar</b> e escolha o WhatsApp ou Salvar em Arquivos.</div></div>'
     +'<div id="doc"><div class="hdr"><div><small>RELATÓRIO DE VISITA</small><h1>'+esc(v.fazenda)+'</h1></div>'+(logo?'<img src="'+logo+'">':'')+'</div>'
     +'<div class="kp"><div><b>'+dt+'</b><span>na fazenda '+hr(HV.ini)+' às '+hr(HV.fim)+'</span></div><div><b>'+durTxt(HV.fim-HV.ini)+'</b><span>de visita</span></div><div><b>'+fmtKm(kmVis(v))+' km</b><span>'+(v.trilha?'percorridos (arquivo importado)':'rodados na fazenda')+'</span></div><div><b>'+PV.map(function(x){ return x.n; }).filter(function(x,i,a){ return a.indexOf(x)===i; }).length+'</b><span>pastos percorridos</span></div><div><b>'+tarefas.length+'</b><span>tarefas passadas</span></div></div>'
-    +'<h2>Caminho da visita</h2>'+mapaSVG(v,ns,700,null)
+    +'<h2>Caminho da visita</h2>'+mapaSVG(v,notasMapa(v,ns),700,null)
     +(SV.fora&&SV.lim?'<div class="ob">O caminho fora do mapa da fazenda (estrada, cidade) não entra no desenho nem nos km.'+(v.auto?' A visita fechou sozinha às '+hr(v.fim)+', quando saiu da fazenda.':'')+'</div>':'')
     +(PV.length?'<h2>Por onde passei</h2><div>'+PV.map(function(x){ return '<span class="ch">'+(x.ini?'<b>'+hr(x.ini)+'</b> ':'')+esc(x.n)+(x.ini&&x.fim>x.ini?' · '+durTxt(x.fim-x.ini):'')+'</span>'; }).join('')+'</div>':'')
+    +(v.obs&&String(v.obs).trim()?'<h2>Observações</h2><p style="white-space:pre-wrap">'+esc(String(v.obs).trim())+'</p>':'')
     +'<h2>O que eu vi</h2>'+(itens||'<p>Nenhuma anotação nesta visita.</p>')
     +(fgal?'<h2>Fotos da visita</h2><div class="fgs">'+fgal+'</div>':'')
     +(tarefas.length?'<h2>Tarefas passadas nesta visita</h2>'+tabT(tarefas):'')

@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.0";
+var VERSAO="v1.1";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(!APP_LOCAL||window.__GPL_TROCOU) return; window.__GPL_TROCOU=1;
@@ -256,15 +256,19 @@ async function sincronizar(){
         if(x.foto instanceof Blob && !x.fotoUrl){ d.foto_b64=await b64De(x.foto); }
         if(x.fotoUrl) d.foto=x.fotoUrl;
         r=await apiPost("trator_registro",d);
-        if(r&&r.ok&&x.tipo==="fim"){ var j=await apiGet("fechar_servico","",{ token:x.token, hor_fim:d.horimetro });
-          if(!(j&&(j.ok||/já foi fechado|ja foi fechado/i.test(j.erro||"")))){ r={ ok:false, erro:(j&&j.erro)||"não fechou o serviço" }; } }
+        var semAcao=r&&!r.ok&&/desconhecida/i.test(r.erro||"");   /* sistema ainda sem a parte nova: fecha o serviço mesmo assim e guarda foto/registro pra depois */
+        if(x.tipo==="fim"&&(r&&r.ok||semAcao)&&!x.fechou){ var j=await apiGet("fechar_servico","",{ token:x.token, hor_fim:d.horimetro });
+          if(j&&(j.ok||/já foi fechado|ja foi fechado/i.test(j.erro||""))){ x.fechou=true; if(semAcao) await guardar(x); }
+          else { r={ ok:false, erro:(j&&j.erro)||"não fechou o serviço" }; semAcao=false; } }
+        if(semAcao){ SINC_ERRO="foto e registro esperando o sistema ser atualizado"; continue; }
       }
       if(r&&r.ok){ await tirarDaFila(x.id); }
       else { SINC_ERRO=(r&&r.erro)||"o sistema não aceitou"; break; }
     }
   }catch(e){ if(!semRede(e)) SINC_ERRO=String(e.message||e); }
   FILA=await lerFila(); SINC=false; await buscarLista(); render();
-  if(FILA.length&&!SINC_ERRO&&navigator.onLine) setTimeout(sincronizar,800);   /* o que entrou na fila enquanto mandava */
+  if(FILA.length&&!SINC_ERRO&&navigator.onLine) setTimeout(sincronizar,800);
+  else if(FILA.length&&navigator.onLine){ clearTimeout(window._rtm); window._rtm=setTimeout(sincronizar,10*60000); }   /* tenta de novo daqui a 10 min */   /* o que entrou na fila enquanto mandava */
 }
 
 /* ---------- avisos no celular (funcionam sem internet) ---------- */

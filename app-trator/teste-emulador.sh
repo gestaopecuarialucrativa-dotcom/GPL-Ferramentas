@@ -6,9 +6,11 @@ adb install -r gpl-trator.apk
 adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION || true
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION || true
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1
-sleep 30
+sleep 20
+for i in 1 2 3 4 5 6 7 8; do adb shell uiautomator dump /sdcard/u1.xml >/dev/null 2>&1; adb pull /sdcard/u1.xml prints/1.xml >/dev/null 2>&1 || true
+  grep -q "Primeira vez" prints/1.xml && grep -q "EditText" prints/1.xml && break; sleep 8; done
 adb exec-out screencap -p > prints/1-primeira-vez.png
-adb shell uiautomator dump /sdcard/u1.xml; adb pull /sdcard/u1.xml prints/1.xml || true
+grep -o 'class="android.widget.EditText"[^>]*' prints/1.xml | head -2
 # cola o link de teste no campo e toca em Entrar
 B=$(python3 - <<'PY'
 import re

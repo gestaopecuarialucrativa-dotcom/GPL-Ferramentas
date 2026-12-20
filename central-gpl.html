@@ -503,14 +503,26 @@ function hjTarefas(){
       var n=diasAte(mesH+"-"+String(Math.min(E.dia,28)).padStart(2,"0")); if(n>3) return;
       out.push({o:n<0?2:3, cls:n<0?"err":"warn", ico:"agenda", t1:etapaTitulo(E.nome,mesH), t2:pre+faltaTxt(n)+(E.dica?" · "+E.dica:""), b:[["Feito","MES='"+mesH+"';toggleRotina("+fi+","+ei+")"],["Rotina","irAba('rotina')"]]}); });
   });
-  var atrP=D.plano.filter(function(p){ return fzOk(p.fazenda) && p.situacao!=="feito" && p.prazo && p.prazo<h; });
+  var atrP=[];   /* atrasados, conferir e mensagens do vaqueiro: agora nos quadros do topo (hjQuadros) */
   if(atrP.length) out.push({o:3, cls:"warn", ico:"agenda", t1:atrP.length+" ação(ões) do plano com prazo vencido", t2:atrP.slice(0,2).map(function(p){ return p.acao||""; }).join(" · "), b:[["Abrir plano","irAba('plano')"]]});
   var nv=vqNovos().filter(function(v){ return fzOk(v.fazenda); }).length+vqConferir().filter(function(p){ return fzOk(p.fazenda); }).length;
+  nv=0;
   if(nv) out.push({o:2, cls:"warn", ico:"vivo", t1:nv+" coisa(s) do vaqueiro pra ver", t2:"mensagens do campo e tarefas pra conferir", b:[["Ver","irAba('vaqueiro')"]]});
   // v1.10: morte / nascimento do app do campo que ainda não foi pra Inttegra — aparece aqui em cima
   var cpF=(D.campo||[]).filter(function(c){ return fzOk(c.fazenda) && c.tipo!=="Doente" && String(c.inttegra||"")!=="lançada"; });
   if(cpF.length) out.push({o:2, cls:"warn", ico:"vivo", t1:cpF.length+" registro(s) do campo pra lançar na Inttegra", t2:cpF.slice(0,3).map(function(c){ return c.tipo+(c.brinco?" "+c.brinco:(c.cat?" · "+c.cat:"")); }).join(" · "), b:[["Ver","irAba('vaqueiro')"]]});
   return out.sort(function(a,b){ return a.o-b.o; });
+}
+/* quadros em destaque no topo da tela Hoje: pra conferir, atrasados, do campo pra organizar */
+function hjQuadros(){ var h=hoje();
+  var cf=vqConferir().filter(function(p){ return fzOk(p.fazenda); }).length+vqNovos().filter(function(v){ return fzOk(v.fazenda); }).length;
+  var at=D.plano.filter(function(p){ return fzOk(p.fazenda) && p.situacao!=="feito" && p.situacao!=="conferir" && p.prazo && p.prazo<h; }).length;
+  var oc=0; try{ var pf=PL_FAZ; PL_FAZ=""; oc=orgPend().length; PL_FAZ=pf; }catch(e){}
+  var Q=[]; if(cf) Q.push([cf,"Pra conferir","do vaqueiro","#F6C445","#F6C445","irAba('vaqueiro')"]);
+  if(at) Q.push([at,"Atrasados","passou do prazo","#FFE3A3","#FFE3A3","PL_FILTRO='abertos';irAba('plano')"]);
+  if(oc) Q.push([oc,"Do campo","pra organizar","#FFF6DC","#f0d58a","ORG.aberto=true;irAba('plano')"]);
+  if(!Q.length) return '';
+  return '<div style="display:flex;gap:8px;margin:0 0 12px">'+Q.map(function(q){ return '<div onclick="'+q[5]+'" style="flex:1;min-width:0;cursor:pointer;border-radius:14px;padding:10px 11px;background:'+q[3]+';border:1.5px solid '+q[4]+';color:#3a2a00"><div style="font-size:28px;font-weight:900;line-height:1">'+q[0]+'</div><div style="font-size:13px;font-weight:800;margin-top:4px">'+q[1]+'</div><div style="font-size:11.5px;margin-top:2px;opacity:.85">'+q[2]+'</div></div>'; }).join("")+'</div>';
 }
 function hjItem(a){
   return '<div class="item"><div class="ico '+(a.cls||"")+'">'+ICO[a.ico]+'</div><div style="flex:1;min-width:0"><div class="it1">'+esc(a.t1)+'</div><div class="it2">'+esc(a.t2)+'</div></div>'
@@ -785,6 +797,7 @@ function telaHojeGPL(){
   var c=cfg(), h=hoje(), p=h.split("-");
   var tf=hjTarefas(), hj=D.agenda.filter(function(a){ return a.data===h && fzOk(a.fazenda) && !(/^cp\|/.test(a.id)); }).sort(function(a,b){ return (a.hora||"99").localeCompare(b.hora||"99"); });
   var x='<div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 10px"><b style="font-size:19px">'+saudacao()+', Rogério</b><span class="mini">'+SEM[new Date().getDay()]+' '+p[2]+'/'+p[1]+(D.quando?' · atualizado '+D.quando:'')+'</span></div>';
+  x+=hjQuadros();
   x+='<div class="rot-g"><div>'+fzdBotao();
   // 1) hoje faça isso
   x+='<div class="card" style="border-left-color:var(--v1)"><div class="ch" style="font-size:15px">Rogério, hoje faça isso<span>'+(tf.length+hj.length?(tf.length+hj.length)+' item(ns)':'')+'</span></div>';

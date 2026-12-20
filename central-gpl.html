@@ -1195,8 +1195,11 @@ function telaPlanoLista(){
       +'<div class="it2">'+esc([p.resp,p.fazenda].filter(Boolean).join(" · "))+(p.prazo?' · '+(atr?'<b style="color:var(--danger)">atrasada, era '+p.prazo.split("-").reverse().slice(0,2).join("/")+'</b>':'até '+p.prazo.split("-").reverse().slice(0,2).join("/")):'')+(p.origem?' · '+esc(String(p.origem).replace(/\s*·\s*\d{10,13}/,"").replace(/WhatsApp (\d{2}\/\d{2}) \d{2}:\d{2}/,"mandado $1")):'')+(p.situacao==="andamento"?' · <b style="color:var(--v2)">andando</b>':(p.situacao==="travado"?' · <b style="color:var(--danger)">travou</b>':''))+'</div>'
       +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">'+(feito?'':(waMandado(p)?'<button class="b" onclick="waCobrar(\''+p.id+'\')">Cobrar no WhatsApp</button>':'<button class="b" style="background:#25D366;border-color:#25D366;color:#fff" onclick="waAbrir(\''+p.id+'\')">Mandar no WhatsApp</button>'))
       +(feito?'<button class="b g" onclick="sitPlano(\''+p.id+'\',\'aberto\')">Reabrir</button>':'<button class="b" onclick="sitPlano(\''+p.id+'\',\'feito\')">Feito</button>')
+      +(feito?'':'<button class="b" onclick="PL_PRAZO=(PL_PRAZO===\''+p.id+'\'?\'\':\''+p.id+'\');render()">Mudar prazo</button>')
       +plIttBotoes(p)
-      +'<button class="b g" onclick="apagarPlano(\''+p.id+'\')">Apagar</button></div></div></div>'; }).join("")+'</div>';
+      +'<button class="b g" onclick="apagarPlano(\''+p.id+'\')">Apagar</button></div>'
+      +(!feito&&PL_PRAZO===p.id?'<div style="margin-top:8px;padding:10px;border:1.5px solid #f0d58a;background:#FFFBEF;border-radius:12px"><div class="lbl" style="margin-top:0">Novo prazo</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="prz_'+p.id+'" type="date" value="'+esc(p.prazo||"")+'" style="flex:1;min-width:140px"><button class="b p" onclick="prazoPlano(\''+p.id+'\')">Salvar</button><button class="b g" onclick="PL_PRAZO=\'\';render()">Cancelar</button></div></div>':'')
+      +'</div></div>'; }).join("")+'</div>';
   return x;
 }
 function planoFiltrado(){ if(fzSel()) PL_FAZ=fzSel();
@@ -1245,6 +1248,13 @@ function ittCopiar(id){
 async function ittPlano(id,v){
   var p=D.plano.filter(function(x){ return x.id===id; })[0]; if(!p) return; var ant=p.inttegra; p.inttegra=v; render();
   try{ await centralPost("tabela_salvar",{tabela:"Plano",itens:[p]}); }catch(e){ p.inttegra=ant; render(); alert("Não salvou: "+e.message); }
+}
+var PL_PRAZO="";
+async function prazoPlano(id){
+  var p=D.plano.filter(function(x){ return x.id===id; })[0], e=$("prz_"+id); if(!p||!e) return;
+  var v=e.value; if(!v){ alert("Escolha a data do novo prazo."); return; }
+  var ant=p.prazo; p.prazo=v; PL_PRAZO=""; render();
+  try{ await centralPost("tabela_salvar",{tabela:"Plano",itens:[p]}); }catch(er){ p.prazo=ant; render(); alert("Não salvou: "+er.message); }
 }
 async function sitPlano(id,sit){
   var p=D.plano.filter(function(x){ return x.id===id; })[0]; if(!p) return; var ant=p.situacao; p.situacao=sit; render();

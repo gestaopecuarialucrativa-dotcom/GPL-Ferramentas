@@ -3826,7 +3826,8 @@ function ocObs(){ return ((state.ocObs||{})[lfFaz()||"_"])||""; }
 // Área (ha) de cada pasto/piquete — mesma tabela do mapa do app da fazenda (MAPA_AREAS). Se o app mandar AREAS com ha, vale a do app.
 var OC_HA={PA01:6.65,PA02:24.15,PA03:13.56,PA04:6.23,PA05:6.46,PA06:7.96,PA07:10.93,PA08:6.69,PA09:8.33,PA10:7.17,
   M01P01:4.69,M01P02:7.38,M01P03:4.24,M01P04:5.13,M01P05:5.79,M01P06:4.53, M02P01:6.04,M02P02:5.15,M02P03:5.85,M02P04:7.24,
-  M03P01:6.77,M03P02:8.88,M03P03:7.03,M03P04:6.60,M03P05:10.99, M04P01:8.99,M04P02:7.38,M04P03:11.90,M04P04:10.61};
+  M03P01:6.77,M03P02:8.88,M03P03:7.03,M03P04:6.60,M03P05:10.99, M04P01:8.99,M04P02:7.38,M04P03:11.90,M04P04:10.61,
+  M05P01:6.46,M05P02:7.96,M05P03:10.93};   // 20/12: Módulo 5 com nome de módulo (antes PA05/06/07)
 function ocHaMapa(S){ var m={}; Object.keys(OC_HA).forEach(function(k){ m[k]=OC_HA[k]; });
   var A=S&&S.AREAS; if(A){ (Array.isArray(A)?A:Object.keys(A).map(function(k){ var v=A[k]; return (v&&typeof v==="object")?Object.assign({id:k},v):null; })).forEach(function(a){ var h=a&&parseFloat(a.ha); if(a&&a.id&&h>0) m[ocId(a.id)]=h; }); }
   return m; }

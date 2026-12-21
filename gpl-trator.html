@@ -8,10 +8,10 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.3";
+var VERSAO="v1.5";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
-(function(){ try{ if(!APP_LOCAL||window.__GPL_TROCOU) return; window.__GPL_TROCOU=1;
+(function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
   var h=localStorage.getItem("gpl_tr_html"), v=localStorage.getItem("gpl_tr_html_v");
   if(h&&_vNum(v)>_vNum(VERSAO)&&h.indexOf("</html>")>0){ document.open(); document.write(h); document.close(); }
   else if(h){ localStorage.removeItem("gpl_tr_html"); localStorage.removeItem("gpl_tr_html_v"); } }catch(e){} })();
@@ -30,6 +30,9 @@ body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);
 .st{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.16)}
 .st.off{background:#fff2dc;color:var(--wa)}
 .wrap{max-width:560px;margin:0 auto;padding:12px 12px 90px}
+.grande{display:block;width:100%;border:0;border-radius:24px;background:#2E7D32;color:#fff;font:800 36px Inter,Arial;letter-spacing:1px;padding:52px 10px;box-shadow:0 6px 18px rgba(46,125,50,.30);cursor:pointer}
+.grande:active{transform:scale(.98)}
+.grande.parei{background:#fff;color:#854F0B;border:3px solid #854F0B;box-shadow:none;font-size:32px;padding:36px 10px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .bt{background:#fff;border:0;border-radius:16px;padding:18px 8px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06);font:800 15px Inter,Arial;color:var(--tx);cursor:pointer}
 .bt svg{display:block;margin:0 auto 6px}
@@ -160,6 +163,7 @@ async function buscarLista(){ if(!CONTA||!navigator.onLine) return;
   catch(e){ if(!semRede(e)) LISTA_ERRO=String(e.message||e); }
 }
 function servicoDe(tk){ return (LISTA.servicos||[]).filter(function(s){ return String(s.Token)===String(tk); })[0]||null; }
+function servicoAtual(){ var L=(LISTA.servicos||[]).slice(); if(!L.length) return null; L.sort(function(a,b){ return String(b.Data).localeCompare(String(a.Data)); }); return L[0]; }
 function servTitulo(s){ return s?(String(s.Servico||"Serviço")+(s.Area?" · "+s.Area:"")):"Serviço"; }
 
 /* ---------- o dia de trabalho (fica guardado no celular) ---------- */
@@ -213,12 +217,11 @@ function pastosTxt(){ var o=SESS&&SESS.pastos||{}; return Object.keys(o).sort(fu
 var F={};
 async function iniciar(){
   if(SESS||window._iniciando) return;
-  var s=servicoDe(F.token); if(!s){ msg("Escolha o serviço.",true); return; }
-  var h=nIn($("hor")&&$("hor").value);
-  if(isNaN(h)||h<=0){ msg("Digite o horímetro que está marcando.",true); return; }
-  SESS={ id:novoId("d"), token:String(s.Token), titulo:servTitulo(s), ini:Date.now(), hor_ini:h, pts:[], km:0, pastos:{}, ultPt:null, ultMov:Date.now(), foraDesde:0, agora:"" };
-  window._iniciando=true; sessS(); ULT_HOR=h; lsS("gpl_tr_ulthor",h);
-  await porNaFila({ id:novoId("i"), tipo:"inicio", token:SESS.token, dia:SESS.id, dados:{ horimetro:h, quando:quandoLocal(), servico:SESS.titulo } });
+  var s=servicoAtual(); if(!s){ alert("Nenhum serviço aberto pra você. Fale com o Rogério."); return; }
+  window._iniciando=true;
+  SESS={ id:novoId("d"), token:String(s.Token), titulo:servTitulo(s), ini:Date.now(), pts:[], km:0, pastos:{}, ultPt:null, ultMov:Date.now(), foraDesde:0, agora:"" };
+  sessS(); render();
+  await porNaFila({ id:novoId("i"), tipo:"inicio", token:SESS.token, dia:SESS.id, dados:{ quando:quandoLocal(), servico:SESS.titulo } });
   window._iniciando=false; avisosAgendar(); gpsLigar(); acordar(); ir("inicio");
 }
 async function fecharDia(motivo,auto){
@@ -231,10 +234,10 @@ async function fecharDia(motivo,auto){
     await porNaFila({ id:novoId("r"), tipo:"rota", token:S.token, dia:S.id, dados:{ km:RT.km, min:RT.min, ini:RT.ini, fim:hhmm(Date.now()), coords:coordsTxt(RT.pts,2500), paradas:"" } }); }
   lsS("gpl_tr_ontem",{ titulo:S.titulo, km:dados.km, min:dados.min, pastos:dados.pastos, motivo:motivo, fim:Date.now(), token:S.token });
   SESS=null; sessS(); avisosAgendar();
-  if(auto) notificar("GPL Trator parou de gravar", (motivo?"Motivo: "+motivo+". ":"")+"Se ainda está trabalhando, abra o app e toque em Iniciar.");
+  if(auto) notificar("GPL Trator parou de gravar", (motivo?motivo.charAt(0).toUpperCase()+motivo.slice(1)+". ":"")+"Se ainda está trabalhando, toque em COMECEI.");
 }
 function pararAuto(motivo){ fecharDia(motivo,true).then(function(){ ir("inicio"); }); }
-async function pararHoje(){ if(!confirm("Parar de gravar por hoje? O serviço continua aberto pra amanhã.")) return; await fecharDia("parou por hoje",false); ir("inicio"); }
+async function pararHoje(){ if(!confirm("Parar de gravar agora?")) return; await fecharDia("tocou em PAREI",false); ir("inicio"); }
 async function terminar(){
   var tk=F.token||(SESS&&SESS.token), s=servicoDe(tk), h=nIn($("horf")&&$("horf").value), hi=F.hor_ini||0;
   if(isNaN(h)||h<=0){ msg("Digite o horímetro final.",true); return; }
@@ -279,21 +282,16 @@ function notificar(t,b){ var L=LN(); if(!L) return; try{ L.schedule({ notificati
 var AV_PRONTO=false;
 async function avisosPreparar(){ var L=LN(); if(!L||AV_PRONTO) return; AV_PRONTO=true;
   try{ await L.requestPermissions(); }catch(e){}
-  try{ await L.registerActionTypes({ types:[{ id:"COMO", actions:[{ id:"normal", title:"Trabalhando normal" },{ id:"chuva", title:"Parado: chuva" },{ id:"quebrou", title:"Parado: quebrou" }] }] }); }catch(e){}
-  try{ L.addListener("localNotificationActionPerformed",function(a){ var id=a&&a.actionId, ex=(a&&a.notification&&a.notification.extra)||{};
-      if(id==="normal") responderDia("Trabalhando normal"); else if(id==="chuva") responderDia("Parado: chuva"); else if(id==="quebrou") responderDia("Parado: trator quebrado");
-      else if(ex.tela==="como") ir("como"); else if(ex.tela==="terminar") ir("inicio"); }); }catch(e){}
+  try{ L.addListener("localNotificationActionPerformed",function(){ ir("inicio"); }); }catch(e){}
 }
 async function avisosAgendar(){ var L=LN(); if(!L||!CONTA) return; await avisosPreparar();
   try{ var p=await L.getPending(); var ids=(p&&p.notifications||[]).filter(function(x){ return x.id<900000; }).map(function(x){ return { id:x.id }; }); if(ids.length) await L.cancel({ notifications:ids }); }catch(e){}
-  var N=[], agora=Date.now(), hj=hoje();
-  for(var k=0;k<8;k++){ var d=new Date(); d.setDate(d.getDate()+k); if(d.getDay()===0) continue;   /* domingo não avisa */
-    var ds=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(), ehHoje=(k===0);
-    var a7=new Date(d); a7.setHours(7,0,0,0), a12=new Date(d); a12.setHours(12,0,0,0), a17=new Date(d); a17.setHours(17,30,0,0);
-    var iniciouHoje=SESS||(lsG("gpl_tr_ontem")&&new Date(lsG("gpl_tr_ontem").fim).toDateString()===d.toDateString());
-    if(a7>agora && !(ehHoje&&iniciouHoje)) N.push({ id:(ds%1000000)*10+1, title:"GPL Trator", body:"Você não iniciou o serviço. Está trabalhando hoje? Toque pra iniciar.", schedule:{ at:a7, allowWhileIdle:true }, extra:{ tela:"inicio" } });
-    if(a12>agora && !(ehHoje&&lsG("gpl_tr_resp_"+hj))) N.push({ id:(ds%1000000)*10+2, title:"Como está o serviço hoje?", body:"Toque num botão: trabalhando normal, parado por chuva ou trator quebrado.", actionTypeId:"COMO", schedule:{ at:a12, allowWhileIdle:true }, extra:{ tela:"como" } });
-    if(a17>agora && (!ehHoje||SESS)) N.push({ id:(ds%1000000)*10+3, title:"Terminou o serviço?", body:"Se terminou, mande o horímetro final. Se continua amanhã, toque em Parar por hoje.", schedule:{ at:a17, allowWhileIdle:true }, extra:{ tela:"terminar" } });
+  var N=[], agora=Date.now();
+  for(var k=0;k<8;k++){ var d=new Date(); d.setDate(d.getDate()+k); if(d.getDay()===0) continue;   /* segunda a sábado; domingo não avisa */
+    var ds=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+    var a7=new Date(d); a7.setHours(7,0,0,0);
+    var jaHoje=(k===0)&&(SESS||(lsG("gpl_tr_ontem")&&new Date(lsG("gpl_tr_ontem").fim).toDateString()===d.toDateString()));
+    if(a7>agora&&!jaHoje) N.push({ id:(ds%1000000)*10+1, title:"GPL Trator", body:"Bom dia! Toque aqui pra começar.", schedule:{ at:a7, allowWhileIdle:true } });
   }
   if(N.length) try{ await L.schedule({ notifications:N }); }catch(e){}
 }
@@ -314,46 +312,24 @@ function msg(t,e){ var m=$("msg"); if(m){ m.textContent=t; m.className="msg"+(e?
 var CAM='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 function campoFoto(){ return F.foto?'<img class="fimg" src="'+urlDe(F.foto)+'" alt=""><button class="lk" onclick="pegarFoto(function(b){ F.foto=b; render(); })">tirar outra</button>'
   :'<div class="foto" onclick="pegarFoto(function(b){ F.foto=b; render(); })">'+CAM+'Tirar foto do horímetro</div>'; }
-function trabHTML(){ var S=SESS, P=S.pastos||{}, ks=Object.keys(P).sort(function(a,b){ return P[b]-P[a]; });
-  var gps=GPS_ERR===1?'<div class="aviso">O GPS não foi liberado pra este app. Toque em <b>Configurar o GPS</b> e escolha <b>Permitir o tempo todo</b>.</div>':(GPS_ERR?'<div class="aviso">O GPS do celular não está respondendo. Confira se a localização está ligada.</div>':'');
-  var onde=S.foraDesde?'Fora da fazenda: não está gravando':(S.agora?'📍 Agora no '+esc(S.agora):(S.pts.length?'📍 Dentro da fazenda (fora dos pastos)':'📍 Esperando o GPS…'));
-  return gps+'<div class="c" id="trab"><div class="h">Trabalhando <span>desde '+hhmm(S.ini)+'</span></div><div style="font-size:15px;font-weight:800;margin-bottom:10px">'+esc(S.titulo)+'</div>'
-    +'<div class="aviso" style="margin-bottom:10px;font-weight:800" id="onde">'+onde+'</div>'
-    +'<div class="g" style="margin-bottom:6px"><div class="bt" style="padding:12px"><div style="font-size:26px" id="tempo">'+hm(Date.now()-S.ini)+'</div><small>ligado</small></div><div class="bt" style="padding:12px"><div style="font-size:26px" id="km">'+f1(S.km||0)+'</div><small>km andados</small></div></div>'
-    +'<div class="lbl">Passou por</div><div id="pas">'+(ks.length?ks.map(function(k){ return '<div class="it" style="cursor:default"><b>'+esc(k)+'</b><span class="s">'+hm(P[k])+'</span></div>'; }).join(""):'<div class="vazio">Ainda nenhum pasto.</div>')+'</div>'
-    +'<div class="s" style="margin-top:8px">Pode apagar a tela e guardar o celular. '+(TESTE?'Modo teste: grava em qualquer lugar e qualquer hora. Para sozinho se ficar parado '+PARADO_MIN+' min.':'Para sozinho se sair da fazenda, ficar parado '+PARADO_MIN+' min ou às '+HORA_FIM+'h.')+'</div></div>'
-    +'<button class="btn" onclick="ir(\'terminar\',{token:SESS.token,hor_ini:SESS.hor_ini})">Terminei o serviço</button>'
-    +'<button class="btn o" onclick="pararHoje()">Parar por hoje (continua amanhã)</button>'
-    +(GPS_ERR===1&&NATIVO?'<button class="btn o" onclick="try{BGEO.openSettings()}catch(e){}">Configurar o GPS</button>':''); }
-function atualizarTrab(){ if(!SESS||!$("trab")) return; var e;
-  if((e=$("tempo"))) e.textContent=hm(Date.now()-SESS.ini); if((e=$("km"))) e.textContent=f1(SESS.km||0);
-  var P=SESS.pastos||{}, ks=Object.keys(P).sort(function(a,b){ return P[b]-P[a]; });
-  if((e=$("pas"))) e.innerHTML=ks.length?ks.map(function(k){ return '<div class="it" style="cursor:default"><b>'+esc(k)+'</b><span class="s">'+hm(P[k])+'</span></div>'; }).join(""):'<div class="vazio">Ainda nenhum pasto.</div>';
-  if((e=$("onde"))) e.textContent=SESS.foraDesde?'Fora da fazenda: não está gravando':(SESS.agora?'📍 Agora no '+SESS.agora:(SESS.pts.length?'📍 Dentro da fazenda (fora dos pastos)':'📍 Esperando o GPS…')); }
+function ondeTxt(){ var S=SESS; return S.foraDesde?'Fora da fazenda':(S.agora?'Agora no '+S.agora:(S.pts.length?'Dentro da fazenda':'Procurando o GPS…')); }
+function trabHTML(){ var S=SESS;
+  var gps=GPS_ERR===1?'<div class="aviso">O GPS não foi liberado. Toque em <b>Liberar o GPS</b> e escolha <b>Permitir o tempo todo</b>.</div>':(GPS_ERR?'<div class="aviso">Ligue a localização do celular.</div>':'');
+  return gps+'<div class="c" id="trab" style="text-align:center;padding:22px 14px">'
+    +'<div style="font-size:24px;font-weight:800;color:var(--ok)">✓ Gravando</div>'
+    +'<div class="s" style="font-size:15px;margin-top:6px">Desde '+hhmm(S.ini)+' · <span id="onde">'+esc(ondeTxt())+'</span></div>'
+    +'<div class="s" style="margin-top:4px">'+esc(S.titulo)+'</div></div>'
+    +'<button class="grande parei" onclick="pararHoje()">PAREI</button>'
+    +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Pode guardar o celular.</div>'
+    +(GPS_ERR===1&&NATIVO?'<button class="btn o" onclick="try{BGEO.openSettings()}catch(e){}">Liberar o GPS</button>':''); }
+function atualizarTrab(){ if(!SESS||!$("trab")) return; var e=$("onde"); if(e) e.textContent=ondeTxt(); }
 function telaInicio(){
   if(SESS) return trabHTML();
-  var fech=lsG("gpl_tr_fechados")||[], L=(LISTA.servicos||[]).filter(function(s){ return fech.indexOf(String(s.Token))<0; }), h="";
-  var on=lsG("gpl_tr_ontem"); if(on&&new Date(on.fim).toDateString()===new Date().toDateString()) h+='<div class="c w"><div class="h">Hoje <span>parou '+hhmm(on.fim)+'</span></div><div class="s" style="font-size:13px">'+esc(on.titulo)+' · '+f1(on.km)+' km · '+hm(on.min*60000)+(on.motivo?' · '+esc(on.motivo):'')+(on.pastos?'<br>Passou por: '+esc(on.pastos):'')+'</div></div>';
-  h+='<div class="c"><div class="h">Seus serviços <span>'+L.length+' aberto'+(L.length===1?'':'s')+'</span></div>';
-  if(!L.length) h+='<div class="vazio">'+(LISTA.quando?'Nenhum serviço aberto agora. Quando o Rogério abrir um serviço pra você, ele aparece aqui.':'Abra uma vez com internet pra carregar seus serviços.')+'</div>';
-  h+=L.map(function(s){ var on2=F.token===String(s.Token); return '<div class="it" onclick="F.token=\''+esc(s.Token)+'\';render()" style="'+(on2?'background:var(--okb);margin:0 -8px;padding:11px 8px;border-radius:10px':'')+'"><div><b>'+(on2?'● ':'')+esc(servTitulo(s))+'</b><div class="s">'+esc(s.Trator||"")+(s.Data?' · aberto '+dBR(s.Data):'')+(n(s.Horimetro_Inicial)?' · horímetro inicial '+f1(n(s.Horimetro_Inicial)):'')+'</div></div></div>'; }).join("")+'</div>';
-  if(F.token&&servicoDe(F.token)) h+='<button class="btn" onclick="ir(\'iniciar\',{token:\''+esc(F.token)+'\'})">Iniciar serviço do dia</button><button class="btn o" onclick="var s=servicoDe(\''+esc(F.token)+'\');ir(\'terminar\',{token:\''+esc(F.token)+'\',hor_ini:n(s&&s.Horimetro_Inicial)})">Terminei este serviço</button>';
-  else if(L.length) h+='<div class="s" style="text-align:center;margin-top:4px">Toque no serviço que vai fazer hoje.</div>';
-  h+='<button class="btn o" onclick="ir(\'como\')">Como está o serviço hoje?</button>';
-  return h; }
-function telaIniciar(){ var s=servicoDe(F.token);
-  return '<button class="lk" onclick="ir(\'inicio\')">‹ voltar</button><div class="c"><div class="h">Iniciar serviço do dia</div><div style="font-weight:800;margin-bottom:4px">'+esc(servTitulo(s))+'</div><div class="s">'+esc(s&&s.Trator||"")+'</div>'
-    +'<span class="lbl">Horímetro que está marcando agora</span><input id="hor" type="text" inputmode="decimal" placeholder="Ex.: 1250,5" value="'+(ULT_HOR?String(ULT_HOR).replace(".",","):'')+'">'
-    +'<button class="btn" onclick="iniciar()">Começar (liga o GPS)</button><div class="msg" id="msg"></div></div>'; }
-function telaTerminar(){ var s=servicoDe(F.token);
-  return '<button class="lk" onclick="ir(\'inicio\')">‹ voltar</button><div class="c"><div class="h">Terminei o serviço</div><div style="font-weight:800;margin-bottom:4px">'+esc(servTitulo(s))+'</div>'
-    +(F.hor_ini?'<div class="s">Horímetro inicial '+f1(F.hor_ini)+'</div>':'')
-    +'<span class="lbl">Horímetro final</span><input id="horf" type="text" inputmode="decimal" placeholder="Ex.: 1258,3" oninput="var h=nIn(this.value);$(\'calc\').textContent=(F.hor_ini&&h>F.hor_ini)?\'= \'+f1(h-F.hor_ini)+\' h trabalhadas\':\'\'"><div class="s" id="calc" style="margin-top:6px"></div>'
-    +'<button class="btn" onclick="terminar()">Terminar e mandar</button><div class="s" style="text-align:center;margin-top:8px">Sem sinal? Guarda e manda sozinho depois.</div><div class="msg" id="msg"></div></div>'; }
-function telaComo(){ var R=["Trabalhando normal","Parado: chuva","Parado: trator quebrado","Não trabalhei hoje"];
-  return '<button class="lk" onclick="ir(\'inicio\')">‹ voltar</button><div class="c"><div class="h">Como está o serviço hoje?</div><div class="s" style="margin-bottom:6px">Só tocar. Não precisa escrever.</div>'
-    +R.map(function(r){ return '<button class="btn o" onclick="responderDia(\''+r+'\')">'+r+'</button>'; }).join("")+'</div>'; }
-function telaOk(){ return '<div class="c"><div style="font-size:16px;font-weight:800;text-align:center;padding:10px 0">'+esc(F.txt||"Guardado ✓")+'</div><button class="btn" onclick="ir(\'inicio\')">Voltar</button></div>'; }
+  var s=servicoAtual();
+  if(!s) return '<div class="c" style="text-align:center;padding:26px 14px"><div style="font-size:17px;font-weight:800">Nenhum serviço agora</div><div class="s" style="font-size:15px;margin-top:8px">'+(LISTA.quando?'Quando o Rogério abrir um serviço pra você, o botão aparece aqui.':'Abra com internet uma vez.')+'</div></div>';
+  return '<div class="s" style="text-align:center;font-size:15px;margin:10px 0 14px">'+esc(servTitulo(s))+'</div>'
+    +'<button class="grande" onclick="iniciar()">COMECEI</button>'
+    +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Toque quando ligar o trator.</div>'; }
 function telaLink(){
   return '<div class="c"><div class="h">Primeira vez neste aplicativo</div><div class="s" style="font-size:14px;margin-bottom:10px">Cole aqui o link que o Rogério mandou no WhatsApp.</div>'
     +'<input id="lnk" placeholder="https://gestaopecuarialucrativa.com.br/gpl-trator.html?o=…" onkeydown="if(event.key===\'Enter\') salvarLink()"><button class="btn" onclick="salvarLink()">Entrar</button><div class="msg" id="msg"></div></div>'; }
@@ -361,13 +337,13 @@ function salvarLink(){ var v=($("lnk").value||"").trim(), o=v.match(/[?&]o=([^&\
   if(!o||!a){ msg("Esse não parece o link do trator. Peça o link de novo ao Rogério.",true); return; }
   lsS("gpl_tr_conta",{ o:decodeURIComponent(o[1]), a:decodeURIComponent(a[1]), f:f?decodeURIComponent(f[1]):"" }); location.href=location.pathname; }
 function rodape(){ return '<div style="text-align:center;font-size:11px;color:#9aa59a;margin:18px 0 6px"><span onclick="toqueVersao()" style="padding:8px 6px">'+VERSAO+'</span>'+(TESTE?' · <b style="color:#854F0B">MODO TESTE</b>':'')+' · '+(NATIVO?(acharGPS()?'aplicativo':'aplicativo sem GPS'):'pelo navegador')
-  +(FILA.length?' · '+FILA.length+' esperando envio'+(SINC_ERRO?' ('+esc(SINC_ERRO)+')':''):'')+(APP_LOCAL&&ATUALIZOU?' · versão nova baixada, vale na próxima vez que abrir':'')+'</div>'; }
+  +(FILA.length?' · '+FILA.length+' guardado'+(SINC_ERRO?' ('+esc(SINC_ERRO)+')':''):'')+(APP_LOCAL&&ATUALIZOU?' · atualização baixada':'')+'</div>'; }
 function render(){ limparURLs();
   var mk=mapaKey(); $("kick").textContent=(NOMES[mk]||"GPL")+" · trator";
   $("ola").textContent=LISTA.nome?"Olá, "+String(LISTA.nome).split(" ")[0]:"GPL Trator";
-  var st=$("st"); st.style.display=FILA.length?"":"none"; st.className="st off"; st.textContent=FILA.length?FILA.length+" esperando envio":"";
+  var st=$("st"); st.style.display=FILA.length?"":"none"; st.className="st off"; st.textContent=FILA.length?"guardado, manda quando pegar sinal":"";
   if(!CONTA){ $("app").innerHTML=telaLink()+rodape(); return; }
-  var T={ inicio:telaInicio, iniciar:telaIniciar, terminar:telaTerminar, como:telaComo, ok:telaOk };
+  var T={ inicio:telaInicio };
   $("app").innerHTML=(LISTA_ERRO?'<div class="aviso">'+esc(LISTA_ERRO)+'</div>':'')+(T[TELA]||telaInicio)()+rodape();
 }
 /* com internet, baixa a versão nova do site e guarda pro app usar na próxima abertura */
@@ -386,5 +362,7 @@ document.addEventListener("visibilitychange",function(){ if(!document.hidden){ r
   avisosAgendar(); buscarVersaoNova(); await buscarLista(); render(); sincronizar();
 })();
 </script>
+<script>/* v1.4: quando esta tela entra por cima da que veio dentro do aplicativo, o resto da antiga vira texto escondido (não roda mais) */
+if(window.__GPL_DENTRO) document.write('<plaintext style="display:none">');</script>
 </body>
 </html>

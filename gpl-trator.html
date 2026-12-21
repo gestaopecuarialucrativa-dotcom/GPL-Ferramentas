@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.5";
+var VERSAO="v1.6";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -218,6 +218,7 @@ var F={};
 async function iniciar(){
   if(SESS||window._iniciando) return;
   var s=servicoAtual(); if(!s){ alert("Nenhum serviço aberto pra você. Fale com o Rogério."); return; }
+  if(passouHora()){ F.aviso="Depois das "+HORA_FIM+"h não grava. Amanhã cedo é só tocar de novo."; render(); return; }
   window._iniciando=true;
   SESS={ id:novoId("d"), token:String(s.Token), titulo:servTitulo(s), ini:Date.now(), pts:[], km:0, pastos:{}, ultPt:null, ultMov:Date.now(), foraDesde:0, agora:"" };
   sessS(); render();
@@ -323,11 +324,13 @@ function trabHTML(){ var S=SESS;
     +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Pode guardar o celular.</div>'
     +(GPS_ERR===1&&NATIVO?'<button class="btn o" onclick="try{BGEO.openSettings()}catch(e){}">Liberar o GPS</button>':''); }
 function atualizarTrab(){ if(!SESS||!$("trab")) return; var e=$("onde"); if(e) e.textContent=ondeTxt(); }
+function avisoAtualizar(){ return (APP_LOCAL&&ATUALIZOU)?'<div class="aviso" style="text-align:center;font-size:14px">Tem versão nova do app<button class="btn" style="background:#854F0B;margin:8px 0 0" onclick="location.reload()">ATUALIZAR</button></div>':''; }
 function telaInicio(){
-  if(SESS) return trabHTML();
+  if(SESS) return avisoAtualizar()+trabHTML();
   var s=servicoAtual();
   if(!s) return '<div class="c" style="text-align:center;padding:26px 14px"><div style="font-size:17px;font-weight:800">Nenhum serviço agora</div><div class="s" style="font-size:15px;margin-top:8px">'+(LISTA.quando?'Quando o Rogério abrir um serviço pra você, o botão aparece aqui.':'Abra com internet uma vez.')+'</div></div>';
-  return '<div class="s" style="text-align:center;font-size:15px;margin:10px 0 14px">'+esc(servTitulo(s))+'</div>'
+  return avisoAtualizar()+(F.aviso?'<div class="aviso" style="text-align:center;font-size:15px">'+esc(F.aviso)+'</div>':'')
+    +'<div class="s" style="text-align:center;font-size:15px;margin:10px 0 14px">'+esc(servTitulo(s))+'</div>'
     +'<button class="grande" onclick="iniciar()">COMECEI</button>'
     +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Toque quando ligar o trator.</div>'; }
 function telaLink(){
@@ -337,7 +340,7 @@ function salvarLink(){ var v=($("lnk").value||"").trim(), o=v.match(/[?&]o=([^&\
   if(!o||!a){ msg("Esse não parece o link do trator. Peça o link de novo ao Rogério.",true); return; }
   lsS("gpl_tr_conta",{ o:decodeURIComponent(o[1]), a:decodeURIComponent(a[1]), f:f?decodeURIComponent(f[1]):"" }); location.href=location.pathname; }
 function rodape(){ return '<div style="text-align:center;font-size:11px;color:#9aa59a;margin:18px 0 6px"><span onclick="toqueVersao()" style="padding:8px 6px">'+VERSAO+'</span>'+(TESTE?' · <b style="color:#854F0B">MODO TESTE</b>':'')+' · '+(NATIVO?(acharGPS()?'aplicativo':'aplicativo sem GPS'):'pelo navegador')
-  +(FILA.length?' · '+FILA.length+' guardado'+(SINC_ERRO?' ('+esc(SINC_ERRO)+')':''):'')+(APP_LOCAL&&ATUALIZOU?' · atualização baixada':'')+'</div>'; }
+  +(FILA.length?' · '+FILA.length+' guardado'+(SINC_ERRO?' ('+esc(SINC_ERRO)+')':''):'')+'</div>'; }
 function render(){ limparURLs();
   var mk=mapaKey(); $("kick").textContent=(NOMES[mk]||"GPL")+" · trator";
   $("ola").textContent=LISTA.nome?"Olá, "+String(LISTA.nome).split(" ")[0]:"GPL Trator";

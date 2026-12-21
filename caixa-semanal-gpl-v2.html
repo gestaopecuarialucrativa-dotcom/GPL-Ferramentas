@@ -352,6 +352,7 @@ body{padding-bottom:60px}
 .pk-op b{display:block;font-size:14px;overflow-wrap:anywhere}.pk-op small{font-size:12px;color:var(--fraco)}
 .pk-op.novo b{color:#7a5a00}
 .pk-bt{display:block;width:100%;margin-top:8px;background:#fff;border:1.5px solid var(--v3);border-radius:10px;color:var(--v);font-weight:700;font-size:14px;padding:12px;font-family:inherit;cursor:pointer}
+.item-editar{display:inline-block;margin-top:4px;border:1px solid var(--line);background:#fff;color:var(--v2);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
 .tag-duvida{display:inline-block;margin-top:4px;background:#FFF3CD;color:#7a5a00;border:0;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
 #pkBusca,#compObs{font-size:16px}
 /* FORNECEDOR E FICHA */
@@ -982,7 +983,7 @@ function renderItens(lista,sem){
           'onfocus="selecionarTudo(this)" '+
           'onblur="editarItemDesc(\''+sem.id+'\',\''+it.id+'\',this)" '+
           'onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">'+esc(it.desc)+'</div>'+
-        dataTag+linhaCC(it,sem.id)+
+        dataTag+linhaCC(it,sem.id)+'<button type="button" class="item-editar" onclick="abrirEditItem(\''+sem.id+'\',\''+it.id+'\')">✎ Editar</button>'+
       '</div>'+
       '<span class="item-val editavel" contenteditable="true" spellcheck="false" '+
         'onfocus="selecionarTudo(this)" '+
@@ -1875,7 +1876,7 @@ function pkIniciar(sug,cc,aoMudar){
 }
 function pkRender(foco){
   var box=document.getElementById('pkBox'); if(!box||!PK) return;
-  var h='<div class="comp-lb">'+(compAtual?'<span class="so-caixa">Produto / Serviço</span><span class="so-int">Produto (mesmo nome do Inttegra)</span>':'Produto (mesmo nome do Inttegra)')+'</div>';
+  var h='<div class="comp-lb">'+(compAtual?'<span class="so-caixa">Produto / Serviço</span><span class="so-int">Produto (mesmo nome do Inttegra)</span>':prodItem&&prodItem.editar?'Produto / Serviço':'Produto (mesmo nome do Inttegra)')+'</div>';
   if(PK.modo==='busca'){
     h+='<input class="comp-in destaque" id="pkBusca" type="text" autocomplete="off" autocorrect="off" value="'+escA(PK.q)+'" placeholder="Digite: mercado, arame, gasolina" oninput="PK.q=this.value;PK.mexeu=true;pkLista()"><div id="pkLista"></div>';
   } else {
@@ -1948,12 +1949,23 @@ function abrirProdItem(semId,itemId){
 }
 function fecharProd(){ document.getElementById('modalProd').classList.remove('open'); prodItem=null; PK=null; }
 function salvarProdItem(){
-  if(prodItem&&prodItem.fav){
-    var nome=String(document.getElementById('favEdit').value||'').replace(/\s+/g,' ').trim();
-    if(!nome){ avisoInt('Escreva o fornecedor'); document.getElementById('favEdit').focus(); return; }
+  if(prodItem&&prodItem.editar){
     var s2=getSem(prodItem.sem), i2=s2&&(s2.itens||[]).filter(function(x){ return x.id===prodItem.id; })[0];
-    if(i2){ i2.fav=nome; i2.obs=String(i2.obs||'').replace(/Pix · +·/,'Pix · '+nome+' ·').replace(/Pix · *$/,'Pix · '+nome); if(!/Pix · /.test(i2.obs)) i2.obs=(i2.obs?i2.obs+' · ':'')+'Pix · '+nome; }
-    salvarEstado(); renderTudo(); fecharProd(); toast('Fornecedor salvo');
+    if(!i2){ fecharProd(); return; }
+    var nome=String(document.getElementById('favEdit').value||'').replace(/\s+/g,' ').trim();
+    if(!nome&&i2.imp){ avisoInt('Escreva o fornecedor'); document.getElementById('favEdit').focus(); return; }
+    var pv=pkValor(); if(!pv) return;
+    var velho=String(i2.fav||'').trim(), obs=String(i2.obs||'');
+    if(nome!==velho){
+      if(velho&&obs.indexOf('Pix · '+velho)>=0) obs=obs.replace('Pix · '+velho,'Pix · '+nome);
+      else if(/Pix · +·/.test(obs)) obs=obs.replace(/Pix · +·/,'Pix · '+nome+' ·');
+      else if(/Pix · *$/.test(obs)) obs=obs.replace(/Pix · *$/,'Pix · '+nome);
+      else if(nome&&!velho) obs=(obs?obs+' · ':'')+nome;
+      i2.fav=nome; i2.obs=obs.replace(/ · $/,'');
+    }
+    i2.desc=pv.nome; i2.cc=pv.cc;
+    registrarProd(pv.nome,pv.cc);
+    salvarEstado(); atualizarAutocomplete(); renderTudo(); fecharProd(); toast('Salvo');
     return;
   }
   var v=pkValor(); if(!v||!prodItem) return;
@@ -1966,19 +1978,22 @@ function salvarProdItem(){
 }
 function linhaCC(it,semId){
   // comprovante que não trouxe o nome de quem recebeu: dá pra pôr depois
-  var fav=it.imp&&!String(it.fav||'').trim()?'<button type="button" class="tag-duvida" onclick="abrirFavItem(\''+semId+'\',\''+it.id+'\')">Falta o fornecedor</button> ':'';
+  var fav=it.imp&&!String(it.fav||'').trim()?'<button type="button" class="tag-duvida" onclick="abrirEditItem(\''+semId+'\',\''+it.id+'\')">Falta o fornecedor</button> ':'';
   if(it.cc===undefined) return fav;
   return fav+(it.cc?'<div class="item-data-tag">'+esc(nomeCC(it.cc))+'</div>'
     :'<button type="button" class="tag-duvida" onclick="abrirProdItem(\''+semId+'\',\''+it.id+'\')">Falta o centro de custo</button>');
 }
-function abrirFavItem(semId,itemId){
+// editar fornecedor e produto de um item da semana
+function abrirEditItem(semId,itemId){
   var sem=getSem(semId), it=sem&&(sem.itens||[]).filter(function(x){ return x.id===itemId; })[0]; if(!it) return;
-  prodItem={sem:semId,id:itemId,fav:true}; PK=null;
-  document.getElementById('prodTitulo').textContent='Fornecedor';
-  document.getElementById('prodCorpo').innerHTML='<div class="comp-linha" style="margin:0">'+esc(it.desc||'')+' · '+(it.dataISO?isoParaExibicao(it.dataISO)+' · ':'')+fmtBRL(it.valor)+'</div>'+
-    '<div class="comp-box"><div class="comp-lb">Fornecedor (quem recebeu)</div><input class="comp-in destaque" id="favEdit" type="text" autocomplete="off" placeholder="Ex.: Casa da Roça" value="'+escA(it.fav||'')+'"></div>';
+  prodItem={sem:semId,id:itemId,editar:true};
+  document.getElementById('compCorpo').innerHTML=''; // só pode existir um seletor de produto na tela
+  document.getElementById('prodTitulo').textContent='Editar';
+  document.getElementById('prodCorpo').innerHTML='<div class="comp-linha" style="margin:0">'+(it.dataISO?isoParaExibicao(it.dataISO)+' · ':'')+fmtBRL(it.valor)+'</div>'+
+    '<div class="comp-box"><div class="comp-lb">Fornecedor</div><input class="comp-in'+(it.fav?'':' destaque')+'" id="favEdit" type="text" autocomplete="off" placeholder="Quem recebeu. Ex.: Casa da Roça" value="'+escA(it.fav||'')+'"></div>'+pkHtml();
+  pkIniciar(it.desc,it.cc===undefined?'':it.cc);
   document.getElementById('modalProd').classList.add('open');
-  setTimeout(function(){ var el=document.getElementById('favEdit'); if(el) el.focus(); },50);
+  if(!it.fav&&it.imp) setTimeout(function(){ var el=document.getElementById('favEdit'); if(el) el.focus(); },50);
 }
 
 // ══════════════════════════════════════════════════

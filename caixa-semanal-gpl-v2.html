@@ -2503,22 +2503,22 @@ function montarComp(r){
   fkIniciar(r);
   qtInfo();
   if(r.editId) pkIniciar(r.desc,r.cc||''); else pkIniciar(sug);
-  MP=[]; mpRender();
+  MP=[]; MP1=0; mpRender();
   montarSemanasComp();
   trocarDestino(r.editId?'int':ehDeposito(r)?'dep':r.pagoPeloRafael?'int':'caixa');
   document.getElementById('modalComp').classList.add('open');
 }
-function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; PK=null; FK=null; MP=[]; }
-// ── mais de um produto no mesmo comprovante (só no caixa): o 1º produto fica com o resto do valor ──
-var MP=[], MP_MAX=6;
+function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; PK=null; FK=null; MP=[]; MP1=0; }
+// ── mais de um produto no mesmo comprovante (só no caixa): cada um com o seu valor, a soma fecha com o comprovante ──
+var MP=[], MP1=0, MP_MAX=6;
 function mpTotal(){ return Math.round(parseNum((document.getElementById('compValor')||{}).value||'')*100); }
-function mpResto(){ return mpTotal()-MP.reduce(function(s,m){ return s+Math.round((m.valor||0)*100); },0); }
+function mpResto(){ return mpTotal()-Math.round((MP1||0)*100)-MP.reduce(function(s,m){ return s+Math.round((m.valor||0)*100); },0); }
 function mpRender(foco){
   var box=document.getElementById('mpBox'); if(!box) return;
   var h='';
   if(MP.length){
-    var resto=mpResto();
-    h+='<div class="mp-um">1º produto, acima: '+(resto>0?fmtBRL(resto/100):'<b>sem valor</b>')+' (o que sobra do comprovante)</div>';
+    h+='<div class="comp-lb" style="margin:0">1º produto / serviço (o de cima)</div>'+
+       '<div class="mp-v" style="margin-top:6px"><span>Valor</span><input class="comp-in" id="mpValor1o" type="text" inputmode="decimal" placeholder="0,00" value="'+(MP1?fmtNum(MP1):'')+'" oninput="mascaraMoeda(this);MP1=parseNum(this.value);mpSoma()"></div>';
     MP.forEach(function(m,i){
       h+='<div class="mp-it"><div class="mp-hd"><div class="comp-lb" style="margin:0">'+(i+2)+'º produto / serviço</div><button type="button" class="mp-x" onclick="mpTirar('+i+')" aria-label="Tirar">×</button></div>';
       if(m.nome){
@@ -2536,7 +2536,7 @@ function mpRender(foco){
   MP.forEach(function(m,i){ if(!m.nome) mpLista(i); });
   if(foco!==undefined){ var el=document.getElementById('mpBusca'+foco)||document.getElementById('mpValor'+foco); if(el) el.focus(); }
 }
-function mpMais(){ MP.push({nome:'',cc:'',q:'',valor:0}); mpRender(MP.length-1); }
+function mpMais(){ var pri=!MP.length; MP.push({nome:'',cc:'',q:'',valor:0}); mpRender(MP.length-1); if(pri){ var el=document.getElementById('mpValor1o'); if(el) el.focus(); } }
 function mpTirar(i){ MP.splice(i,1); mpRender(); checarComp(); }
 function mpTrocar(i){ MP[i].nome=''; MP[i].cc=''; MP[i].q=''; mpRender(i); }
 function mpLista(i){
@@ -2555,20 +2555,21 @@ function mpNovo(i){ MP[i].nome=String(MP[i].q).replace(/\s+/g,' ').trim(); MP[i]
 function mpSoma(){
   var el=document.getElementById('mpSoma'); if(!el) return;
   if(!MP.length){ el.innerHTML=''; return; }
-  var resto=mpResto(), um=document.querySelector('#mpBox .mp-um');
-  if(um) um.innerHTML='1º produto, acima: '+(resto>0?fmtBRL(resto/100):'<b>sem valor</b>')+' (o que sobra do comprovante)';
-  var partes=[resto].concat(MP.map(function(m){ return Math.round((m.valor||0)*100); }));
-  el.innerHTML=resto>0&&MP.every(function(m){ return m.valor>0; })
-    ?'<div class="fk-dia">'+partes.map(function(c){ return fmtNum(c/100); }).join(' + ')+' = '+fmtNum(mpTotal()/100)+', igual ao comprovante</div>'
-    :'<div class="comp-aviso">'+(resto<=0?'Os valores passaram do total do comprovante.':'Digite o valor de cada produto.')+'</div>';
+  var resto=mpResto();
+  var partes=[Math.round((MP1||0)*100)].concat(MP.map(function(m){ return Math.round((m.valor||0)*100); }));
+  var conta=partes.map(function(c){ return fmtNum(c/100); }).join(' + ')+' = '+fmtNum((mpTotal()-resto)/100);
+  el.innerHTML=resto===0&&partes.every(function(c){ return c>0; })
+    ?'<div class="fk-dia">'+conta+', igual ao comprovante</div>'
+    :'<div class="comp-aviso">'+conta+'. '+(resto>0?'Falta '+fmtBRL(resto/100)+' para fechar o comprovante de '+fmtBRL(mpTotal()/100)+'.':resto<0?'Passou '+fmtBRL(-resto/100)+' do comprovante de '+fmtBRL(mpTotal()/100)+'.':'Digite o valor de cada produto.')+'</div>';
 }
 // devolve a lista de produtos extras ou null (e mostra o que falta)
 function mpValor(){
+  if(MP.length&&!(MP1>0)){ avisoInt('Digite o valor do 1º produto'); var v1=document.getElementById('mpValor1o'); if(v1) v1.focus(); return null; }
   for(var i=0;i<MP.length;i++){
     if(!MP[i].nome){ avisoInt('Escolha o '+(i+2)+'º produto'); var b=document.getElementById('mpBusca'+i); if(b) b.focus(); return null; }
     if(!(MP[i].valor>0)){ avisoInt('Digite o valor do '+(i+2)+'º produto'); var v=document.getElementById('mpValor'+i); if(v) v.focus(); return null; }
   }
-  if(MP.length&&mpResto()<=0){ avisoInt('Os valores passaram do total do comprovante'); return null; }
+  if(MP.length&&mpResto()!==0){ var rr=mpResto(); avisoInt(rr>0?'Falta '+fmtBRL(rr/100)+' para fechar o comprovante':'Passou '+fmtBRL(-rr/100)+' do comprovante'); return null; }
   return MP.map(function(m){ return {nome:m.nome,cc:m.cc,valor:Math.round(m.valor*100)/100}; });
 }
 

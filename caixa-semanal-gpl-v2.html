@@ -361,6 +361,10 @@ body{padding-bottom:60px}
 .mp-x{border:none;background:none;color:var(--fraco);font-size:20px;padding:0 4px;cursor:pointer}
 .mp-v{display:flex;gap:8px;align-items:center;margin-top:8px}.mp-v span{font-size:13px;color:var(--fraco);width:46px}
 .mp-v input{flex:1;min-width:0}
+.mp-qv{display:grid;grid-template-columns:96px 1fr;gap:8px;margin-top:8px}
+.mp-qv label{display:block;font-size:11px;color:var(--fraco);margin-bottom:3px}
+.mp-qv input{width:100%}
+.mp-cada{font-size:12px;color:var(--v2);margin-top:4px}
 .mp-um{font-size:13px;color:var(--v2);margin-top:6px}
 .qt-in{font-size:16px;font-weight:700}
 .fk-faz{margin-top:8px}.fk-faz+.fk-val{margin-top:8px}
@@ -970,7 +974,7 @@ function renderItens(lista,sem){
     temAlgo=true;
     var row=document.createElement('div');
     row.className='item-row';
-    var dataTag=it.obs?'<div class="item-data-tag">'+esc(it.obs)+'</div>':'';
+    var dataTag=it.obs||txtQtd(it)?'<div class="item-data-tag">'+esc([txtQtd(it),it.obs].filter(Boolean).join(' · '))+'</div>':'';
     var dtBloco='';
     if(it.dataISO){ var pd=String(it.dataISO).split('-'); dtBloco='<b>'+pd[2]+'</b>'+(MESES_CURTOS[parseInt(pd[1],10)-1]||''); }
     var marcado=!!MARCAS_INT[it.id];
@@ -1539,6 +1543,7 @@ function gerarPreview(sems){
       sem.itens.forEach(function(it){
         var partes=[];
         if(it.dataISO)partes.push(isoParaCurto(it.dataISO));
+        if(txtQtd(it))partes.push(txtQtd(it));
         if(it.obs)partes.push(esc(it.obs));
         var dataTag=partes.length?'<span class="pdf-item-data">'+partes.join(' · ')+'</span>':'';
         h+='<div class="pdf-item"><div class="pdf-item-desc"><span>'+esc(it.desc)+'</span>'+dataTag+'</div><span class="pdf-item-val">'+fmtBRL(it.valor)+'</span></div>';
@@ -1954,7 +1959,10 @@ function salvarProdItem(){
     if(!i2){ fecharProd(); return; }
     var nome=String(document.getElementById('favEdit').value||'').replace(/\s+/g,' ').trim();
     if(!nome&&i2.imp){ avisoInt('Escreva o fornecedor'); document.getElementById('favEdit').focus(); return; }
+    var qn=lerQtdTxt(document.getElementById('qtdEdit').value);
+    if(!qn){ avisoInt('Digite a quantidade'); document.getElementById('qtdEdit').focus(); return; }
     var pv=pkValor(); if(!pv) return;
+    if(qn===1) delete i2.qtd; else i2.qtd=qn;
     var velho=String(i2.fav||'').trim(), obs=String(i2.obs||'');
     if(nome!==velho){
       if(velho&&obs.indexOf('Pix · '+velho)>=0) obs=obs.replace('Pix · '+velho,'Pix · '+nome);
@@ -1990,7 +1998,8 @@ function abrirEditItem(semId,itemId){
   document.getElementById('compCorpo').innerHTML=''; // só pode existir um seletor de produto na tela
   document.getElementById('prodTitulo').textContent='Editar';
   document.getElementById('prodCorpo').innerHTML='<div class="comp-linha" style="margin:0">'+(it.dataISO?isoParaExibicao(it.dataISO)+' · ':'')+fmtBRL(it.valor)+'</div>'+
-    '<div class="comp-box"><div class="comp-lb">Fornecedor</div><input class="comp-in'+(it.fav?'':' destaque')+'" id="favEdit" type="text" autocomplete="off" placeholder="Quem recebeu. Ex.: Casa da Roça" value="'+escA(it.fav||'')+'"></div>'+pkHtml();
+    '<div class="comp-box"><div class="comp-lb">Fornecedor</div><input class="comp-in'+(it.fav?'':' destaque')+'" id="favEdit" type="text" autocomplete="off" placeholder="Quem recebeu. Ex.: Casa da Roça" value="'+escA(it.fav||'')+'"></div>'+pkHtml()+
+    '<div class="comp-box"><div class="comp-lb">Quantidade</div><input class="comp-in" id="qtdEdit" type="text" inputmode="decimal" value="'+fmtQtd(it.qtd||1)+'" onfocus="this.select()"></div>';
   pkIniciar(it.desc,it.cc===undefined?'':it.cc);
   document.getElementById('modalProd').classList.add('open');
   if(!it.fav&&it.imp) setTimeout(function(){ var el=document.getElementById('favEdit'); if(el) el.focus(); },50);
@@ -2180,6 +2189,8 @@ function fkValorFinal(){
 }
 
 // ── quantidade: o Inttegra pede quantidade e valor de cada; o total tem que ser o do comprovante ──
+function txtQtd(it){ var q=Number(it&&it.qtd)||1; return q!==1?fmtQtd(q)+' × '+fmtNum(Math.round((parseFloat(it.valor)||0)/q*100)/100):''; }
+function lerQtdTxt(v){ var q=Math.round(parseFloat(String(v||'').replace(/\./g,'').replace(',','.'))*1000)/1000; return q>0&&q<1e6?q:0; }
 function fmtQtd(q){ q=Number(q)||1; return String(Math.round(q*1000)/1000).replace('.',','); }
 function lerQtd(){ var el=document.getElementById('compQtd'); var q=el?Math.round(parseFloat(String(el.value).replace(/\./g,'').replace(',','.'))*1000)/1000:1; return q>0&&q<1e6?q:0; }
 function qtCalc(){
@@ -2503,22 +2514,24 @@ function montarComp(r){
   fkIniciar(r);
   qtInfo();
   if(r.editId) pkIniciar(r.desc,r.cc||''); else pkIniciar(sug);
-  MP=[]; MP1=0; mpRender();
+  MP=[]; MP1=0; MPQ1=1; mpRender();
   montarSemanasComp();
   trocarDestino(r.editId?'int':ehDeposito(r)?'dep':r.pagoPeloRafael?'int':'caixa');
   document.getElementById('modalComp').classList.add('open');
 }
-function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; PK=null; FK=null; MP=[]; MP1=0; }
+function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; PK=null; FK=null; MP=[]; MP1=0; MPQ1=1; }
 // ── mais de um produto no mesmo comprovante (só no caixa): cada um com o seu valor, a soma fecha com o comprovante ──
-var MP=[], MP1=0, MP_MAX=6;
+var MP=[], MP1=0, MPQ1=1, MP_MAX=6;
 function mpTotal(){ return Math.round(parseNum((document.getElementById('compValor')||{}).value||'')*100); }
 function mpResto(){ return mpTotal()-Math.round((MP1||0)*100)-MP.reduce(function(s,m){ return s+Math.round((m.valor||0)*100); },0); }
 function mpRender(foco){
   var box=document.getElementById('mpBox'); if(!box) return;
   var h='';
+  h+='<div class="comp-lb" style="margin:0">'+(MP.length?'1º produto / serviço (o de cima)':'Quantidade')+'</div>'+
+     '<div class="mp-qv">'+(MP.length?'<div><label>Quantidade</label>':'<div>')+'<input class="comp-in" id="mpQtd1o" type="text" inputmode="decimal" value="'+fmtQtd(MPQ1)+'" onfocus="this.select()" oninput="MPQ1=lerQtdTxt(this.value);mpSoma()"></div>'+
+     (MP.length?'<div><label>Valor</label><input class="comp-in" id="mpValor1o" type="text" inputmode="decimal" placeholder="0,00" value="'+(MP1?fmtNum(MP1):'')+'" oninput="mascaraMoeda(this);MP1=parseNum(this.value);mpSoma()"></div>':'<div></div>')+'</div>'+
+     '<div class="mp-cada" id="mpCada1o"></div>';
   if(MP.length){
-    h+='<div class="comp-lb" style="margin:0">1º produto / serviço (o de cima)</div>'+
-       '<div class="mp-v" style="margin-top:6px"><span>Valor</span><input class="comp-in" id="mpValor1o" type="text" inputmode="decimal" placeholder="0,00" value="'+(MP1?fmtNum(MP1):'')+'" oninput="mascaraMoeda(this);MP1=parseNum(this.value);mpSoma()"></div>';
     MP.forEach(function(m,i){
       h+='<div class="mp-it"><div class="mp-hd"><div class="comp-lb" style="margin:0">'+(i+2)+'º produto / serviço</div><button type="button" class="mp-x" onclick="mpTirar('+i+')" aria-label="Tirar">×</button></div>';
       if(m.nome){
@@ -2527,7 +2540,8 @@ function mpRender(foco){
       } else {
         h+='<input class="comp-in destaque" id="mpBusca'+i+'" type="text" autocomplete="off" autocorrect="off" value="'+escA(m.q||'')+'" placeholder="Digite: ração, milho, foice" oninput="MP['+i+'].q=this.value;mpLista('+i+')"><div id="mpLista'+i+'"></div>';
       }
-      h+='<div class="mp-v"><span>Valor</span><input class="comp-in" id="mpValor'+i+'" type="text" inputmode="decimal" placeholder="0,00" value="'+(m.valor?fmtNum(m.valor):'')+'" oninput="mascaraMoeda(this);MP['+i+'].valor=parseNum(this.value);mpSoma()"></div></div>';
+      h+='<div class="mp-qv"><div><label>Quantidade</label><input class="comp-in" id="mpQtd'+i+'" type="text" inputmode="decimal" value="'+fmtQtd(m.qtd||1)+'" onfocus="this.select()" oninput="MP['+i+'].qtd=lerQtdTxt(this.value);mpSoma()"></div>'+
+         '<div><label>Valor</label><input class="comp-in" id="mpValor'+i+'" type="text" inputmode="decimal" placeholder="0,00" value="'+(m.valor?fmtNum(m.valor):'')+'" oninput="mascaraMoeda(this);MP['+i+'].valor=parseNum(this.value);mpSoma()"></div></div><div class="mp-cada" id="mpCada'+i+'"></div></div>';
     });
   }
   if(MP.length<MP_MAX-1) h+='<button type="button" class="pk-bt" onclick="mpMais()">+ Outro produto / serviço</button>';
@@ -2536,7 +2550,7 @@ function mpRender(foco){
   MP.forEach(function(m,i){ if(!m.nome) mpLista(i); });
   if(foco!==undefined){ var el=document.getElementById('mpBusca'+foco)||document.getElementById('mpValor'+foco); if(el) el.focus(); }
 }
-function mpMais(){ var pri=!MP.length; MP.push({nome:'',cc:'',q:'',valor:0}); mpRender(MP.length-1); if(pri){ var el=document.getElementById('mpValor1o'); if(el) el.focus(); } }
+function mpMais(){ var pri=!MP.length; MP.push({nome:'',cc:'',q:'',valor:0,qtd:1}); mpRender(MP.length-1); if(pri){ var el=document.getElementById('mpValor1o'); if(el) el.focus(); } }
 function mpTirar(i){ MP.splice(i,1); mpRender(); checarComp(); }
 function mpTrocar(i){ MP[i].nome=''; MP[i].cc=''; MP[i].q=''; mpRender(i); }
 function mpLista(i){
@@ -2554,6 +2568,10 @@ function mpEscolher(i,j){ var p=PRODS[j]; MP[i].nome=p.n; MP[i].cc=p.cc||''; mpR
 function mpNovo(i){ MP[i].nome=String(MP[i].q).replace(/\s+/g,' ').trim(); MP[i].cc=''; mpRender(MP[i].valor?undefined:i); }
 function mpSoma(){
   var el=document.getElementById('mpSoma'); if(!el) return;
+  // valor de cada, quando a quantidade é mais de 1
+  var cada=function(id,q,v){ var c=document.getElementById(id); if(c) c.textContent=q>1||(q>0&&q<1)?(v>0?fmtQtd(q)+' × '+fmtNum(Math.round(v/q*100)/100):''):''; };
+  cada('mpCada1o',MPQ1,MP.length?MP1:mpTotal()/100);
+  MP.forEach(function(m,i){ cada('mpCada'+i,m.qtd||1,m.valor); });
   if(!MP.length){ el.innerHTML=''; return; }
   var resto=mpResto();
   var partes=[Math.round((MP1||0)*100)].concat(MP.map(function(m){ return Math.round((m.valor||0)*100); }));
@@ -2564,13 +2582,15 @@ function mpSoma(){
 }
 // devolve a lista de produtos extras ou null (e mostra o que falta)
 function mpValor(){
+  if(!(MPQ1>0)){ avisoInt('Digite a quantidade'); var q1=document.getElementById('mpQtd1o'); if(q1) q1.focus(); return null; }
+  for(var k=0;k<MP.length;k++) if(!(MP[k].qtd>0)){ avisoInt('Digite a quantidade do '+(k+2)+'º produto'); var qk=document.getElementById('mpQtd'+k); if(qk) qk.focus(); return null; }
   if(MP.length&&!(MP1>0)){ avisoInt('Digite o valor do 1º produto'); var v1=document.getElementById('mpValor1o'); if(v1) v1.focus(); return null; }
   for(var i=0;i<MP.length;i++){
     if(!MP[i].nome){ avisoInt('Escolha o '+(i+2)+'º produto'); var b=document.getElementById('mpBusca'+i); if(b) b.focus(); return null; }
     if(!(MP[i].valor>0)){ avisoInt('Digite o valor do '+(i+2)+'º produto'); var v=document.getElementById('mpValor'+i); if(v) v.focus(); return null; }
   }
   if(MP.length&&mpResto()!==0){ var rr=mpResto(); avisoInt(rr>0?'Falta '+fmtBRL(rr/100)+' para fechar o comprovante':'Passou '+fmtBRL(-rr/100)+' do comprovante'); return null; }
-  return MP.map(function(m){ return {nome:m.nome,cc:m.cc,valor:Math.round(m.valor*100)/100}; });
+  return MP.map(function(m){ return {nome:m.nome,cc:m.cc,valor:Math.round(m.valor*100)/100,qtd:m.qtd||1}; });
 }
 
 function montarSemanasComp(){
@@ -2671,9 +2691,10 @@ function confirmarComp(){
       var resto=Math.round((valor-extras.reduce(function(s,x){ return s+x.valor; },0))*100)/100;
       var item={id:gerarId(),desc:desc,valor:resto,dataISO:data,obs:obsItem,fav:fav,cc:prod.cc};
       if(imp) item.imp=imp;
+      if(MPQ1!==1) item.qtd=MPQ1;
       sem.itens.push(item);
       // os outros produtos do mesmo comprovante: uma linha cada
-      extras.forEach(function(x){ sem.itens.push({id:gerarId(),desc:x.nome,valor:x.valor,dataISO:data,obs:obsItem,fav:fav,cc:x.cc,parteDe:imp||''}); });
+      extras.forEach(function(x){ var e={id:gerarId(),desc:x.nome,valor:x.valor,dataISO:data,obs:obsItem,fav:fav,cc:x.cc,parteDe:imp||''}; if(x.qtd!==1) e.qtd=x.qtd; sem.itens.push(e); });
       }
       btn.textContent='Salvando...';
       setSyncStatus('sync');

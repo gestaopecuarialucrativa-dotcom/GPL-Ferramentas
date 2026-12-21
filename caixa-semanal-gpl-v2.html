@@ -1937,6 +1937,7 @@ function pkCC(c){ PK.cc=c; PK.modo='ok'; PK.mexeu=true; pkRender(); }
 // devolve {nome,cc} ou null (e mostra o que falta)
 function pkValor(){
   if(PK&&PK.modo==='busca'&&acharProd(PK.q)){ var p=acharProd(PK.q); PK.nome=p.n; PK.cc=p.cc||''; PK.modo='ok'; pkRender(); }
+  else if(PK&&PK.modo==='busca'&&String(PK.q||'').trim()){ pkNovo(); } // não está na lista: entra como produto novo, sem centro
   if(!PK||PK.modo==='busca'||!PK.nome){ avisoInt('Toque no produto da lista'); var el=document.getElementById('pkBusca'); if(el) el.focus(); return null; }
   return {nome:PK.nome,cc:PK.cc||''};
 }
@@ -2586,7 +2587,8 @@ function mpValor(){
   for(var k=0;k<MP.length;k++) if(!(MP[k].qtd>0)){ avisoInt('Digite a quantidade do '+(k+2)+'º produto'); var qk=document.getElementById('mpQtd'+k); if(qk) qk.focus(); return null; }
   if(MP.length&&!(MP1>0)){ avisoInt('Digite o valor do 1º produto'); var v1=document.getElementById('mpValor1o'); if(v1) v1.focus(); return null; }
   for(var i=0;i<MP.length;i++){
-    if(!MP[i].nome){ avisoInt('Escolha o '+(i+2)+'º produto'); var b=document.getElementById('mpBusca'+i); if(b) b.focus(); return null; }
+    if(!MP[i].nome&&String(MP[i].q||'').trim()){ var ap=acharProd(MP[i].q); MP[i].nome=ap?ap.n:String(MP[i].q).replace(/\s+/g,' ').trim(); MP[i].cc=ap?ap.cc||'':''; }
+    if(!MP[i].nome){ avisoInt('Escreva o '+(i+2)+'º produto'); var b=document.getElementById('mpBusca'+i); if(b) b.focus(); return null; }
     if(!(MP[i].valor>0)){ avisoInt('Digite o valor do '+(i+2)+'º produto'); var v=document.getElementById('mpValor'+i); if(v) v.focus(); return null; }
   }
   if(MP.length&&mpResto()!==0){ var rr=mpResto(); avisoInt(rr>0?'Falta '+fmtBRL(rr/100)+' para fechar o comprovante':'Passou '+fmtBRL(-rr/100)+' do comprovante'); return null; }

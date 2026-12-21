@@ -10,10 +10,10 @@
 <script>
 /* v1.9: no APLICATIVO a tela fica DENTRO dele (abre sem internet). Quando tem internet, ele baixa a versão nova do site
    e guarda no celular; na próxima vez que abrir, usa a guardada (se for mais nova que a que veio no app). */
-var VERSAO="v1.12";
+var VERSAO="v1.13";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
-(function(){ try{ if(!APP_LOCAL||window.__GPL_TROCOU) return; window.__GPL_TROCOU=1;
+(function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
   var h=localStorage.getItem("gpl_cv_html"), v=localStorage.getItem("gpl_cv_html_v");
   if(h&&_vNum(v)>_vNum(VERSAO)&&h.indexOf("</html>")>0){ document.open(); document.write(h); document.close(); }
   else if(h){ localStorage.removeItem("gpl_cv_html"); localStorage.removeItem("gpl_cv_html_v"); } }catch(e){} })();
@@ -270,9 +270,14 @@ async function pvBuscar(){
 }
 /* o navegador não consegue abrir o GPSLogger sozinho (o Android não deixa um site abrir esse app): a tela mostra o passo pra ele abrir */
 function pvAbrirGPS(){ if(!PV) return; PV.aviso=!PV.aviso; pvS(PV); render(); }
+var PV_MODO=(function(){ try{ return localStorage.getItem("gpl_cv_pvmodo")||"quadri"; }catch(e){ return "quadri"; } })();
+function pvModo(m){ PV_MODO=m; try{ localStorage.setItem("gpl_cv_pvmodo",m); }catch(e){} render(); }
+function pvCostal(){ return PV&&PV.modo==="costal"; }
+function pvLL(p){ return Array.isArray(p)?[+p[0],+p[1]]:[+(p.lat!==undefined?p.lat:p.latitude),+(p.lon!==undefined?p.lon:(p.lng!==undefined?p.lng:p.longitude))]; }   /* [lat,lon] */
+function pvKm(P){ var L=0; for(var i=1;i<(P||[]).length;i++){ var a=pvLL(P[i-1]), b=pvLL(P[i]); if(!isFinite(a[0])||!isFinite(b[0])) continue; var la=a[0]*Math.PI/180, dx=(b[1]-a[1])*111320*Math.cos(la), dy=(b[0]-a[0])*110574, d=Math.sqrt(dx*dx+dy*dy); if(d<300) L+=d; } return L/1000; }
 function pvIniciar(){
   var c=pvCfg(), pi=+campoVal("pvProd")||0, pr=c.produtos[pi]||c.produtos[0];
-  PV={ id:novoId("pv"), ini:Date.now(), pasto:campoVal("pvPasto"), produto:pr.nome, dose:pvDose(pr,c.tanque), tanques:0, teste:PV_TESTE };
+  PV={ id:novoId("pv"), ini:Date.now(), pasto:campoVal("pvPasto"), produto:pr.nome, dose:pvDose(pr,c.tanque), tanques:0, teste:PV_TESTE, modo:PV_MODO==="costal"?"costal":"quadri" };
   if(NATIVO&&BGEO){ PV.nativo=true; PV.aviso=false; PV_LOC=[]; pvPtsS([]); pvS(PV); PV_PTS=null; pvGpsLigar(); }
   else { PV.aviso=true; pvS(PV); PV_PTS=null; }
   TELA="pulvOn"; render(); window.scrollTo(0,0);
@@ -280,7 +285,8 @@ function pvIniciar(){
 function pvTanque(n){ if(!PV) return; PV.tanques=Math.max(0,(PV.tanques||0)+n); pvS(PV); render(); }
 function pvCancelar(){ if(!confirm("Cancelar esta pulverização? Nada vai ser guardado.")) return; pvGpsDesligar(); PV=null; pvS(null); PV_LOC=[]; pvPtsS([]); ir("inicio"); }
 async function pvTerminei(){
-  if(!PV) return; if(!PV.tanques){ msg("Marque quantos tanques foram usados.",true); return; }
+  if(!PV) return; if(!PV.tanques&&!pvCostal()){ msg("Marque quantos tanques foram usados.",true); return; }
+  if(pvCostal()) return pvTermineiCostal();
   var nat=!!PV.nativo; if(nat){ pvGpsDesligar(); PV_LOC=pvPtsL().length>PV_LOC.length?pvPtsL():PV_LOC; }
   var PTS=nat?PV_LOC:PV_PTS, c=pvCfg(), fim=new Date(), ini=new Date(PV.ini), R=pvCalc(PTS,c.faixa,PV.pasto,c.tol);
   var dados={ id:PV.id, data:ini.getFullYear()+"-"+pad2(ini.getMonth()+1)+"-"+pad2(ini.getDate()), ini:pad2(ini.getHours())+":"+pad2(ini.getMinutes()), fim:pad2(fim.getHours())+":"+pad2(fim.getMinutes()),
@@ -292,10 +298,22 @@ async function pvTerminei(){
   if(nat){ ir("ok",{ txt:semPts?"Guardado, mas o GPS do app não marcou caminho dentro da fazenda.":"Pulverização guardada. O GPS do app já desligou." }); return; }
   ir("ok",{ txt:semPts?"Guardado. O GPS não mandou os pontos: no GPSLogger toque em PARAR LOG e mande o arquivo pro Rogério no WhatsApp.":"Pulverização guardada. Pode tocar em PARAR LOG no GPSLogger." });
 }
+/* v1.13 — costal motorizada (catação): só o caminho por onde andou; quantidade de bombas é opcional */
+async function pvTermineiCostal(){
+  var nat=!!PV.nativo; if(nat){ pvGpsDesligar(); PV_LOC=pvPtsL().length>PV_LOC.length?pvPtsL():PV_LOC; }
+  var PTS=nat?PV_LOC:(PV_PTS||[]), c=pvCfg(), fim=new Date(), ini=new Date(PV.ini), R=pvCalc(PTS,c.faixa,PV.pasto,c.tol), km=pvKm(PTS);
+  var dados={ id:PV.id, data:ini.getFullYear()+"-"+pad2(ini.getMonth()+1)+"-"+pad2(ini.getDate()), ini:pad2(ini.getHours())+":"+pad2(ini.getMinutes()), fim:pad2(fim.getHours())+":"+pad2(fim.getMinutes()),
+    pastos:R?R.pastos.join(", "):(PV.pasto||""), produto:PV.produto, dose:PV.dose, tanques:PV.tanques||"", calda:"", area:"", km:km?km.toFixed(2):"", origem:"costal (catação)"+(nat?" · app":""), teste:PV.teste?1:0 };
+  var ok=await porNaFila({ id:PV.id, acao:"pulv", dados:dados, pontos:nat?PV_LOC.slice(0,20000):[] },"Costal · "+(km?km.toFixed(2).replace(".",",")+" km":"")+(PV.tanques?" · "+PV.tanques+" bomba(s)":""));
+  if(!ok) return;
+  var semPts=!PTS.length; PV=null; pvS(null); PV_PTS=null; PV_LOC=[]; pvPtsS([]); sincronizar();
+  ir("ok",{ txt:semPts?"Guardado, mas o GPS não marcou caminho.":"Guardado. O caminho por onde você andou vai pro Rogério." }); }
 function telaPulv(){
   if(PV){ TELA="pulvOn"; return telaPulvOn(); }
   var c=pvCfg(), ps=pvPastos();
+  var bm=function(m,t){ var on=PV_MODO===m||(m==="quadri"&&PV_MODO!=="costal"); return '<button onclick="pvModo(\''+m+'\')" style="flex:1;padding:14px 6px;border-radius:12px;font:800 15px Inter,Arial;border:2px solid '+(on?'#2E7D32':'#dfe6dc')+';background:'+(on?'#e8f3e5':'#fff')+';color:#123d1d">'+t+'</button>'; };
   return '<div class="c"><div class="h">Pulverização'+(PV_TESTE?' <span class="pill p-wa">teste</span>':'')+'</div>'
+    +'<label class="s" style="font-size:13px">Com o quê?</label><div style="display:flex;gap:8px;margin:6px 0 12px">'+bm("quadri","Quadriciclo")+bm("costal","Costal motorizada")+'</div>'
     +'<div class="s" style="margin:2px 0 12px;font-size:13.5px">'+(NATIVO&&BGEO?'Ao tocar em Iniciar, o GPS deste app começa a gravar. Pode apagar a tela e guardar o celular no bolso.':'Toque em Iniciar e depois abra o app GPSLogger (o satélite azul): ele começa a gravar sozinho. Depois pode guardar o celular no bolso.')+'</div>'
     +'<label class="s" style="font-size:13px">Qual pasto?</label><select id="pvPasto" style="width:100%;padding:13px;border-radius:12px;border:1.5px solid #dfe6dc;font:700 16px Inter,Arial;margin:6px 0 12px;background:#fff"><option value="">O GPS descobre sozinho</option>'+ps.map(function(n){ return '<option>'+esc(n)+'</option>'; }).join("")+'</select>'
     +'<label class="s" style="font-size:13px">Qual produto?</label><select id="pvProd" onchange="pvDoseTela()" style="width:100%;padding:13px;border-radius:12px;border:1.5px solid #dfe6dc;font:700 16px Inter,Arial;margin:6px 0 10px;background:#fff">'+c.produtos.map(function(p,i){ return '<option value="'+i+'">'+esc(p.nome)+'</option>'; }).join("")+'</select>'
@@ -315,6 +333,15 @@ function telaPulvOn(){
   var av=PV.aviso?'<div class="c" style="background:#fff4d6;border-left-color:#e8aa1e"><div style="font:800 17px Inter,Arial;color:#5a4100;margin-bottom:6px">Agora abra o GPSLogger</div>'
     +'<div style="font-size:15px;color:#5a4100;line-height:1.45">1. Saia daqui e toque no app <b>GPSLogger</b> (o satélite azul).<br>2. Ele começa a gravar sozinho: o botão fica verde, escrito <b>PARAR LOG</b>.<br>3. Guarde o celular e trabalhe. Quando terminar, volte aqui.</div>'
     +'<button class="btn o" style="margin-top:10px;padding:11px" onclick="pvAbrirGPS()">Entendi</button></div>':'';
+  if(pvCostal()){ var kmC=pvKm(PTS);
+    return av+'<div class="c" style="text-align:center"><div class="h" style="justify-content:center">Costal motorizada'+(PV.teste?' <span class="pill p-wa">teste</span>':'')+'</div>'
+      +'<div style="font:800 46px Inter,Arial;color:#123d1d;margin:6px 0 0;line-height:1.1">'+kmC.toFixed(2).replace(".",",")+' km</div><div style="font:700 15px Inter,Arial;color:#555">andados catando</div>'
+      +'<div class="s" style="margin-top:10px;font-size:13px">'+tempo+' · começou '+pad2(ini.getHours())+':'+pad2(ini.getMinutes())+' · '+esc(gps)+'</div>'
+      +(PV.nativo&&PV_GPS_ERR===1?'<button class="bt" style="margin-top:10px;padding:9px 14px;font-size:13px;background:#fff4d6" onclick="pvAbrirConfig()">Liberar o GPS</button>':'')+'</div>'
+      +'<div class="c"><div class="h">Quando terminar</div><div class="s" style="font-size:13px;margin-bottom:4px">'+esc(PV.produto)+': '+esc(PV.dose)+'</div>'+(function(){ var c2=pvCfg(), pr2=c2.produtos.filter(function(x){ return x.nome===PV.produto; })[0]; if(!pr2||!c2.tanque) return ''; var t=(pr2.itens||[]).filter(function(i){ return i.n&&+i.q; }).map(function(i){ var v=+i.q/c2.tanque; return (v>=10?Math.round(v):Math.round(v*10)/10).toString().replace(".",",")+' '+i.u+' de '+i.n; }).join(' + '); return t?'<div style="background:#fff4d6;border-radius:10px;padding:9px;font:700 14px Inter,Arial;color:#5a4100;margin:4px 0 8px">Na bomba: '+esc(t)+' por litro de água</div>':''; })()+'<label class="s" style="font-size:13px">Quantas bombas? (se lembrar, não é obrigatório)</label>'
+      +'<div style="display:flex;gap:10px;align-items:center;margin:10px 0"><button class="bt" style="flex:1;padding:12px;font-size:24px" onclick="pvTanque(-1)">−</button><div style="font:800 30px Inter,Arial;width:60px;text-align:center">'+(PV.tanques||0)+'</div><button class="bt" style="flex:1;padding:12px;font-size:24px" onclick="pvTanque(1)">+</button></div></div>'
+      +'<button class="btn" onclick="pvTerminei()">Terminei</button><div class="msg" id="msg"></div>'
+      +'<button class="btn o" style="margin-top:22px;font-size:14px;padding:11px" onclick="pvCancelar()">Cancelar</button>'; }
   return av+'<div class="c" style="text-align:center"><div class="h" style="justify-content:center">Pulverizando'+(PV.pasto?' · '+esc(PV.pasto):'')+(PV.teste?' <span class="pill p-wa">teste</span>':'')+'</div>'
     +'<div style="font:800 50px Inter,Arial;color:#123d1d;margin:6px 0 0;line-height:1.1">'+(R?R.area.toFixed(2).replace(".",","):"0,00")+' ha</div><div style="font:700 15px Inter,Arial;color:#555">aplicados até agora'+(R&&!PV.pasto&&R.pastos.length?' · '+esc(R.pastos[0]):'')+'</div>'
     +'<div class="s" style="margin-top:10px;font-size:13px">'+tempo+' · começou '+pad2(ini.getHours())+':'+pad2(ini.getMinutes())+' · '+esc(gps)+'</div>'
@@ -667,5 +694,7 @@ if(EH_APP && "serviceWorker" in navigator){
     var k="gpl_cv_sw_tirado"; try{ if(!NATIVO && !sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1"); location.reload(); } }catch(e){} }); }).catch(function(){});
 } else if("serviceWorker" in navigator && /^https?:/.test(location.protocol)){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw-campo-vaqueiro.js",{scope:"./campo-vaqueiro"}).catch(function(){}); }); }
 </script>
+<script>/* v1.13: quando esta tela entra por cima da que veio dentro do aplicativo, o resto da antiga vira texto escondido (não roda mais) */
+if(window.__GPL_DENTRO) document.write('<plaintext style="display:none">');</script>
 </body>
 </html>

@@ -579,7 +579,7 @@ body:not(.na-inttegra) #intLista{display:none}
 <div class="modal-overlay" id="modalProd">
   <div class="modal" style="max-width:520px">
     <div class="modal-header">
-      <span class="modal-title">Produto e centro de custo</span>
+      <span class="modal-title" id="prodTitulo">Produto e centro de custo</span>
       <button class="btn-fechar" style="margin-left:auto" onclick="fecharProd()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div class="modal-body" id="prodCorpo"></div>
@@ -1940,6 +1940,7 @@ var prodItem=null;
 function abrirProdItem(semId,itemId){
   var sem=getSem(semId), it=sem&&(sem.itens||[]).filter(function(x){ return x.id===itemId; })[0]; if(!it) return;
   prodItem={sem:semId,id:itemId};
+  document.getElementById('prodTitulo').textContent='Produto e centro de custo';
   document.getElementById('compCorpo').innerHTML=''; // só pode existir um seletor de produto na tela
   document.getElementById('prodCorpo').innerHTML='<div class="comp-linha" style="margin:0">'+(it.dataISO?isoParaExibicao(it.dataISO)+' · ':'')+fmtBRL(it.valor)+'</div>'+(it.obs?'<div class="comp-linha">'+esc(it.obs)+'</div>':'')+pkHtml();
   pkIniciar(it.desc,it.cc||'');
@@ -1947,6 +1948,14 @@ function abrirProdItem(semId,itemId){
 }
 function fecharProd(){ document.getElementById('modalProd').classList.remove('open'); prodItem=null; PK=null; }
 function salvarProdItem(){
+  if(prodItem&&prodItem.fav){
+    var nome=String(document.getElementById('favEdit').value||'').replace(/\s+/g,' ').trim();
+    if(!nome){ avisoInt('Escreva o fornecedor'); document.getElementById('favEdit').focus(); return; }
+    var s2=getSem(prodItem.sem), i2=s2&&(s2.itens||[]).filter(function(x){ return x.id===prodItem.id; })[0];
+    if(i2){ i2.fav=nome; i2.obs=String(i2.obs||'').replace(/Pix · +·/,'Pix · '+nome+' ·').replace(/Pix · *$/,'Pix · '+nome); if(!/Pix · /.test(i2.obs)) i2.obs=(i2.obs?i2.obs+' · ':'')+'Pix · '+nome; }
+    salvarEstado(); renderTudo(); fecharProd(); toast('Fornecedor salvo');
+    return;
+  }
   var v=pkValor(); if(!v||!prodItem) return;
   var sem=getSem(prodItem.sem), it=sem&&(sem.itens||[]).filter(function(x){ return x.id===prodItem.id; })[0];
   if(!it){ fecharProd(); return; }
@@ -1956,9 +1965,20 @@ function salvarProdItem(){
   toast(v.cc?'Centro de custo salvo':'Continua em dúvida');
 }
 function linhaCC(it,semId){
-  if(it.cc===undefined) return '';
-  return it.cc?'<div class="item-data-tag">'+esc(nomeCC(it.cc))+'</div>'
-    :'<button type="button" class="tag-duvida" onclick="abrirProdItem(\''+semId+'\',\''+it.id+'\')">Falta o centro de custo</button>';
+  // comprovante que não trouxe o nome de quem recebeu: dá pra pôr depois
+  var fav=it.imp&&!String(it.fav||'').trim()?'<button type="button" class="tag-duvida" onclick="abrirFavItem(\''+semId+'\',\''+it.id+'\')">Falta o fornecedor</button> ':'';
+  if(it.cc===undefined) return fav;
+  return fav+(it.cc?'<div class="item-data-tag">'+esc(nomeCC(it.cc))+'</div>'
+    :'<button type="button" class="tag-duvida" onclick="abrirProdItem(\''+semId+'\',\''+it.id+'\')">Falta o centro de custo</button>');
+}
+function abrirFavItem(semId,itemId){
+  var sem=getSem(semId), it=sem&&(sem.itens||[]).filter(function(x){ return x.id===itemId; })[0]; if(!it) return;
+  prodItem={sem:semId,id:itemId,fav:true}; PK=null;
+  document.getElementById('prodTitulo').textContent='Fornecedor';
+  document.getElementById('prodCorpo').innerHTML='<div class="comp-linha" style="margin:0">'+esc(it.desc||'')+' · '+(it.dataISO?isoParaExibicao(it.dataISO)+' · ':'')+fmtBRL(it.valor)+'</div>'+
+    '<div class="comp-box"><div class="comp-lb">Fornecedor (quem recebeu)</div><input class="comp-in destaque" id="favEdit" type="text" autocomplete="off" placeholder="Ex.: Casa da Roça" value="'+escA(it.fav||'')+'"></div>';
+  document.getElementById('modalProd').classList.add('open');
+  setTimeout(function(){ var el=document.getElementById('favEdit'); if(el) el.focus(); },50);
 }
 
 // ══════════════════════════════════════════════════

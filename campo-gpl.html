@@ -574,7 +574,7 @@ function mapaSVG(v,notas,W,H,fotos){ fotos=(fotos||[]).filter(function(f){ retur
   SG.forEach(function(sg){ if(sg.length>1) h+='<polyline points="'+sg.map(function(p){ return X(p[0])+','+Y(p[1]); }).join(' ')+'" fill="none" stroke="#e08a00" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>'; });
   if(RT.length){ var a=RT[0]; h+='<circle cx="'+X(a[0])+'" cy="'+Y(a[1])+'" r="6" fill="#1B5E20" stroke="#fff" stroke-width="2"/><text x="'+(+X(a[0])+9)+'" y="'+(+Y(a[1])+4)+'" font-size="'+fs+'" font-weight="700" fill="#1B5E20">início</text>'; }
   notas.forEach(function(n,i){ if(!n.loc) return; var x=X(n.loc.lon), y=Y(n.loc.lat); h+='<circle cx="'+x+'" cy="'+y+'" r="9" fill="#1d4f91" stroke="#fff" stroke-width="2"/><text x="'+x+'" y="'+(+y+4)+'" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">'+(i+1)+'</text>'; });
-  fotos.forEach(function(f){ var x=+X(f.loc.lon), y=+Y(f.loc.lat); h+='<rect x="'+(x-11)+'" y="'+(y-9)+'" width="22" height="18" rx="4" fill="#854F0B" stroke="#fff" stroke-width="2"/><text x="'+x+'" y="'+(y+4)+'" font-size="9.5" font-weight="800" fill="#fff" text-anchor="middle">F'+f.num+'</text>'; });
+  fotos.forEach(function(f){ var x=+X(f.loc.lon), y=+Y(f.loc.lat), ty=y-24; h+='<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(ty+9)+'" stroke="#854F0B" stroke-width="2"/><circle cx="'+x+'" cy="'+y+'" r="3.5" fill="#854F0B" stroke="#fff" stroke-width="1.5"/><rect x="'+(x-11)+'" y="'+(ty-9)+'" width="22" height="18" rx="4" fill="#854F0B" stroke="#fff" stroke-width="2"/><text x="'+x+'" y="'+(ty+4)+'" font-size="9.5" font-weight="800" fill="#fff" text-anchor="middle">F'+f.num+'</text>'; });
   if(vivo){ h+='<circle cx="'+X(GPS.lon)+'" cy="'+Y(GPS.lat)+'" r="7" fill="#378ADD" stroke="#fff" stroke-width="3"/>'; }
   var bar=[50,100,200,500,1000,2000].filter(function(b){ return b*s<W/3; }).pop()||50;
   h+='<line x1="12" y1="'+(H-12)+'" x2="'+(12+bar*s)+'" y2="'+(H-12)+'" stroke="#16261a" stroke-width="2"/><text x="12" y="'+(H-16)+'" font-size="10" fill="#16261a">'+(bar>=1000?bar/1000+' km':bar+' m')+'</text>';
@@ -706,7 +706,9 @@ async function pdfVisita(id){
   if(!v.fim){ var _va=visAtiva(); if(_va&&_va.id===v.id) PFIN={ id:v.id, t:Date.now(), mostrar:false }; }
   w.document.write("<p style='font-family:Arial;padding:20px'>Montando o PDF…</p>");
   var ns=notasMapa(v,notasDaVisita(v)), d=new Date(v.ini), dt=pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear(), hr=function(t){ var x=new Date(t); return pad(x.getHours())+":"+pad(x.getMinutes()); };
-  var HV=horasVis(v), SV=segsVis(v), PV=pastosVis(v), diaV=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  var HV=horasVis(v), SV=segsVis(v), PV=pastosVis(v), PU=[], PUi={};
+  PV.forEach(function(x){ var d=(x.ini&&x.fim>x.ini)?x.fim-x.ini:0; if(PUi[x.n]){ PUi[x.n].dur+=d; return; } PUi[x.n]={ n:x.n, ini:x.ini, dur:d }; PU.push(PUi[x.n]); });   /* v2.9.2: cada pasto uma vez, na ordem em que passou */
+  var  diaV=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
   var logo=(document.querySelector(".top .lg")||{}).src||"", itens="";
   var plano=await lerTabela("Plano"), olh=await lerTabela("Visitas"), PL={}; (plano||[]).forEach(function(p){ PL[p.id]=p; });
   for(var i=0;i<ns.length;i++){ var n=ns[i], fotos="", pst=n.loc?pastoPerto(v.fazenda,[n.loc.lon,n.loc.lat]):"";
@@ -723,7 +725,7 @@ async function pdfVisita(id){
   var ant=visitas().filter(function(x){ return x.id!==v.id&&normF(x.fazenda)===normF(v.fazenda)&&x.fim&&x.ini<v.ini; }).sort(function(a,b){ return b.ini-a.ini; })[0];
   var tAnt=ant?notasDaVisita(ant).filter(function(n){ return n.status==="mandada"; }):[];
   var oh=(olh||[]).filter(function(o){ return normF(o.fazenda)===normF(v.fazenda)&&isoDia(o.olhado)===diaV; });
-  var css='@page{size:A4;margin:12mm}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;padding:0 14px;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+  var css='@page{size:A4;margin:12mm}body{font-family:Inter,Arial,sans-serif;color:#16261a;margin:0;padding:0 10px;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
     +'.hdr{background:#1f6b33;color:#fff;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.hdr img{height:26px;filter:brightness(0) invert(1)}.hdr small{display:block;font-size:8pt;color:#b9dcbf;font-weight:700;letter-spacing:.5px}.hdr h1{margin:2px 0 0;font-size:16pt}'
     +'.kp{display:flex;gap:6px;margin:10px 0}.kp div{flex:1;background:#f3f6f2;border-radius:10px;padding:8px 4px;text-align:center}.kp b{display:block;font-size:13pt;color:#1f6b33}.kp span{font-size:7.5pt;color:#6b7b6f}'
     +'h2{font-size:12pt;color:#1f6b33;margin:16px 0 6px;page-break-after:avoid}.it{display:flex;gap:10px;border-top:1px solid #e6ebe5;padding:8px 0;page-break-inside:avoid}.nu{width:22px;height:22px;border-radius:50%;background:#1d4f91;color:#fff;font-weight:800;font-size:9pt;display:flex;align-items:center;justify-content:center;flex:none}'
@@ -732,16 +734,16 @@ async function pdfVisita(id){
     +'table{width:100%;border-collapse:collapse;font-size:9pt}th{text-align:left;font-size:8pt;color:#6b7b6f;font-weight:700;border-bottom:1.5px solid #cfdacb;padding:4px 5px}td{border-bottom:1px solid #e6ebe5;padding:5px;vertical-align:top}.mi{font-size:7.5pt;color:#6b7b6f}'
     +'.fgs{display:flex;flex-wrap:wrap;gap:8px}.fg{width:calc(50% - 4px);page-break-inside:avoid}.fg img{width:100%;border-radius:6px;object-fit:cover;max-height:95mm;display:block}.fg div{font-size:9pt;font-weight:700;margin:3px 0 4px}'
     +'.bar{position:sticky;top:0;z-index:9;background:#fff;border-bottom:1px solid #e6ebe5;padding:10px 0 8px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bar button{font:700 15px Arial;padding:12px 16px;border-radius:10px;border:none;background:#1f6b33;color:#fff}.bar button:disabled{background:#9db5a3}.bar .b2{background:#fff;color:#1f6b33;border:1.5px solid #1f6b33}.bar div{font-size:12px;color:#6b7b6f;width:100%}@media print{.bar{display:none}body{padding:0}}'
-    +'.rod{margin-top:14px;font-size:8pt;color:#6b7b6f;text-align:right}';
+    +'.pp{page-break-inside:avoid;break-inside:avoid}.rod{margin-top:14px;font-size:8pt;color:#6b7b6f;text-align:right}';
   var html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>GPL Visita - '+esc(v.fazenda)+' - '+dt.replace(/\//g,"-")+'</title><style>'+css+'</style><script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script></head><body>'
     +'<div class="bar"><button id="b1" disabled>Preparando o PDF…</button><button class="b2" onclick="fechar()">Fechar e voltar</button><div id="bi">Monta o arquivo com o nome e a data. Depois toque em <b>Mandar / salvar</b> e escolha o WhatsApp ou Salvar em Arquivos.</div></div>'
     +'<div id="doc"><div class="hdr"><div><small>RELATÓRIO DE VISITA</small><h1>'+esc(v.fazenda)+'</h1></div>'+(logo?'<img src="'+logo+'">':'')+'</div>'
-    +'<div class="kp"><div><b>'+dt+'</b><span>na fazenda '+hr(HV.ini)+' às '+hr(HV.fim)+'</span></div><div><b>'+durTxt(HV.fim-HV.ini)+'</b><span>de visita</span></div><div><b>'+fmtKm(kmVis(v))+' km</b><span>'+(v.trilha?'percorridos (arquivo importado)':'rodados na fazenda')+'</span></div><div><b>'+PV.map(function(x){ return x.n; }).filter(function(x,i,a){ return a.indexOf(x)===i; }).length+'</b><span>pastos percorridos</span></div><div><b>'+tarefas.length+'</b><span>tarefas passadas</span></div></div>'
+    +'<div class="kp"><div><b>'+dt+'</b><span>na fazenda '+hr(HV.ini)+' às '+hr(HV.fim)+'</span></div><div><b>'+durTxt(HV.fim-HV.ini)+'</b><span>de visita</span></div><div><b>'+fmtKm(kmVis(v))+' km</b><span>'+(v.trilha?'percorridos':'rodados na fazenda')+'</span></div><div><b>'+PV.map(function(x){ return x.n; }).filter(function(x,i,a){ return a.indexOf(x)===i; }).length+'</b><span>pastos percorridos</span></div>'+(tarefas.length?'<div><b>'+tarefas.length+'</b><span>tarefas passadas</span></div>':'')+'</div>'
     +'<h2>Caminho da visita</h2>'+mapaSVG(v,notasMapa(v,ns),700,null,FGL)
     +(SV.fora&&SV.lim?'<div class="ob">O caminho fora do mapa da fazenda (estrada, cidade) não entra no desenho nem nos km.'+(v.auto?' A visita fechou sozinha às '+hr(v.fim)+', quando saiu da fazenda.':'')+'</div>':'')
-    +(PV.length?'<h2>Por onde passei</h2><div>'+PV.map(function(x){ return '<span class="ch">'+(x.ini?'<b>'+hr(x.ini)+'</b> ':'')+esc(x.n)+(x.ini&&x.fim>x.ini?' · '+durTxt(x.fim-x.ini):'')+'</span>'; }).join('')+'</div>':'')
+    +(PU.length?'<div class="pp"><h2>Por onde passei</h2><div>'+PU.map(function(x){ return '<span class="ch">'+(x.ini?'<b>'+hr(x.ini)+'</b> ':'')+esc(x.n)+(x.dur>0?' · '+durTxt(x.dur):'')+'</span>'; }).join('')+'</div></div>':'')
     +(v.obs&&String(v.obs).trim()?'<h2>Observações</h2><p style="white-space:pre-wrap">'+esc(String(v.obs).trim())+'</p>':'')
-    +'<h2>O que eu vi</h2>'+(itens||'<p>Nenhuma anotação nesta visita.</p>')
+    +(itens?'<h2>O que eu vi</h2>'+itens:'')
     +(fgal?'<h2>Fotos da visita</h2><div class="fgs">'+fgal+'</div>':'')
     +(tarefas.length?'<h2>Tarefas passadas nesta visita</h2>'+tabT(tarefas):'')
     +(tAnt.length?'<h2>Tarefas da visita anterior ('+pad(new Date(ant.ini).getDate())+'/'+pad(new Date(ant.ini).getMonth()+1)+')</h2>'+tabT(tAnt):'')
@@ -759,7 +761,7 @@ async function pdfVisita(id){
     +'      if(x.indexOf("xmlns=")<0) x=x.replace("<svg","<svg xmlns=\\"http://www.w3.org/2000/svg\\""); x=x.replace(/width="100%"/,"width=\\""+W+"\\" height=\\""+H+"\\"");'
     +'      try{ var i0=new Image(); i0.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(x); await i0.decode(); var cv=document.createElement("canvas"); cv.width=W*2; cv.height=H*2; var g=cv.getContext("2d"); g.fillStyle="#eef3ea"; g.fillRect(0,0,cv.width,cv.height); g.drawImage(i0,0,0,cv.width,cv.height);'
     +'        var im=new Image(); im.src=cv.toDataURL("image/png"); im.style.cssText="width:100%;display:block;border-radius:10px"; await im.decode(); sv.parentNode.replaceChild(im,sv); }catch(e){} }'
-    +'    var blob=await html2pdf().set({ margin:[10,12,12,12], image:{type:"jpeg",quality:0.8}, html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"}, jsPDF:{unit:"mm",format:"a4",orientation:"portrait"}, pagebreak:{mode:["css","legacy"],avoid:[".it",".fg","tr",".kp","h2",".ob"]} }).from(el).outputPdf("blob");'
+    +'    var blob=await html2pdf().set({ margin:[10,10,12,10], image:{type:"jpeg",quality:0.8}, html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"}, jsPDF:{unit:"mm",format:"a4",orientation:"portrait"}, pagebreak:{mode:["css","legacy"],avoid:[".it",".fg","tr",".kp","h2",".ob",".pp"]} }).from(el).outputPdf("blob");'
     +'    ARQ=new File([blob],NOME,{type:"application/pdf"}); b1("Mandar / salvar o PDF",true,mandar); document.getElementById("bi").innerHTML="Pronto: <b>"+NOME+"</b> ("+(blob.size/1048576).toFixed(1).replace(".",",")+" MB). Toque em <b>Mandar / salvar</b> e escolha o WhatsApp ou Salvar em Arquivos."; }'
     +'  catch(e){ b1("Salvar (pelo imprimir)",true,imprimir); document.getElementById("bi").textContent="Não montou o arquivo ("+(e.message||e)+"). Use o Salvar pela impressão."; } }'
     +'async function mandar(){ if(!ARQ) return; try{ if(navigator.canShare&&navigator.canShare({files:[ARQ]})){ await navigator.share({files:[ARQ],title:NOME}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }'

@@ -355,6 +355,12 @@ body{padding-bottom:60px}
 .tag-duvida{display:inline-block;margin-top:4px;background:#FFF3CD;color:#7a5a00;border:0;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
 #pkBusca,#compObs{font-size:16px}
 /* FORNECEDOR E FICHA */
+.mp-it{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
+.mp-hd{display:flex;justify-content:space-between;align-items:center}
+.mp-x{border:none;background:none;color:var(--fraco);font-size:20px;padding:0 4px;cursor:pointer}
+.mp-v{display:flex;gap:8px;align-items:center;margin-top:8px}.mp-v span{font-size:13px;color:var(--fraco);width:46px}
+.mp-v input{flex:1;min-width:0}
+.mp-um{font-size:13px;color:var(--v2);margin-top:6px}
 .qt-in{font-size:16px;font-weight:700}
 .fk-faz{margin-top:8px}.fk-faz+.fk-val{margin-top:8px}
 .fk-dia{background:#E8F5E9;border-radius:12px;padding:12px;margin-top:10px;font-size:13px;color:var(--text)}
@@ -1869,7 +1875,7 @@ function pkIniciar(sug,cc,aoMudar){
 }
 function pkRender(foco){
   var box=document.getElementById('pkBox'); if(!box||!PK) return;
-  var h='<div class="comp-lb">Produto (mesmo nome do Inttegra)</div>';
+  var h='<div class="comp-lb">'+(compAtual?'<span class="so-caixa">Produto / Serviço</span><span class="so-int">Produto (mesmo nome do Inttegra)</span>':'Produto (mesmo nome do Inttegra)')+'</div>';
   if(PK.modo==='busca'){
     h+='<input class="comp-in destaque" id="pkBusca" type="text" autocomplete="off" autocorrect="off" value="'+escA(PK.q)+'" placeholder="Digite: mercado, arame, gasolina" oninput="PK.q=this.value;PK.mexeu=true;pkLista()"><div id="pkLista"></div>';
   } else {
@@ -2442,9 +2448,10 @@ function montarComp(r){
   h+='<div class="so-int" style="margin-top:12px"><div class="comp-lb">Tipo de documento</div><div class="comp-seg" id="compDoc">'+
      ['Recibo','Nota fiscal'].map(function(d){ return '<button data-d="'+d+'" onclick="fkDoc(\''+d+'\')">'+d+'</button>'; }).join('')+'</div></div>';
   h+='<div class="comp-box so-int" id="fkBox"></div>';
-  h+='<div class="comp-box so-caixa so-desp"><div class="comp-lb">Pago para (como está no comprovante)</div>'+
+  h+='<div class="comp-box so-caixa so-desp"><div class="comp-lb">Fornecedor</div>'+
      '<input class="comp-in" id="compFav" type="text" value="'+escA(r.favorecido)+'" placeholder="Nome de quem recebeu" oninput="checarComp()"></div>';
   h+=pkHtml();
+  h+='<div class="comp-box so-caixa so-desp" id="mpBox"></div>';
   if(sug) h+='<div class="comp-sug so-desp">Sugestão pela última vez com esse favorecido. Confira antes de lançar.</div>';
   h+='<div class="comp-box so-int" id="qtBox"><div class="comp-lb">Quantidade</div>'+
      '<input class="comp-in qt-in" id="compQtd" type="text" inputmode="decimal" autocomplete="off" value="'+fmtQtd(r.qtd||1)+'" oninput="qtInfo()" onfocus="this.select()">'+
@@ -2461,11 +2468,74 @@ function montarComp(r){
   fkIniciar(r);
   qtInfo();
   if(r.editId) pkIniciar(r.desc,r.cc||''); else pkIniciar(sug);
+  MP=[]; mpRender();
   montarSemanasComp();
   trocarDestino(r.editId?'int':ehDeposito(r)?'dep':r.pagoPeloRafael?'int':'caixa');
   document.getElementById('modalComp').classList.add('open');
 }
-function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; PK=null; FK=null; }
+function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; PK=null; FK=null; MP=[]; }
+// ── mais de um produto no mesmo comprovante (só no caixa): o 1º produto fica com o resto do valor ──
+var MP=[], MP_MAX=6;
+function mpTotal(){ return Math.round(parseNum((document.getElementById('compValor')||{}).value||'')*100); }
+function mpResto(){ return mpTotal()-MP.reduce(function(s,m){ return s+Math.round((m.valor||0)*100); },0); }
+function mpRender(foco){
+  var box=document.getElementById('mpBox'); if(!box) return;
+  var h='';
+  if(MP.length){
+    var resto=mpResto();
+    h+='<div class="mp-um">1º produto, acima: '+(resto>0?fmtBRL(resto/100):'<b>sem valor</b>')+' (o que sobra do comprovante)</div>';
+    MP.forEach(function(m,i){
+      h+='<div class="mp-it"><div class="mp-hd"><div class="comp-lb" style="margin:0">'+(i+2)+'º produto / serviço</div><button type="button" class="mp-x" onclick="mpTirar('+i+')" aria-label="Tirar">×</button></div>';
+      if(m.nome){
+        h+='<div class="pk-sel"><b>'+esc(m.nome)+'</b><button type="button" onclick="mpTrocar('+i+')">Trocar</button></div>'+
+           (m.cc?'<div class="comp-sug" style="margin-top:4px">'+esc(nomeCC(m.cc))+' · '+tipoCC(m.cc)+'</div>':'<div class="comp-aviso" style="margin-top:6px">Produto novo, sem centro de custo. Fica em dúvida e você escolhe depois.</div>');
+      } else {
+        h+='<input class="comp-in destaque" id="mpBusca'+i+'" type="text" autocomplete="off" autocorrect="off" value="'+escA(m.q||'')+'" placeholder="Digite: ração, milho, foice" oninput="MP['+i+'].q=this.value;mpLista('+i+')"><div id="mpLista'+i+'"></div>';
+      }
+      h+='<div class="mp-v"><span>Valor</span><input class="comp-in" id="mpValor'+i+'" type="text" inputmode="decimal" placeholder="0,00" value="'+(m.valor?fmtNum(m.valor):'')+'" oninput="mascaraMoeda(this);MP['+i+'].valor=parseNum(this.value);mpSoma()"></div></div>';
+    });
+  }
+  if(MP.length<MP_MAX-1) h+='<button type="button" class="pk-bt" onclick="mpMais()">+ Outro produto / serviço</button>';
+  h+='<div id="mpSoma"></div>';
+  box.innerHTML=h; mpSoma();
+  MP.forEach(function(m,i){ if(!m.nome) mpLista(i); });
+  if(foco!==undefined){ var el=document.getElementById('mpBusca'+foco)||document.getElementById('mpValor'+foco); if(el) el.focus(); }
+}
+function mpMais(){ MP.push({nome:'',cc:'',q:'',valor:0}); mpRender(MP.length-1); }
+function mpTirar(i){ MP.splice(i,1); mpRender(); checarComp(); }
+function mpTrocar(i){ MP[i].nome=''; MP[i].cc=''; MP[i].q=''; mpRender(i); }
+function mpLista(i){
+  var el=document.getElementById('mpLista'+i), m=MP[i]; if(!el||!m) return;
+  var q=chaveProd(m.q||''), h='';
+  if(!q){ el.innerHTML=''; return; }
+  var termos=q.split(' ');
+  var ach=PRODS.map(function(p,j){ return {p:p,j:j}; }).filter(function(x){ return pkBate(x.p.k,termos); });
+  ach.sort(function(a,b){ return (chaveProd(b.p.n).indexOf(q)===0)-(chaveProd(a.p.n).indexOf(q)===0); });
+  ach.slice(0,5).forEach(function(x){ h+='<button type="button" class="pk-op" onclick="mpEscolher('+i+','+x.j+')"><b>'+esc(x.p.n)+'</b><small>'+(x.p.cc?esc(nomeCC(x.p.cc))+' · '+tipoCC(x.p.cc):'sem centro de custo')+'</small></button>'; });
+  if(!acharProd(m.q)) h+='<button type="button" class="pk-op novo" onclick="mpNovo('+i+')"><b>Usar “'+esc(String(m.q).trim())+'”</b><small>produto novo, não está no Inttegra</small></button>';
+  el.innerHTML=h;
+}
+function mpEscolher(i,j){ var p=PRODS[j]; MP[i].nome=p.n; MP[i].cc=p.cc||''; mpRender(MP[i].valor?undefined:i); }
+function mpNovo(i){ MP[i].nome=String(MP[i].q).replace(/\s+/g,' ').trim(); MP[i].cc=''; mpRender(MP[i].valor?undefined:i); }
+function mpSoma(){
+  var el=document.getElementById('mpSoma'); if(!el) return;
+  if(!MP.length){ el.innerHTML=''; return; }
+  var resto=mpResto(), um=document.querySelector('#mpBox .mp-um');
+  if(um) um.innerHTML='1º produto, acima: '+(resto>0?fmtBRL(resto/100):'<b>sem valor</b>')+' (o que sobra do comprovante)';
+  var partes=[resto].concat(MP.map(function(m){ return Math.round((m.valor||0)*100); }));
+  el.innerHTML=resto>0&&MP.every(function(m){ return m.valor>0; })
+    ?'<div class="fk-dia">'+partes.map(function(c){ return fmtNum(c/100); }).join(' + ')+' = '+fmtNum(mpTotal()/100)+', igual ao comprovante</div>'
+    :'<div class="comp-aviso">'+(resto<=0?'Os valores passaram do total do comprovante.':'Digite o valor de cada produto.')+'</div>';
+}
+// devolve a lista de produtos extras ou null (e mostra o que falta)
+function mpValor(){
+  for(var i=0;i<MP.length;i++){
+    if(!MP[i].nome){ avisoInt('Escolha o '+(i+2)+'º produto'); var b=document.getElementById('mpBusca'+i); if(b) b.focus(); return null; }
+    if(!(MP[i].valor>0)){ avisoInt('Digite o valor do '+(i+2)+'º produto'); var v=document.getElementById('mpValor'+i); if(v) v.focus(); return null; }
+  }
+  if(MP.length&&mpResto()<=0){ avisoInt('Os valores passaram do total do comprovante'); return null; }
+  return MP.map(function(m){ return {nome:m.nome,cc:m.cc,valor:Math.round(m.valor*100)/100}; });
+}
 
 function montarSemanasComp(){
   var sel=document.getElementById('compSemana'); if(!sel)return;
@@ -2488,6 +2558,7 @@ function checarComp(){
   var valor=parseNum(document.getElementById('compValor').value);
   var data=document.getElementById('compData').value;
   var fav=document.getElementById('compFav').value;
+  mpSoma();
   var msg='', bloqueia=false;
   var ja=acharLancado(compAtual.imp);
   if(ja){ msg='<div class="comp-aviso erro">Esse comprovante já foi lançado na semana '+esc(ja.data)+'. Não vou lançar de novo.</div>'; bloqueia=true; }
@@ -2496,6 +2567,7 @@ function checarComp(){
   else {
     var par=acharParecido(valor,data,fav);
     if(par) msg='<div class="comp-aviso">Atenção: já tem uma despesa de '+fmtBRL(valor)+' no dia '+isoParaCurto(data)+' na semana '+esc(par.data)+'. Confira se não é a mesma antes de lançar.</div>';
+    if(!String(fav||'').trim()) msg+='<div class="comp-aviso">Falta o fornecedor: escreva quem recebeu, como está no comprovante. Sem ele não lança.</div>';
     if(!compAtual.banco) msg+='<div class="comp-aviso">Não reconheci o banco desse comprovante. Confira os dados antes de lançar.</div>';
   }
   av.innerHTML=msg;
@@ -2527,6 +2599,8 @@ function confirmarComp(){
   var data=document.getElementById('compData').value||dataHojeISO();
   var fav=document.getElementById('compFav').value.trim();
   var prod=dep?{nome:'',cc:''}:pkValor(); if(!prod) return;
+  if(!dep&&!fav){ avisoInt('Falta o fornecedor'); document.getElementById('compFav').focus(); checarComp(); return; }
+  var extras=dep?[]:mpValor(); if(!extras) return;
   var desc=prod.nome, obsC=document.getElementById('compObs').value.trim();
   var semId=document.getElementById('compSemana').value;
   if(!(valor>0)){ document.getElementById('compValor').focus(); return; }
@@ -2557,9 +2631,13 @@ function confirmarComp(){
       if(!sem.depositos) sem.depositos=[];
       if(dep){ var d={id:gerarId(),dataISO:data,valor:valor}; if(imp) d.imp=imp; if(banco) d.banco=banco; sem.depositos.push(d); }
       else {
-      var item={id:gerarId(),desc:desc,valor:valor,dataISO:data,obs:(obsC?obsC+' · ':'')+'Pix · '+fav+(banco?' · '+banco:''),fav:fav,cc:prod.cc};
+      var obsItem=(obsC?obsC+' · ':'')+'Pix · '+fav+(banco?' · '+banco:'');
+      var resto=Math.round((valor-extras.reduce(function(s,x){ return s+x.valor; },0))*100)/100;
+      var item={id:gerarId(),desc:desc,valor:resto,dataISO:data,obs:obsItem,fav:fav,cc:prod.cc};
       if(imp) item.imp=imp;
       sem.itens.push(item);
+      // os outros produtos do mesmo comprovante: uma linha cada
+      extras.forEach(function(x){ sem.itens.push({id:gerarId(),desc:x.nome,valor:x.valor,dataISO:data,obs:obsItem,fav:fav,cc:x.cc,parteDe:imp||''}); });
       }
       btn.textContent='Salvando...';
       setSyncStatus('sync');
@@ -2573,9 +2651,9 @@ function confirmarComp(){
         .then(function(resp){
           if(!resp.ok) throw new Error(resp.msg||'Erro');
           salvarLocal(); setSyncStatus('ok');
-          if(!dep) registrarProd(desc,prod.cc);
+          if(!dep){ registrarProd(desc,prod.cc); extras.forEach(function(x){ registrarProd(x.nome,x.cc); }); }
           atualizarAutocomplete(); renderTudo(); fecharComp();
-          toast((dep?'Depósito lançado · ':'Lançado e salvo · ')+fmtBRL(valor));
+          toast((dep?'Depósito lançado · ':extras.length?(extras.length+1)+' produtos lançados · ':'Lançado e salvo · ')+fmtBRL(valor));
         })
         .catch(function(err){
           desfazer();

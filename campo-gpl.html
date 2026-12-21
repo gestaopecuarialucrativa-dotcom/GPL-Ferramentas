@@ -651,7 +651,7 @@ async function fotosG(vid){ var L=await txF("readonly",function(st){ return st.g
 function contarFG(vid,n){ FGN[vid]=n; try{ localStorage.setItem("gpl_campo_fgn",JSON.stringify(FGN)); }catch(e){} }
 async function abrirFG(vid){ if(FG===vid){ FG=null; render(); return; } FG=vid; var vv=visitas().filter(function(x){ return x.id===vid; })[0]; if(vv) buscarLotes(vv.fazenda); try{ FGC[vid]=await fotosG(vid); contarFG(vid,FGC[vid].length); }catch(e){ FGC[vid]=[]; alert("Não abriu as fotos: "+(e.message||e)); } render(); }
 function painelFG(v){ var L=FGC[v.id]||[], LT=lotesFaz(v.fazenda), PS=polsFaz(v.fazenda).filter(function(q){ return q.n&&(q.t==="p"||q.t==="c"); }).map(function(q){ return q.n; }).filter(function(x,i,a){ return a.indexOf(x)===i; }).sort(function(a,b){ return a.localeCompare(b,"pt",{numeric:true}); });
-  var h='<div style="background:#f3f6f2;border-radius:10px;padding:10px;margin:0 0 12px"><div class="mini" style="margin-bottom:8px">Saem no PDF em "Fotos da visita", duas por linha. Escolha o lote e o pasto de cada uma. Até '+FG_MAX+' fotos. <b>Depois que gerar o PDF, elas saem do app</b> (a galeria do celular não é mexida).</div>';
+  var h='<div style="background:#f3f6f2;border-radius:10px;padding:10px;margin:0 0 12px"><div class="mini" style="margin-bottom:8px">Saem no PDF em "Fotos da visita", duas por linha. Escolha o lote e o pasto de cada uma. Até '+FG_MAX+' fotos. <b>Ficam aqui até apagar a visita (ou 30 dias)</b>: dá pra gerar o PDF quantas vezes quiser.</div>';
   h+=L.map(function(f){ return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><img src="'+urlDe(f.blob)+'" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none">'
     +'<div style="flex:1;display:flex;flex-direction:column;gap:5px"><div style="display:flex;gap:5px"><select onchange="selFG(\''+f.id+'\',\'lote\',this.value)" style="flex:1;padding:8px"><option value="">Lote…</option>'+LT.map(function(l){ return '<option'+(l.n===f.lote?' selected':'')+'>'+esc(l.n)+'</option>'; }).join('')+'</select>'
     +'<select onchange="selFG(\''+f.id+'\',\'pasto\',this.value)" style="flex:1;padding:8px"><option value="">Pasto…</option>'+PS.map(function(n){ return '<option'+(n===f.pasto?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select></div>'
@@ -682,6 +682,8 @@ async function selFG(id,campo,val){ var L=[]; Object.keys(FGC).forEach(function(
   f.leg=legDe(f); var c=Object.assign({},f); c.blob=await paraBuf(f.blob); await txF("readwrite",function(st){ st.put(c); }); if(campo==="lote") render(); }
 async function legFG(id,t){ var L=[]; Object.keys(FGC).forEach(function(k){ L=L.concat(FGC[k]); }); var f=L.filter(function(x){ return x.id===id; })[0]; if(!f) return; f.leg=String(t||"").trim();
   var c=Object.assign({},f); c.blob=await paraBuf(f.blob); await txF("readwrite",function(st){ st.put(c); }); }
+async function limparFotosVelhas(){ try{ var V={}, lim=Date.now()-30*864e5; visitas().forEach(function(x){ V[x.id]=x; });
+  var L=await txF("readonly",function(st){ return st.getAll(); }); for(var i=0;i<(L||[]).length;i++){ var f=L[i], vv=V[f.visita]; if(!vv||((vv.fim||vv.ini)<lim)){ var id=f.id; await txF("readwrite",function(st){ st.delete(id); }); } } }catch(e){} }
 async function apagarFG(vid){ try{ var L=await fotosG(vid); for(var i=0;i<L.length;i++){ var id=L[i].id; await txF("readwrite",function(st){ st.delete(id); }); } }catch(e){} FGC[vid]=[]; contarFG(vid,0); if(FG===vid) FG=null; if(ABA==="visita") render(); }
 async function tirarFG(vid,id){ if(!confirm("Tirar esta foto do relatório? (Ela continua na galeria do celular.)")) return; await txF("readwrite",function(st){ st.delete(id); }); FGC[vid]=await fotosG(vid); contarFG(vid,FGC[vid].length); render(); }
 function editarVisita(id){ EDV=EDV===id?null:id; render(); }
@@ -768,7 +770,7 @@ async function pdfVisita(id){
     +'  var a=document.createElement("a"); a.href=URL.createObjectURL(ARQ); a.download=NOME; document.body.appendChild(a); a.click(); a.remove(); }'
     +'window.addEventListener("load",function(){ setTimeout(gerar,300); });<\/script></body></html>';
   w.document.open(); w.document.write(html); w.document.close();
-  if(fgal) apagarFG(v.id);   /* gerou o PDF, acabou: a cópia das fotos sai do app (a galeria do celular não é mexida) */
+  /* v2.9.3: as fotos NÃO saem mais quando gera o PDF (dá pra gerar de novo). Saem quando apaga a visita ou depois de 30 dias. */
   try{ w.focus(); }catch(e){}
 }
 /* ===== MAPA DA FAZENDA (pastos) — embutido (Estrela/Canaã) + aba "Mapas" da planilha ===== */
@@ -981,7 +983,7 @@ window.addEventListener("online",function(){ carregarRemotas(); carregarMapas();
   var _qs=new URLSearchParams(location.search); if(_qs.get("ponto")){ verPonto(_qs); return; }
   (function(){ var va=visAtiva(); if(!va) return; var R=rotaVis(va), u=R[R.length-1]; if(u) autoFechar(va,u); })();
   fazAtual(); (function(){ var va=visAtiva(); if(va&&va.fazenda!==NOVA.fazenda) trocarFaz(NOVA.fazenda); })();
-  render(); sincronizar(); carregarRemotas(); carregarMapas();
+  render(); sincronizar(); carregarRemotas(); carregarMapas(); limparFotosVelhas();
   if("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw-campo.js",{scope:"./campo-gpl"}).catch(function(){});
 })();
 </script>

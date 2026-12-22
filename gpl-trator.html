@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.8";
+var VERSAO="v1.9";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -193,7 +193,8 @@ function gpsDesligar(){ try{ if(NATIVO&&BGEO&&WID&&WID!=="ligando") BGEO.removeW
 
 /* cada ponto do GPS */
 function ponto(lon,lat,acc,t){
-  if(!SESS) return; if(acc&&acc>60) return;
+  if(acc&&acc>60) return; AQUI=[+lon,+lat,Date.now()];
+  if(!SESS) return;
   var agora=+t||Date.now(), q=[+lon.toFixed(6),+lat.toFixed(6),agora];
   if(!naFazenda(lon,lat)){   /* fora da fazenda: não grava; se ficar fora, para de contar */
     if(!SESS.foraDesde) SESS.foraDesde=agora;
@@ -335,19 +336,30 @@ function trechosDe(tk){ var RT=lsG("gpl_tr_rota_"+tk)||{}, T=(RT.segs||[]).map(f
   if(SESS&&SESS.token===tk&&SESS.pts.length) T.push({ d:hoje(new Date(SESS.ini)), p:SESS.pts, vivo:true }); return T.filter(function(g){ return g.p.length>1; }); }
 function mapaDiaIn(tk){ var T=trechosDe(tk), DIAS=[]; T.forEach(function(g){ if(g.d&&DIAS.indexOf(g.d)<0) DIAS.push(g.d); }); DIAS.sort();
   var hj=hoje(new Date()), d=VDIA&&DIAS.indexOf(VDIA)>=0?VDIA:(DIAS.indexOf(hj)>=0?hj:DIAS[DIAS.length-1]);
-  if(!d) return '<div class="s" style="text-align:center;font-size:13px;padding:6px 0">O caminho de hoje aparece aqui quando começar.</div>';
+  var AQ=(AQUI&&Date.now()-AQUI[2]<600000&&naFazenda(AQUI[0],AQUI[1]))?AQUI:null;
+  if(!d&&!AQ) return '<div class="s" style="text-align:center;font-size:13px;padding:6px 0">O caminho de hoje aparece aqui quando começar.</div>';
+  if(!d) d=hj; if(d!==hj) AQ=null;
   var Tv=T.filter(function(g){ return g.d===d; }), P=[]; Tv.forEach(function(g){ P=P.concat(g.p); }); var km=0; Tv.forEach(function(g){ km+=kmDe(g.p); });
-  var cx=caixa(), X=[], Y=[]; P.forEach(function(q){ X.push(q[0]); Y.push(q[1]); }); if(cx){ X.push(cx.x0,cx.x1); Y.push(cx.y0,cx.y1); }
+  var cx=caixa(), X=[], Y=[]; P.forEach(function(q){ X.push(q[0]); Y.push(q[1]); }); if(AQ){ X.push(AQ[0]); Y.push(AQ[1]); } if(cx){ X.push(cx.x0,cx.x1); Y.push(cx.y0,cx.y1); }
   var x0=Math.min.apply(null,X), x1=Math.max.apply(null,X), y0=Math.min.apply(null,Y), y1=Math.max.apply(null,Y), k=Math.cos((y0+y1)/2*Math.PI/180), W=320, sc=(W-20)/(((x1-x0)*k)||1e-6), H=Math.round(((y1-y0)||1e-6)*sc+20);
   var xy=function(q){ return (10+(q[0]-x0)*k*sc).toFixed(1)+","+(H-10-(q[1]-y0)*sc).toFixed(1); }, g="";
   areas().forEach(function(z){ g+='<polygon points="'+z.c.map(xy).join(" ")+'" fill="'+(z.t==="f"?"#eef3e8":(z.n==="Praça"?"#f2c46b":"#c9e2b4"))+'" stroke="#fff" stroke-width="1.2"/>'; });
   areas().forEach(function(z){ if(!/^Pasto/.test(z.n||"")) return; var a=0,b=0; z.c.forEach(function(q){ var t=xy(q).split(","); a+=+t[0]; b+=+t[1]; }); g+='<text x="'+(a/z.c.length).toFixed(0)+'" y="'+(b/z.c.length).toFixed(0)+'" font-size="11" font-weight="800" fill="#1f4d2a" text-anchor="middle">'+esc(z.n)+'</text>'; });
   Tv.forEach(function(t){ var p=t.p.map(xy); g+='<polyline points="'+p.join(" ")+'" fill="none" stroke="#1d4f91" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
-    var u=p[p.length-1].split(","); if(t.vivo) g+='<circle cx="'+u[0]+'" cy="'+u[1]+'" r="6" fill="#2E7D32" stroke="#fff" stroke-width="2"/>'; });
+    var u=p[p.length-1].split(","); if(t.vivo&&!AQ) g+='<circle cx="'+u[0]+'" cy="'+u[1]+'" r="6" fill="#2E7D32" stroke="#fff" stroke-width="2"/>'; });
+  if(AQ){ var a=xy(AQ).split(","); g+='<circle cx="'+a[0]+'" cy="'+a[1]+'" r="16" fill="#1a73e8" opacity=".18"><animate attributeName="r" values="9;18;9" dur="2s" repeatCount="indefinite"/></circle><circle cx="'+a[0]+'" cy="'+a[1]+'" r="7" fill="#1a73e8" stroke="#fff" stroke-width="2.5"/>'
+    +'<text x="'+a[0]+'" y="'+(a[1]-14)+'" font-size="12" font-weight="800" fill="#0b3d91" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Você</text>'; }
+  var ondeTxt=AQ?(function(){ var z=pastoEm(AQ[0],AQ[1]); return '<div style="font:700 14px Inter,Arial;color:#0b3d91;margin:0 0 6px">📍 Você está '+(z?'no '+esc(z):'aqui')+'</div>'; })():'';
   var br=function(x){ return x.substring(8,10)+"/"+x.substring(5,7); };
   var chips=DIAS.length>1?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+DIAS.slice(-7).map(function(x){ return '<button onclick="VDIA=\''+x+'\';render()" style="padding:8px 12px;border-radius:10px;border:2px solid '+(x===d?'#2E7D32':'#dfe6dc')+';background:'+(x===d?'#e8f3e5':'#fff')+';font:800 14px Inter,Arial;color:#123d1d">'+(x===hj?'Hoje':br(x))+'</button>'; }).join("")+'</div>':'';
-  return chips+'<div style="font:800 15px Inter,Arial;color:#123d1d;margin-bottom:6px">'+(d===hj?'Hoje':'Dia '+br(d))+' · '+km.toFixed(1).replace(".",",")+' km</div><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;background:#f3f6f2;border-radius:12px">'+g+'</svg>'; }
-function mapaDia(tk){ return tk?'<div class="c" id="mapadia" style="padding:12px">'+mapaDiaIn(tk)+'</div>':''; }
+  return chips+'<div style="font:800 15px Inter,Arial;color:#123d1d;margin-bottom:6px">'+(d===hj?'Hoje':'Dia '+br(d))+' · '+km.toFixed(1).replace(".",",")+' km</div>'+ondeTxt+'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;background:#f3f6f2;border-radius:12px">'+g+'</svg>'; }
+/* v1.9: "você está aqui" — sem trabalhar, pega a posição sozinho a cada 30 s enquanto a tela está aberta */
+var AQUI=null, AQUI_BUSCA=0;
+function buscarAqui(){ if(SESS||!navigator.geolocation||Date.now()-AQUI_BUSCA<30000) return; AQUI_BUSCA=Date.now();
+  try{ navigator.geolocation.getCurrentPosition(function(p){ if(p.coords.accuracy>80) return; AQUI=[p.coords.longitude,p.coords.latitude,Date.now()];
+    var m=$("mapadia"); if(m&&!SESS&&TELA==="inicio") m.innerHTML=mapaDiaIn(m.getAttribute("data-tk")); },function(){},{ enableHighAccuracy:true, maximumAge:20000, timeout:20000 }); }catch(e){} }
+setInterval(function(){ if(!SESS&&TELA==="inicio"&&$("mapadia")) buscarAqui(); },30000);
+function mapaDia(tk){ if(tk) setTimeout(buscarAqui,300); return tk?'<div class="c" id="mapadia" data-tk="'+esc(tk)+'" style="padding:12px">'+mapaDiaIn(tk)+'</div>':''; }
 function avisoAtualizar(){ return (APP_LOCAL&&ATUALIZOU)?'<div class="aviso" style="text-align:center;font-size:14px">Tem versão nova do app<button class="btn" style="background:#854F0B;margin:8px 0 0" onclick="location.reload()">ATUALIZAR</button></div>':''; }
 function telaInicio(){
   if(SESS) return avisoAtualizar()+trabHTML();

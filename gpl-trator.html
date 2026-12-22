@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.7";
+var VERSAO="v1.8";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -325,9 +325,29 @@ function trabHTML(){ var S=SESS;
     +'<div class="s" style="font-size:15px;margin-top:6px">Desde '+hhmm(S.ini)+' · <span id="onde">'+esc(ondeTxt())+'</span></div>'
     +'<div class="s" style="margin-top:4px">'+esc(S.titulo)+'</div></div>'
     +'<button class="grande parei" onclick="pararHoje()">PAREI</button>'
-    +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Pode guardar o celular.</div>'
+    +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Pode guardar o celular.</div>'+mapaDia(S.token)
     +(GPS_ERR===1&&NATIVO?'<button class="btn o" onclick="try{BGEO.openSettings()}catch(e){}">Liberar o GPS</button>':''); }
-function atualizarTrab(){ if(!SESS||!$("trab")) return; var e=$("onde"); if(e) e.textContent=ondeTxt(); }
+function atualizarTrab(){ if(!SESS||!$("trab")) return; var e=$("onde"); if(e) e.textContent=ondeTxt(); var m=$("mapadia"); if(m&&(!VDIA||VDIA===hoje(new Date()))) m.innerHTML=mapaDiaIn(SESS.token); }
+/* v1.8: mapa do dia na tela do tratorista — abre no dia de hoje; tocando numa data anterior mostra o trajeto daquele dia (tudo guardado no celular, funciona sem internet) */
+var VDIA=null;
+function kmDe(P){ var L=0; for(var i=1;i<P.length;i++){ var a=P[i-1], b=P[i], la=a[1]*Math.PI/180, dx=(b[0]-a[0])*111320*Math.cos(la), dy=(b[1]-a[1])*110574, d=Math.sqrt(dx*dx+dy*dy); if(d<300) L+=d; } return L/1000; }
+function trechosDe(tk){ var RT=lsG("gpl_tr_rota_"+tk)||{}, T=(RT.segs||[]).map(function(g){ return { d:g.d||"", p:g.p||[] }; });
+  if(SESS&&SESS.token===tk&&SESS.pts.length) T.push({ d:hoje(new Date(SESS.ini)), p:SESS.pts, vivo:true }); return T.filter(function(g){ return g.p.length>1; }); }
+function mapaDiaIn(tk){ var T=trechosDe(tk), DIAS=[]; T.forEach(function(g){ if(g.d&&DIAS.indexOf(g.d)<0) DIAS.push(g.d); }); DIAS.sort();
+  var hj=hoje(new Date()), d=VDIA&&DIAS.indexOf(VDIA)>=0?VDIA:(DIAS.indexOf(hj)>=0?hj:DIAS[DIAS.length-1]);
+  if(!d) return '<div class="s" style="text-align:center;font-size:13px;padding:6px 0">O caminho de hoje aparece aqui quando começar.</div>';
+  var Tv=T.filter(function(g){ return g.d===d; }), P=[]; Tv.forEach(function(g){ P=P.concat(g.p); }); var km=0; Tv.forEach(function(g){ km+=kmDe(g.p); });
+  var cx=caixa(), X=[], Y=[]; P.forEach(function(q){ X.push(q[0]); Y.push(q[1]); }); if(cx){ X.push(cx.x0,cx.x1); Y.push(cx.y0,cx.y1); }
+  var x0=Math.min.apply(null,X), x1=Math.max.apply(null,X), y0=Math.min.apply(null,Y), y1=Math.max.apply(null,Y), k=Math.cos((y0+y1)/2*Math.PI/180), W=320, sc=(W-20)/(((x1-x0)*k)||1e-6), H=Math.round(((y1-y0)||1e-6)*sc+20);
+  var xy=function(q){ return (10+(q[0]-x0)*k*sc).toFixed(1)+","+(H-10-(q[1]-y0)*sc).toFixed(1); }, g="";
+  areas().forEach(function(z){ g+='<polygon points="'+z.c.map(xy).join(" ")+'" fill="'+(z.t==="f"?"#eef3e8":(z.n==="Praça"?"#f2c46b":"#c9e2b4"))+'" stroke="#fff" stroke-width="1.2"/>'; });
+  areas().forEach(function(z){ if(!/^Pasto/.test(z.n||"")) return; var a=0,b=0; z.c.forEach(function(q){ var t=xy(q).split(","); a+=+t[0]; b+=+t[1]; }); g+='<text x="'+(a/z.c.length).toFixed(0)+'" y="'+(b/z.c.length).toFixed(0)+'" font-size="11" font-weight="800" fill="#1f4d2a" text-anchor="middle">'+esc(z.n)+'</text>'; });
+  Tv.forEach(function(t){ var p=t.p.map(xy); g+='<polyline points="'+p.join(" ")+'" fill="none" stroke="#1d4f91" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    var u=p[p.length-1].split(","); if(t.vivo) g+='<circle cx="'+u[0]+'" cy="'+u[1]+'" r="6" fill="#2E7D32" stroke="#fff" stroke-width="2"/>'; });
+  var br=function(x){ return x.substring(8,10)+"/"+x.substring(5,7); };
+  var chips=DIAS.length>1?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+DIAS.slice(-7).map(function(x){ return '<button onclick="VDIA=\''+x+'\';render()" style="padding:8px 12px;border-radius:10px;border:2px solid '+(x===d?'#2E7D32':'#dfe6dc')+';background:'+(x===d?'#e8f3e5':'#fff')+';font:800 14px Inter,Arial;color:#123d1d">'+(x===hj?'Hoje':br(x))+'</button>'; }).join("")+'</div>':'';
+  return chips+'<div style="font:800 15px Inter,Arial;color:#123d1d;margin-bottom:6px">'+(d===hj?'Hoje':'Dia '+br(d))+' · '+km.toFixed(1).replace(".",",")+' km</div><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;background:#f3f6f2;border-radius:12px">'+g+'</svg>'; }
+function mapaDia(tk){ return tk?'<div class="c" id="mapadia" style="padding:12px">'+mapaDiaIn(tk)+'</div>':''; }
 function avisoAtualizar(){ return (APP_LOCAL&&ATUALIZOU)?'<div class="aviso" style="text-align:center;font-size:14px">Tem versão nova do app<button class="btn" style="background:#854F0B;margin:8px 0 0" onclick="location.reload()">ATUALIZAR</button></div>':''; }
 function telaInicio(){
   if(SESS) return avisoAtualizar()+trabHTML();
@@ -336,7 +356,7 @@ function telaInicio(){
   return avisoAtualizar()+(F.aviso?'<div class="aviso" style="text-align:center;font-size:15px">'+esc(F.aviso)+'</div>':'')
     +'<div class="s" style="text-align:center;font-size:15px;margin:10px 0 14px">'+esc(servTitulo(s))+'</div>'
     +'<button class="grande" onclick="iniciar()">COMECEI</button>'
-    +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Toque quando ligar o trator.</div>'; }
+    +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Toque quando ligar o trator.</div>'+mapaDia(String(s.Token)); }
 function telaLink(){
   return '<div class="c"><div class="h">Primeira vez neste aplicativo</div><div class="s" style="font-size:14px;margin-bottom:10px">Cole aqui o link que o Rogério mandou no WhatsApp.</div>'
     +'<input id="lnk" placeholder="https://gestaopecuarialucrativa.com.br/gpl-trator.html?o=…" onkeydown="if(event.key===\'Enter\') salvarLink()"><button class="btn" onclick="salvarLink()">Entrar</button><div class="msg" id="msg"></div></div>'; }

@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.10";
+var VERSAO="v1.11";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -298,6 +298,9 @@ async function avisosAgendar(){ var L=LN(); if(!L||!CONTA) return; await avisosP
     var a7=new Date(d); a7.setHours(7,0,0,0);
     var jaHoje=(k===0)&&(SESS||(lsG("gpl_tr_ontem")&&new Date(lsG("gpl_tr_ontem").fim).toDateString()===d.toDateString()));
     if(a7>agora&&!jaHoje) N.push({ id:(ds%1000000)*10+1, title:"GPL Trator", body:"Bom dia! Toque aqui pra começar.", schedule:{ at:a7, allowWhileIdle:true } });
+    /* v1.11: 12h30 lembra de ligar de novo depois do almoço (não avisa se ele já está trabalhando) */
+    var a12=new Date(d); a12.setHours(12,30,0,0);
+    if(a12>agora&&!(k===0&&SESS)) N.push({ id:(ds%1000000)*10+2, title:"GPL Trator", body:"Voltou do almoço? Toque aqui e aperte COMECEI.", schedule:{ at:a12, allowWhileIdle:true } });
   }
   if(N.length) try{ await L.schedule({ notifications:N }); }catch(e){}
 }

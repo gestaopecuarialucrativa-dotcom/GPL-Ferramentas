@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.9";
+var VERSAO="v1.10";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -360,7 +360,7 @@ function buscarAqui(){ if(SESS||!navigator.geolocation||Date.now()-AQUI_BUSCA<30
     var m=$("mapadia"); if(m&&!SESS&&TELA==="inicio") m.innerHTML=mapaDiaIn(m.getAttribute("data-tk")); },function(){},{ enableHighAccuracy:true, maximumAge:20000, timeout:20000 }); }catch(e){} }
 setInterval(function(){ if(!SESS&&TELA==="inicio"&&$("mapadia")) buscarAqui(); },30000);
 function mapaDia(tk){ if(tk) setTimeout(buscarAqui,300); return tk?'<div class="c" id="mapadia" data-tk="'+esc(tk)+'" style="padding:12px">'+mapaDiaIn(tk)+'</div>':''; }
-function avisoAtualizar(){ return (APP_LOCAL&&ATUALIZOU)?'<div class="aviso" style="text-align:center;font-size:14px">Tem versão nova do app<button class="btn" style="background:#854F0B;margin:8px 0 0" onclick="location.reload()">ATUALIZAR</button></div>':''; }
+function avisoAtualizar(){ return (APP_LOCAL&&ATUALIZOU&&SESS)?'<div class="aviso" style="text-align:center;font-size:14px">Tem versão nova do app. Ela entra sozinha quando você tocar em PAREI.<button class="btn" style="background:#854F0B;margin:8px 0 0" onclick="location.reload()">ATUALIZAR</button></div>':''; }
 function telaInicio(){
   if(SESS) return avisoAtualizar()+trabHTML();
   var s=servicoAtual();
@@ -377,7 +377,10 @@ function salvarLink(){ var v=($("lnk").value||"").trim(), o=v.match(/[?&]o=([^&\
   lsS("gpl_tr_conta",{ o:decodeURIComponent(o[1]), a:decodeURIComponent(a[1]), f:f?decodeURIComponent(f[1]):"" }); location.href=location.pathname; }
 function rodape(){ return '<div style="text-align:center;font-size:11px;color:#9aa59a;margin:18px 0 6px"><span onclick="toqueVersao()" style="padding:8px 6px">'+VERSAO+'</span>'+(TESTE?' · <b style="color:#854F0B">MODO TESTE</b>':'')+' · '+(NATIVO?(acharGPS()?'aplicativo':'aplicativo sem GPS'):'pelo navegador')
   +(FILA.length?' · '+FILA.length+' guardado'+(SINC_ERRO?' ('+esc(SINC_ERRO)+')':''):'')+'</div>'; }
+var RECARREGANDO=false;
 function render(){ limparURLs();
+  /* v1.10: versão nova baixada e ele não está trabalhando → atualiza sozinho (no meio do serviço espera o PAREI) */
+  if(APP_LOCAL&&ATUALIZOU&&!SESS&&!RECARREGANDO){ RECARREGANDO=true; setTimeout(function(){ if(!SESS) location.reload(); else RECARREGANDO=false; },1500); }
   var mk=mapaKey(); $("kick").textContent=(NOMES[mk]||"GPL")+" · trator";
   $("ola").textContent=LISTA.nome?"Olá, "+String(LISTA.nome).split(" ")[0]:"GPL Trator";
   var st=$("st"); st.style.display=FILA.length?"":"none"; st.className="st off"; st.textContent=FILA.length?"guardado, manda quando pegar sinal":"";

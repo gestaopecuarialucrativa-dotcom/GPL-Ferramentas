@@ -1812,6 +1812,12 @@ function lerComprovante(txt){
     var me = txt.match(/Estabelecime(?:nto)?\s*(?:\n\s*nto)?\s*[—–-]?\s*([^\n]{3,60})/i);
     if(me && !/^nto$/i.test(me[1].trim())) r.favorecido = me[1].trim();
   }
+  // maquininha na frente do nome: "MP *CASADEKAUAN" (Mercado Pago), "PAG*", "IFD*" etc.
+  r.favorecido = r.favorecido.replace(/^(mp|mercpago|pag|pg|pgs|ifd|iz|sumup|ton|stone)\s*\*\s*/i,'').trim();
+  // compra no cartão do Nubank: banco e o código da transação (para não lançar duas vezes)
+  if(!r.banco && /nu pagamentos/i.test(txt) && /compra no (d[eé]bito|cr[eé]dito)/i.test(txt)) r.banco='Nubank';
+  var mc = txt.replace(/\s+/g,'').match(/IDdatransa[cç][aã]o:?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+  if(mc && !r.idPix) r.idCartao = mc[1].toLowerCase();
   r.raw = txt;
   return r;
 }
@@ -2477,7 +2483,7 @@ function acharParecido(valor,dataISO,fav){
 
 function abrirComprovante(txt){
   var r=lerComprovante(txt);
-  r.imp=r.idPix?('pix:'+r.idPix):'';
+  r.imp=r.idPix?('pix:'+r.idPix):r.idCartao?('cartao:'+r.idCartao):'';
   montarComp(r);
 }
 function montarComp(r){

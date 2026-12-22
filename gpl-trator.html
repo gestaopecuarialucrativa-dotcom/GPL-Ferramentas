@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.12";
+var VERSAO="v1.13";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -238,7 +238,7 @@ async function fecharDia(motivo,auto){
   if(S.pts.length>1){   /* o sistema guarda 1 caminho por serviço: manda o caminho de todos os dias desse serviço juntos */
     /* v1.7: cada trecho (COMECEI→PAREI) fica separado e marcado com o dia, pra no sistema cada dia ter sua cor e não embolar */
     var RT=lsG("gpl_tr_rota_"+S.token)||{ segs:[], km:0, min:0, ini:hhmm(S.ini) };
-    if(!RT.segs){ RT.segs=(RT.pts&&RT.pts.length>1)?[{ d:"", p:RT.pts }]:[]; delete RT.pts; }
+    rtMigrar(RT,S.token);
     RT.segs.push({ d:quandoLocal(S.ini).substring(0,10), p:afinar(S.pts,3000) }); RT.km=+(RT.km+dados.km).toFixed(2); RT.min+=dados.min; lsS("gpl_tr_rota_"+S.token,RT);
     await porNaFila({ id:novoId("r"), tipo:"rota", token:S.token, dia:S.id, dados:{ km:RT.km, min:RT.min, ini:RT.ini, fim:hhmm(Date.now()), coords:segsTxt(RT.segs,2000), paradas:"" } }); }
   lsS("gpl_tr_ontem",{ titulo:S.titulo, km:dados.km, min:dados.min, pastos:dados.pastos, motivo:motivo, fim:Date.now(), token:S.token });
@@ -338,7 +338,10 @@ function atualizarTrab(){ if(!SESS||!$("trab")) return; var e=$("onde"); if(e) e
 /* v1.8: mapa do dia na tela do tratorista — abre no dia de hoje; tocando numa data anterior mostra o trajeto daquele dia (tudo guardado no celular, funciona sem internet) */
 var VDIA=null;
 function kmDe(P){ var L=0; for(var i=1;i<P.length;i++){ var a=P[i-1], b=P[i], la=a[1]*Math.PI/180, dx=(b[0]-a[0])*111320*Math.cos(la), dy=(b[1]-a[1])*110574, d=Math.sqrt(dx*dx+dy*dy); if(d<300) L+=d; } return L/1000; }
-function trechosDe(tk){ var RT=lsG("gpl_tr_rota_"+tk)||{}, T=(RT.segs||[]).map(function(g){ return { d:g.d||"", p:g.p||[] }; });
+/* v1.13: caminho guardado por versão antiga (sem dia) ganha o dia do último PAREI desse serviço */
+function rtMigrar(RT,tk){ if(RT.segs) return RT; var o=lsG("gpl_tr_ontem"), d=(o&&o.fim&&String(o.token)===String(tk))?hoje(new Date(o.fim)):"";
+  RT.segs=(RT.pts&&RT.pts.length>1)?[{ d:d, p:RT.pts }]:[]; delete RT.pts; return RT; }
+function trechosDe(tk){ var RT=rtMigrar(lsG("gpl_tr_rota_"+tk)||{},tk), T=(RT.segs||[]).map(function(g){ return { d:g.d||"", p:g.p||[] }; });
   if(SESS&&SESS.token===tk&&SESS.pts.length) T.push({ d:hoje(new Date(SESS.ini)), p:SESS.pts, vivo:true }); return T.filter(function(g){ return g.p.length>1; }); }
 function mapaDiaIn(tk){ var T=trechosDe(tk), DIAS=[]; T.forEach(function(g){ if(g.d&&DIAS.indexOf(g.d)<0) DIAS.push(g.d); }); DIAS.sort();
   var hj=hoje(new Date()), d=VDIA&&DIAS.indexOf(VDIA)>=0?VDIA:(DIAS.indexOf(hj)>=0?hj:DIAS[DIAS.length-1]);

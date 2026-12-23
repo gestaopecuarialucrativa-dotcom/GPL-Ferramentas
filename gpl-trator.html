@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.13";
+var VERSAO="v1.14";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -246,7 +246,17 @@ async function fecharDia(motivo,auto){
   if(auto) notificar("GPL Trator parou de gravar", (motivo?motivo.charAt(0).toUpperCase()+motivo.slice(1)+". ":"")+"Se ainda está trabalhando, toque em COMECEI.");
 }
 function pararAuto(motivo){ fecharDia(motivo,true).then(function(){ ir("inicio"); }); }
-async function pararHoje(){ if(!confirm("Parar de gravar agora?")) return; await fecharDia("tocou em PAREI",false); ir("inicio"); }
+/* v1.14: confirmação grande e clara antes de parar (o botão de continuar é o maior, pra não parar sem querer) */
+function pararHoje(){ if(document.getElementById("cfparar")) return; var d=document.createElement("div"); d.id="cfparar";
+  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px";
+  d.innerHTML='<div style="background:#fff;border-radius:22px;padding:22px 18px;max-width:420px;width:100%;text-align:center;font-family:Inter,Arial">'
+    +'<div style="font:800 24px Inter,Arial;color:#1b3d22;line-height:1.25">Vai parar o serviço?</div>'
+    +'<div style="font-size:17px;color:#444;margin:10px 0 20px;line-height:1.4">Se tocar em <b>SIM, PAREI</b>, o app para de gravar o caminho.</div>'
+    +'<button id="cf-nao" style="display:block;width:100%;border:0;border-radius:18px;background:#2E7D32;color:#fff;font:800 24px Inter,Arial;padding:24px 10px;margin-bottom:14px">NÃO, CONTINUAR</button>'
+    +'<button id="cf-sim" style="display:block;width:100%;border:3px solid #854F0B;border-radius:18px;background:#fff;color:#854F0B;font:800 20px Inter,Arial;padding:16px 10px">SIM, PAREI</button></div>';
+  document.body.appendChild(d);
+  document.getElementById("cf-nao").onclick=function(){ d.remove(); };
+  document.getElementById("cf-sim").onclick=async function(){ d.remove(); await fecharDia("tocou em PAREI",false); ir("inicio"); }; }
 async function terminar(){
   var tk=F.token||(SESS&&SESS.token), s=servicoDe(tk), h=nIn($("horf")&&$("horf").value), hi=F.hor_ini||0;
   if(isNaN(h)||h<=0){ msg("Digite o horímetro final.",true); return; }

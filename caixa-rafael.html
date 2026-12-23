@@ -329,7 +329,7 @@ function htmlItens(sem){
   itens.forEach(function(it){
     var dia = it.dataISO ? isoParaCurto(it.dataISO) : 'Sem data';
     if(dia !== diaAtual){ diaAtual = dia; h += '<div class="dia-h">'+dia+'</div>'; }
-    h += '<div class="it"><span class="it-d">'+esc(it.desc)+(it.obs||txtQtd(it)?'<span class="it-o">'+esc([txtQtd(it),it.obs].filter(Boolean).join(' · '))+'</span>':'')+(it.cc?'<span class="it-cc">'+esc(nomeCC(it.cc))+'</span>':'')+'</span><span class="it-v">'+fmtBRL(it.valor)+'</span></div>';
+    h += '<div class="it"><span class="it-d">'+esc(it.desc)+(it.faz==='Canaã'?'<span class="it-cc" style="background:#FFF4D6;color:#7A5200;margin-left:6px">Canaã</span>':'')+(it.obs||txtQtd(it)?'<span class="it-o">'+esc([txtQtd(it),it.obs].filter(Boolean).join(' · '))+'</span>':'')+(it.cc?'<span class="it-cc">'+esc(nomeCC(it.cc))+'</span>':'')+'</span><span class="it-v">'+fmtBRL(it.valor)+'</span></div>';
   });
   if(!h) h = '<div class="sem-vazio">'+(termo ? 'Nada encontrado para "'+esc(buscas[sem.id])+'"' : 'Nenhum item ainda')+'</div>';
   return h;

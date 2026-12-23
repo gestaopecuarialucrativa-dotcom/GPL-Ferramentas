@@ -87,6 +87,8 @@ body{font-family:Arial,'Segoe UI',Roboto,system-ui,sans-serif;background:var(--b
 .item-corpo{flex:1;min-width:0}
 .item-desc{font-size:12px;color:var(--text);line-height:1.3}
 .item-data-tag{font-size:10px;color:var(--fraco);margin-top:1px}
+.tag-faz{display:inline-block;background:#FFF4D6;color:#7A5200;border-radius:6px;padding:0 6px;font-size:10px;font-weight:700;margin-right:4px}
+.input-faz-item{flex-shrink:0;padding:6px 6px;border:1px solid var(--line);border-radius:8px;font-size:11px;background:#fff;color:var(--text)}
 .item-val{font-size:12px;font-weight:700;color:var(--red);white-space:nowrap}
 .item-desc.editavel,.item-val.editavel{cursor:text;border-radius:4px;padding:1px 4px;margin:-1px -4px;transition:background .12s;outline:none}
 .item-desc.editavel:hover,.item-val.editavel:hover{background:#f0f4f0}
@@ -916,6 +918,7 @@ function criarCard(sem,idx,podeSerValidada){
     '<button class="btn-add" title="Adicionar despesa" onclick="adicionarItem(\''+sem.id+'\')">'+ICO_MAIS+'</button>'+
     '</div>'+
     '<div class="form-linha2">'+
+    '<select class="input-faz-item" id="fazi-'+sem.id+'" title="Fazenda"><option>Estrela</option><option>Canaã</option></select>'+
     '<span class="data-item-label">Data:</span>'+
     '<input class="input-data-item" type="date" id="datai-'+sem.id+'">'+
     '<input class="input-obs-item" type="text" placeholder="Observação (opcional)" id="obsi-'+sem.id+'" onkeydown="enterItem(event,\''+sem.id+'\')">'+
@@ -974,7 +977,8 @@ function renderItens(lista,sem){
     temAlgo=true;
     var row=document.createElement('div');
     row.className='item-row';
-    var dataTag=it.obs||txtQtd(it)?'<div class="item-data-tag">'+esc([txtQtd(it),it.obs].filter(Boolean).join(' · '))+'</div>':'';
+    var tagFaz=fazItem(it)==='Canaã'?'<span class="tag-faz">Canaã</span>':'';
+    var dataTag=it.obs||txtQtd(it)||tagFaz?'<div class="item-data-tag">'+tagFaz+esc([txtQtd(it),it.obs].filter(Boolean).join(' · '))+'</div>':'';
     var dtBloco='';
     if(it.dataISO){ var pd=String(it.dataISO).split('-'); dtBloco='<b>'+pd[2]+'</b>'+(MESES_CURTOS[parseInt(pd[1],10)-1]||''); }
     var marcado=!!MARCAS_INT[it.id];
@@ -1107,12 +1111,13 @@ function adicionarItem(semId){
   if(valor<=0){vEl.focus();return;}
   var sem=getSem(semId); if(!sem)return;
   if(!sem.itens)sem.itens=[];
-  var item={id:gerarId(),desc:desc,valor:valor};
+  var fazEl=document.getElementById('fazi-'+semId);
+  var item={id:gerarId(),desc:desc,valor:valor,faz:fazEl&&fazEl.value==='Canaã'?'Canaã':'Estrela'};
   if(dataEl&&dataEl.value)item.dataISO=dataEl.value;
   if(obsEl&&obsEl.value.trim())item.obs=obsEl.value.trim();
   if(PRODS.length)aplicarProd(item,desc);
   sem.itens.push(item);
-  dEl.value='';vEl.value='';if(dataEl)dataEl.value='';if(obsEl)obsEl.value='';dEl.focus();
+  dEl.value='';vEl.value='';if(dataEl)dataEl.value='';if(obsEl)obsEl.value='';if(fazEl)fazEl.value='Estrela';dEl.focus();
   salvarEstado();
   if(!PRODS.length)salvarCategoriaSheets(desc); // com a lista do Inttegra, não cria nome solto
   atualizarAutocomplete(); renderTudo();
@@ -1543,6 +1548,7 @@ function gerarPreview(sems){
       sem.itens.forEach(function(it){
         var partes=[];
         if(it.dataISO)partes.push(isoParaCurto(it.dataISO));
+        if(fazItem(it)==='Canaã')partes.push('<b>Canaã</b>');
         if(txtQtd(it))partes.push(txtQtd(it));
         if(it.obs)partes.push(esc(it.obs));
         var dataTag=partes.length?'<span class="pdf-item-data">'+partes.join(' · ')+'</span>':'';
@@ -1970,6 +1976,7 @@ function salvarProdItem(){
     if(!qn){ avisoInt('Digite a quantidade'); document.getElementById('qtdEdit').focus(); return; }
     var pv=pkValor(); if(!pv) return;
     if(qn===1) delete i2.qtd; else i2.qtd=qn;
+    i2.faz=prodItem.faz==='Canaã'?'Canaã':'Estrela';
     var velho=String(i2.fav||'').trim(), obs=String(i2.obs||'');
     if(nome!==velho){
       if(velho&&obs.indexOf('Pix · '+velho)>=0) obs=obs.replace('Pix · '+velho,'Pix · '+nome);
@@ -2001,10 +2008,11 @@ function linhaCC(it,semId){
 // editar fornecedor e produto de um item da semana
 function abrirEditItem(semId,itemId){
   var sem=getSem(semId), it=sem&&(sem.itens||[]).filter(function(x){ return x.id===itemId; })[0]; if(!it) return;
-  prodItem={sem:semId,id:itemId,editar:true};
+  prodItem={sem:semId,id:itemId,editar:true,faz:fazItem(it)};
   document.getElementById('compCorpo').innerHTML=''; // só pode existir um seletor de produto na tela
   document.getElementById('prodTitulo').textContent='Editar';
   document.getElementById('prodCorpo').innerHTML='<div class="comp-linha" style="margin:0">'+(it.dataISO?isoParaExibicao(it.dataISO)+' · ':'')+fmtBRL(it.valor)+'</div>'+
+    '<div class="comp-box"><div class="comp-lb">Fazenda</div>'+segFaz('fazEdit',fazItem(it),'editFaz')+'</div>'+
     '<div class="comp-box"><div class="comp-lb">Fornecedor</div><input class="comp-in'+(it.fav?'':' destaque')+'" id="favEdit" type="text" autocomplete="off" placeholder="Quem recebeu. Ex.: Casa da Roça" value="'+escA(it.fav||'')+'"></div>'+pkHtml()+
     '<div class="comp-box"><div class="comp-lb">Quantidade</div><input class="comp-in" id="qtdEdit" type="text" inputmode="decimal" value="'+fmtQtd(it.qtd||1)+'" onfocus="this.select()"></div>';
   pkIniciar(it.desc,it.cc===undefined?'':it.cc);
@@ -2196,6 +2204,11 @@ function fkValorFinal(){
 }
 
 // ── quantidade: o Inttegra pede quantidade e valor de cada; o total tem que ser o do comprovante ──
+function fazItem(it){ return it&&it.faz==='Canaã'?'Canaã':'Estrela'; } // sem fazenda = Estrela (antes só tinha uma)
+function segFaz(id,atual,fn){ return '<div class="comp-seg" id="'+id+'">'+FAZ_INT.map(function(f){ return '<button type="button" data-f="'+f+'" class="'+(f===atual?'on':'')+'" onclick="'+fn+'(\''+f+'\')">'+f+'</button>'; }).join('')+'</div>'; }
+function marcarSegFaz(id,f){ var b=document.querySelectorAll('#'+id+' button'); for(var i=0;i<b.length;i++) b[i].classList.toggle('on',b[i].getAttribute('data-f')===f); }
+function compFaz(f){ if(compAtual) compAtual.faz=f; marcarSegFaz('compFaz',f); }
+function editFaz(f){ if(prodItem) prodItem.faz=f; marcarSegFaz('fazEdit',f); }
 function txtQtd(it){ var q=Number(it&&it.qtd)||1; return q!==1?fmtQtd(q)+' × '+fmtNum(Math.round((parseFloat(it.valor)||0)/q*100)/100):''; }
 function lerQtdTxt(v){ var q=Math.round(parseFloat(String(v||'').replace(/\./g,'').replace(',','.'))*1000)/1000; return q>0&&q<1e6?q:0; }
 function fmtQtd(q){ q=Number(q)||1; return String(Math.round(q*1000)/1000).replace('.',','); }
@@ -2501,6 +2514,8 @@ function montarComp(r){
   h+='<div class="so-int" style="margin-top:12px"><div class="comp-lb">Tipo de documento</div><div class="comp-seg" id="compDoc">'+
      ['Recibo','Nota fiscal'].map(function(d){ return '<button data-d="'+d+'" onclick="fkDoc(\''+d+'\')">'+d+'</button>'; }).join('')+'</div></div>';
   h+='<div class="comp-box so-int" id="fkBox"></div>';
+  compAtual.faz='Estrela';
+  h+='<div class="comp-box so-caixa so-desp"><div class="comp-lb">Fazenda</div>'+segFaz('compFaz','Estrela','compFaz')+'</div>';
   h+='<div class="comp-box so-caixa so-desp"><div class="comp-lb">Fornecedor</div>'+
      '<input class="comp-in" id="compFav" type="text" value="'+escA(r.favorecido)+'" placeholder="Nome de quem recebeu" oninput="checarComp()"></div>';
   h+=pkHtml();
@@ -2698,12 +2713,13 @@ function confirmarComp(){
       else {
       var obsItem=(obsC?obsC+' · ':'')+'Pix · '+fav+(banco?' · '+banco:'');
       var resto=Math.round((valor-extras.reduce(function(s,x){ return s+x.valor; },0))*100)/100;
-      var item={id:gerarId(),desc:desc,valor:resto,dataISO:data,obs:obsItem,fav:fav,cc:prod.cc};
+      var faz=compAtual.faz==='Canaã'?'Canaã':'Estrela';
+      var item={id:gerarId(),desc:desc,valor:resto,dataISO:data,obs:obsItem,fav:fav,cc:prod.cc,faz:faz};
       if(imp) item.imp=imp;
       if(MPQ1!==1) item.qtd=MPQ1;
       sem.itens.push(item);
       // os outros produtos do mesmo comprovante: uma linha cada
-      extras.forEach(function(x){ var e={id:gerarId(),desc:x.nome,valor:x.valor,dataISO:data,obs:obsItem,fav:fav,cc:x.cc,parteDe:imp||''}; if(x.qtd!==1) e.qtd=x.qtd; sem.itens.push(e); });
+      extras.forEach(function(x){ var e={id:gerarId(),desc:x.nome,valor:x.valor,dataISO:data,obs:obsItem,fav:fav,cc:x.cc,parteDe:imp||'',faz:faz}; if(x.qtd!==1) e.qtd=x.qtd; sem.itens.push(e); });
       }
       btn.textContent='Salvando...';
       setSyncStatus('sync');

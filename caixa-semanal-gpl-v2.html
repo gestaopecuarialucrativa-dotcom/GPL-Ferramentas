@@ -1812,6 +1812,8 @@ function lerComprovante(txt){
       r.favorecido = partes.join(' ').replace(/\s+/g,' ').trim();
     }
   }
+  // Caixa (e outros) com o título inteiro: "Dados do recebedor" → Nome → o nome
+  if(!r.favorecido) r.favorecido=nomeDoBloco(/^dados (de quem recebeu|do destinatario|do recebedor|do favorecido)/);
   // comprovante de cartão: tira o rótulo "Estabelecimento" (às vezes quebrado em "Estabelecime / nto")
   r.favorecido = r.favorecido.replace(/^estabelecime(nto)?\s*/i,'').replace(/\bnto\b\s*/i,'').replace(/^[—–-]\s*/,'').trim();
   if(!r.favorecido){
@@ -2646,7 +2648,8 @@ function checarComp(){
   else {
     var par=acharParecido(valor,data,fav);
     if(par) msg='<div class="comp-aviso">Atenção: já tem uma despesa de '+fmtBRL(valor)+' no dia '+isoParaCurto(data)+' na semana '+esc(par.data)+'. Confira se não é a mesma antes de lançar.</div>';
-    if(!String(fav||'').trim()) msg+='<div class="comp-aviso">Falta o fornecedor: escreva quem recebeu, como está no comprovante. Sem ele não lança.</div>';
+    if(!String(fav||'').trim()){ msg+='<div class="comp-aviso">Falta o fornecedor: escreva quem recebeu, como está no comprovante. Sem ele não lança.</div>';
+      if(compAtual.banco&&compAtual.raw) msg+='<div class="comp-raw"><b>Texto que chegou do comprovante</b> ('+String(compAtual.raw).length+' letras):<pre>'+esc(String(compAtual.raw).slice(0,1500))+'</pre></div>'; }
     if(!compAtual.banco) msg+='<div class="comp-aviso">Não reconheci o banco desse comprovante. Confira os dados antes de lançar.</div>'
       +'<div class="comp-raw"><b>Texto que chegou do comprovante</b> ('+String(compAtual.raw||'').length+' letras):<pre>'+esc(String(compAtual.raw||'').slice(0,1500)||'(chegou vazio)')+'</pre></div>';
   }

@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.15";
+var VERSAO="v1.16";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -360,7 +360,7 @@ function trabHTML(){ var S=SESS;
   var gps=GPS_ERR===1?'<div class="aviso">O GPS não foi liberado. Toque em <b>Liberar o GPS</b> e escolha <b>Permitir o tempo todo</b>.</div>':(GPS_ERR?'<div class="aviso">Ligue a localização do celular.</div>':'');
   return gps+'<div class="c" id="trab" style="text-align:center;padding:22px 14px">'
     +'<div style="font-size:24px;font-weight:800;color:var(--ok)">✓ Gravando</div>'
-    +'<div class="s" style="font-size:15px;margin-top:6px">Desde '+hhmm(S.ini)+' · <span id="onde">'+esc(ondeTxt())+'</span></div>'
+    +'<div class="s" style="font-size:15px;margin-top:6px"><span id="onde">'+esc(ondeTxt())+'</span></div>'
     +'<div class="s" style="margin-top:4px">'+esc(S.titulo)+'</div></div>'
     +'<button class="grande parei" onclick="pararHoje()">PAREI</button>'
     +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Pode guardar o celular.</div>'+mapaDia(S.token)

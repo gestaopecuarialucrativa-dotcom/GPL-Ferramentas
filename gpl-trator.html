@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.14";
+var VERSAO="v1.15";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -231,17 +231,20 @@ async function iniciar(){
   await porNaFila({ id:novoId("i"), tipo:"inicio", token:SESS.token, dia:SESS.id, dados:{ quando:quandoLocal(), servico:SESS.titulo } });
   window._iniciando=false; avisosAgendar(); gpsLigar(); acordar(); ir("inicio");
 }
+function fimReal(S,auto,agora){ var l=new Date(S.ini); l.setHours(HORA_FIM,0,0,0); var lim=TESTE?Infinity:Math.max(l.getTime(),S.ini);
+  return (auto||agora>lim)?Math.min(Math.max(S.ultMov||S.ini,S.ini),lim):agora; }
 async function fecharDia(motivo,auto){
   if(!SESS) return; gpsDesligar();
-  var S=SESS, dados={ quando:quandoLocal(), inicio:quandoLocal(S.ini), km:+(S.km||0).toFixed(2), min:Math.round((Date.now()-S.ini)/60000), pastos:pastosTxt(), motivo:motivo||"" };
+  /* v1.15: se parou sozinho ou passou das 18h, conta só até o último movimento (COMECEI esquecido não infla as horas) */
+  var S=SESS, fimT=fimReal(S,auto,Date.now()), dados={ quando:quandoLocal(fimT), inicio:quandoLocal(S.ini), km:+(S.km||0).toFixed(2), min:Math.max(0,Math.round((fimT-S.ini)/60000)), pastos:pastosTxt(), motivo:motivo||"" };
   await porNaFila({ id:novoId("p"), tipo:"parada", token:S.token, dia:S.id, dados:dados });
   if(S.pts.length>1){   /* o sistema guarda 1 caminho por serviço: manda o caminho de todos os dias desse serviço juntos */
     /* v1.7: cada trecho (COMECEI→PAREI) fica separado e marcado com o dia, pra no sistema cada dia ter sua cor e não embolar */
     var RT=lsG("gpl_tr_rota_"+S.token)||{ segs:[], km:0, min:0, ini:hhmm(S.ini) };
     rtMigrar(RT,S.token);
-    RT.segs.push({ d:quandoLocal(S.ini).substring(0,10), p:afinar(S.pts,3000) }); RT.km=+(RT.km+dados.km).toFixed(2); RT.min+=dados.min; lsS("gpl_tr_rota_"+S.token,RT);
-    await porNaFila({ id:novoId("r"), tipo:"rota", token:S.token, dia:S.id, dados:{ km:RT.km, min:RT.min, ini:RT.ini, fim:hhmm(Date.now()), coords:segsTxt(RT.segs,2000), paradas:"" } }); }
-  lsS("gpl_tr_ontem",{ titulo:S.titulo, km:dados.km, min:dados.min, pastos:dados.pastos, motivo:motivo, fim:Date.now(), token:S.token });
+    RT.segs.push({ id:S.id, d:quandoLocal(S.ini).substring(0,10), km:dados.km, min:dados.min, p:afinar(S.pts,3000) }); RT.km=+(RT.km+dados.km).toFixed(2); RT.min+=dados.min; lsS("gpl_tr_rota_"+S.token,RT);
+    await porNaFila({ id:novoId("r"), tipo:"rota", token:S.token, dia:S.id, dados:{ km:RT.km, min:RT.min, ini:RT.ini, fim:hhmm(fimT), coords:segsTxt(RT.segs,2000), paradas:"" } }); }
+  lsS("gpl_tr_ontem",{ titulo:S.titulo, km:dados.km, min:dados.min, pastos:dados.pastos, motivo:motivo, fim:fimT, token:S.token });
   SESS=null; sessS(); avisosAgendar();
   if(auto) notificar("GPL Trator parou de gravar", (motivo?motivo.charAt(0).toUpperCase()+motivo.slice(1)+". ":"")+"Se ainda está trabalhando, toque em COMECEI.");
 }
@@ -272,6 +275,23 @@ async function terminar(){
 async function responderDia(r){ await porNaFila({ id:novoId("a"), tipo:"aviso", token:(SESS&&SESS.token)||"", dados:{ resposta:r, quando:quandoLocal() } });
   lsS("gpl_tr_resp_"+hoje(),r); ir("ok",{ txt:"Recebido: "+r+" ✓" }); }
 
+/* v1.15: cada trecho vai inteiro pra sua própria linha na planilha (Rotas_Dia). Só marca como enviado quando a planilha confirma;
+   se a planilha ainda não conhece, fica guardado aqui e tenta de novo na próxima vez que abrir. Não trava a fila normal. */
+var TRE=false;
+async function mandarTrechos(){ if(TRE||!CONTA||!navigator.onLine) return; TRE=true;
+  try{ var K=[]; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("gpl_tr_rota_")===0) K.push(k); }
+    for(var j=0;j<K.length;j++){ var tk=K[j].substring(12), RT=lsG(K[j]); if(!RT) continue; rtMigrar(RT,tk); var mud=false;
+      (RT.segs||[]).forEach(function(g){ if(!g.id&&g.p.length){ g.id="a"+String(g.d||"").replace(/-/g,"")+"_"+g.p.length+"_"+String(g.p[0][2]||(g.p[0][0]+"_"+g.p[0][1])); mud=true; } });
+      var lim=hoje(new Date(Date.now()-10*86400000));   /* trecho já guardado na planilha e com mais de 10 dias: fica leve no celular */
+      (RT.segs||[]).forEach(function(g){ if(g.ok&&g.d&&g.d<lim&&g.p.length>450){ g.p=afinar(g.p,400); mud=true; } });
+      if(mud) lsS(K[j],RT);
+      var P=(RT.segs||[]).filter(function(g){ return !g.ok&&g.p.length>1; });
+      for(var n=0;n<P.length;n++){ var g=P[n], r=await apiPost("enviar_trecho",{ token:tk, operador:CONTA.o, id:g.id, dia:g.d||"", km:g.km, min:g.min,
+          coords:afinar(g.p,2200).map(function(q){ return (+q[0]).toFixed(6)+","+(+q[1]).toFixed(6); }).join(";") });
+        if(!r||!r.ok) return;
+        var R2=lsG(K[j]); if(R2&&R2.segs){ R2.segs.forEach(function(q){ if(q.id===g.id) q.ok=1; }); lsS(K[j],R2); } } } }
+  catch(e){} finally{ TRE=false; } }
+
 /* ---------- sobe a fila quando tem sinal ---------- */
 async function sincronizar(){
   if(SINC||!CONTA||!navigator.onLine) return; SINC=true; SINC_ERRO="";
@@ -291,6 +311,7 @@ async function sincronizar(){
     }
   }catch(e){ if(!semRede(e)) SINC_ERRO=String(e.message||e); }
   FILA=await lerFila(); SINC=false; await buscarLista(); render();
+  if(!FILA.length) mandarTrechos();
   if(FILA.length&&!SINC_ERRO&&navigator.onLine) setTimeout(sincronizar,800);
   else if(FILA.length&&navigator.onLine){ clearTimeout(window._rtm); window._rtm=setTimeout(sincronizar,10*60000); }   /* deu erro: tenta de novo daqui a 10 min */
 }

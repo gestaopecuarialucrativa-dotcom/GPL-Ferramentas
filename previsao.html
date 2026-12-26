@@ -208,6 +208,8 @@ function chance(k,a,b){
   return Math.round(n*100/mem.length);
 }
 
+/* próximo dia de postagem (terça ou quinta) depois de hoje, pra frase do vídeo */
+function proxPost(h){const d=(h||new Date()).getDay(); return d===2||d===3?'quinta':'terça';}
 function tabela(){
   let h='<table><tr><th>Cidade</th>'+DIAS.map((d,i)=>{const x=dt(d);return '<th>'+SEM[x.getDay()].slice(0,3)+'<br>'+dd(x)+(i>=TEND?'*':'')+'</th>';}).join('')+'<th>Total</th></tr>';
   CID.forEach((c,i)=>{const t=medTot(i,0,DIAS.length-1);
@@ -241,9 +243,9 @@ function montarCenas(){
     return {nd:b-a+1,tit:rotulo(a,b),v,p:CID.map((c,k)=>chance(k,a,b)),tend:a>=TEND,frase,dur:chuva?3.0:2.6};
   });
   const sem=CID.map((c,k)=>medTot(k,0,DIAS.length-1));
-  CENAS.push({tit:'na semana toda',v:sem,p:CID.map((c,k)=>chance(k,0,DIAS.length-1)),tend:false,frase:'previsão muda,\nconfere de novo na quinta',dur:3.2,fim:true});
+  CENAS.push({tit:'na semana toda',v:sem,p:CID.map((c,k)=>chance(k,0,DIAS.length-1)),tend:false,frase:'previsão muda,\nconfere de novo na '+proxPost(),dur:3.2,fim:true});
   CENAS.unshift({capa:true,dur:2.0});
-  CENAS.push({lista:true,v:sem,dc:CID.map((c,k)=>MM[k].filter(x=>x>=MIN_DIA).length),dur:5.0});
+  CENAS.push({lista:true,v:sem,dc:CID.map((c,k)=>MM[k].filter(x=>x>=MIN_DIA).length),dur:8.0});
   let t=0; CENAS.forEach(c=>{c.ini=t;t+=c.dur;}); TOTAL=t;
   $('dur').textContent=Math.round(TOTAL)+' s · '+CENAS.length+' quadros';
 }
@@ -391,12 +393,12 @@ function listaQuadro(c,lt){
     y+=22; texto(est,24,y,'left','800 12px Inter','#FFD54F',a0);
     ctx.save();ctx.globalAlpha=a0;ctx.strokeStyle='rgba(255,213,79,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(24,y+5);ctx.lineTo(356,y+5);ctx.stroke();ctx.restore();
     LISTA_EST[est].forEach(nome=>{const k=CID.findIndex(ci=>ci.n===nome); if(k<0) return; y+=23; n++;
-      const ar=ease((lt-0.1-n*0.04)/0.3);
+      const ar=ease((lt-0.1-n*0.02)/0.3);
       texto(nome+(CID[k].sub?' / '+CID[k].sub:''),24,y,'left','500 15px Inter','#fff',ar,138);
       texto(faixaTxt(k,c.v[k]),262,y,'right','800 14px Inter','#fff',ar,96);
       {const ch=chanceBoa(k); texto(ch==null?'—':ch+'%',356,y,'right','800 14px Inter','#9FE1CB',ar);}});
   }
-  texto('previsão muda, confere de novo na quinta',24,y+32,'left','600 13px Inter','rgba(255,255,255,.85)',ease((lt-0.8)/0.4),250);
+  texto('previsão muda, confere de novo na '+proxPost(),24,y+32,'left','600 13px Inter','rgba(255,255,255,.85)',ease((lt-0.8)/0.4),250);
   texto('@gestaopecuarialucrativa',24,645,'left','800 12px Inter','#fff',.95);
   ctx.save();ctx.globalAlpha=.45;ctx.font='500 9px Oswald';ctx.fillStyle='#fff';ctx.fillText('fonte: Open-Meteo · modelo europeu ECMWF',24,660);ctx.restore();
   logoEm(72,284,656);

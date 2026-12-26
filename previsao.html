@@ -68,9 +68,10 @@ td.t{font-weight:800;color:var(--vm)}
 
 <button class="btn" id="bRec" disabled>● Gravar vídeo</button>
 <div id="prog"><i></i></div>
-<div id="passo" style="font-size:13px;color:#5b6b5e;margin-top:6px;min-height:16px"></div>
+<div id="passo" style="font-size:13px;color:#5b6b5e;margin:6px 14px 0;min-height:16px"></div>
 <div class="hint" id="recInfo" style="margin:6px 14px 0;display:none">Gravando… deixe esta tela aberta até terminar.</div>
 
+<div class="aviso" id="avRec"></div>
 <div class="sec" id="out">
  <div class="h">Vídeo pronto <span id="outInfo"></span></div>
  <video id="vid" controls playsinline></video>
@@ -211,7 +212,7 @@ function tabela(){
   let h='<table><tr><th>Cidade</th>'+DIAS.map((d,i)=>{const x=dt(d);return '<th>'+SEM[x.getDay()].slice(0,3)+'<br>'+dd(x)+(i>=TEND?'*':'')+'</th>';}).join('')+'<th>Total</th></tr>';
   CID.forEach((c,i)=>{const t=medTot(i,0,DIAS.length-1);
     h+='<tr><td>'+c.n+'</td>'+MM[i].map(v=>{const r=Math.round(v);return '<td class="'+(r<1?'z':'')+'">'+(r<1?'0':r)+'</td>';}).join('')+'<td class="t">'+Math.round(t)+'</td></tr>';});
-  $('tab').innerHTML=h+'</table><div class="hint" style="margin-top:8px">* tendência</div>';
+  $('tab').innerHTML=h+'</table><div class="hint" style="margin-top:8px">* tendência · O Total é calculado para a semana inteira, por isso não é a soma dos dias.</div>';
 }
 
 /* ---------- cenas: dias de chuva sozinhos, dias secos seguidos juntos ---------- */
@@ -433,50 +434,89 @@ function tipoVideo(){
   for(const t of L){try{if(MediaRecorder.isTypeSupported(t))return t;}catch(e){}} return '';
 }
 function passo(t){ $('passo').textContent='Passo: '+t; }
-$('bRec').onclick=async()=>{
-  if(rodando)return; rodando=true; aviso('');
-  $('bRec').disabled=$('bPlay').disabled=true; $('prog').style.display='block'; $('recInfo').style.display='block'; $('out').style.display='none';
-  passo('1 de 5 · preparando');
+/* espera com limite: nunca deixa a gravação presa num passo */
+function comLimite(pr,ms,nome){let tm;return Promise.race([pr,new Promise((_,er)=>{tm=setTimeout(()=>er(new Error(nome)),ms);})]).finally(()=>clearTimeout(tm));}
+const LIM_FECHAR=8000;   /* tempo que o celular tem pra fechar o arquivo (o normal é menos de 1 s) */
+/* o som só serve se estiver andando de verdade: som parado trava o fechamento do vídeo em alguns celulares */
+async function somAndando(ac){
+  try{ if(ac.state!=='running') await comLimite(ac.resume(),1500,'som'); }catch(e){}
+  if(ac.state!=='running') return false;
+  const a=ac.currentTime; await new Promise(r=>setTimeout(r,250)); return ac.currentTime>a;
+}
+/* grava uma vez; devolve o arquivo ou dá erro (nunca fica esperando pra sempre) */
+async function gravarUma(ac,buf){
+  const vs=cv.captureStream(30), tracks=[...vs.getVideoTracks()]; let src=null, rec=null;
   try{
-    await prontoFontes(); desenhar(0);
-    passo('2 de 5 · carregando a música');
-    const vs=cv.captureStream(30); const tracks=[...vs.getVideoTracks()];
-    let ac=null, src=null;
-    if($('cMus').checked){
-      try{
-        const buf=await carregarMusica();
-        ac=new (window.AudioContext||window.webkitAudioContext)();
-        const dest=ac.createMediaStreamDestination(), g=ac.createGain();
-        src=ac.createBufferSource(); src.buffer=buf; src.connect(g); g.connect(dest);
-        const t=ac.currentTime; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(VOL_MUSICA,t+0.6);
-        g.gain.setValueAtTime(VOL_MUSICA,t+TOTAL-1.6); g.gain.linearRampToValueAtTime(0,t+TOTAL);
-        tracks.push(...dest.stream.getAudioTracks());
-      }catch(e){ aviso('Não achei a música, o vídeo vai sair sem som. Pra usar a trilha, escolha o arquivo na parte "Música".'); $('fMus').style.display='block'; }
+    if(buf){
+      const dest=ac.createMediaStreamDestination(), g=ac.createGain();
+      src=ac.createBufferSource(); src.buffer=buf; src.connect(g); g.connect(dest);
+      const t=ac.currentTime; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(VOL_MUSICA,t+0.6);
+      g.gain.setValueAtTime(VOL_MUSICA,t+TOTAL-1.6); g.gain.linearRampToValueAtTime(0,t+TOTAL);
+      tracks.push(...dest.stream.getAudioTracks());
     }
-    const tipo=tipoVideo(); const rec=new MediaRecorder(new MediaStream(tracks),tipo?{mimeType:tipo,videoBitsPerSecond:8000000}:{videoBitsPerSecond:8000000});
+    const tipo=tipoVideo(); rec=new MediaRecorder(new MediaStream(tracks),tipo?{mimeType:tipo,videoBitsPerSecond:8000000}:{videoBitsPerSecond:8000000});
     const partes=[]; rec.ondataavailable=e=>{if(e.data&&e.data.size)partes.push(e.data);};
-    const fim=new Promise(r=>rec.onstop=r);
+    const fim=new Promise((ok,er)=>{rec.onstop=ok; rec.onerror=e=>er((e&&e.error)||new Error('gravador'));}); fim.catch(()=>{});
     $('prog').firstElementChild.style.width='0%';
     passo('3 de 5 · gravando');
     rec.start(250); if(src) src.start();
     await tocar(p=>{$('prog').firstElementChild.style.width=Math.min(100,p*100)+'%';});
     passo('4 de 5 · finalizando o arquivo');
-    await new Promise(r=>setTimeout(r,300)); rec.stop(); await fim;
+    await new Promise(r=>setTimeout(r,300)); if(rec.state!=='inactive') rec.stop(); await comLimite(fim,LIM_FECHAR,'fechar');
+    const mime=(rec.mimeType||tipo||'video/webm').split(';')[0], blob=new Blob(partes,{type:mime});
+    if(!blob.size) throw new Error('vazio');
+    return {blob,mime};
+  }finally{
+    if(src) try{src.stop();}catch(e){}
+    tracks.forEach(t=>{try{t.stop();}catch(e){}});
+  }
+}
+function avisoRec(t){const a=$('avRec');a.textContent=t;a.style.display=t?'block':'none';}   /* aviso da gravação perto do botão */
+$('bRec').onclick=async()=>{
+  if(rodando)return; rodando=true; avisoRec('');
+  /* o som precisa ser ligado aqui, na hora do toque; depois de esperar, o iPhone não deixa mais */
+  let ac=null; if($('cMus').checked){try{ac=new (window.AudioContext||window.webkitAudioContext)(); const r=ac.resume(); r&&r.catch&&r.catch(()=>{});}catch(e){ac=null;}}
+  $('bRec').disabled=$('bPlay').disabled=true; $('prog').style.display='block'; $('recInfo').style.display='block'; $('out').style.display='none';
+  $('recInfo').textContent='Gravando… deixe esta tela aberta até terminar.';
+  passo('1 de 5 · preparando');
+  let trava=null, saiu=false, avisos=[]; const viuSair=()=>{if(document.hidden)saiu=true;}; document.addEventListener('visibilitychange',viuSair);
+  try{
+    try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(w=>{if(rodando)trava=w;else w.release();}).catch(()=>{}); }catch(e){}   /* tela não apaga enquanto grava */
+    await comLimite(prontoFontes(),6000,'letras').catch(()=>{}); desenhar(0);
+    passo('2 de 5 · carregando a música');
+    let buf=null;
+    if($('cMus').checked){
+      try{ buf=await comLimite(carregarMusica(),20000,'musica'); }
+      catch(e){ avisos.push('Não consegui carregar a música, o vídeo saiu sem som. Pra usar a trilha, escolha o arquivo na parte "Música".'); $('fMus').style.display='block'; }
+      if(buf&&!(ac&&await somAndando(ac))){ buf=null; avisos.push('O celular não liberou o som, o vídeo saiu sem música. Se tiver música tocando em outro aplicativo, pause e grave de novo.'); }
+    }
+    let v;
+    try{ v=await gravarUma(ac,buf); }
+    catch(e){
+      if(!buf) throw e;
+      $('recInfo').textContent='O arquivo com música não fechou. Gravando de novo sem música, deixe esta tela aberta.';
+      saiu=false; v=await gravarUma(null,null); avisos.push('Com música o arquivo não fechou, então gravei sem música. Se tiver música tocando em outro aplicativo, pause e grave de novo.');
+    }
     passo('5 de 5 · montando o vídeo');
-    if(src) try{src.stop();}catch(e){} if(ac) ac.close&&ac.close();
-    const mime=(rec.mimeType||tipo||'video/webm').split(';')[0]; const ext=mime.indexOf('mp4')>=0?'mp4':'webm';
-    const blob=new Blob(partes,{type:mime}); const url=URL.createObjectURL(blob);
+    const blob=v.blob, mime=v.mime, ext=mime.indexOf('mp4')>=0?'mp4':'webm', url=URL.createObjectURL(blob);
     const d0=dt(DIAS[0]); const nome='previsao-gpl-'+dd(d0)+MES[d0.getMonth()]+'.'+ext;
     $('vid').src=url; $('bDown').href=url; $('bDown').download=nome;
     $('outInfo').textContent=Math.round(blob.size/1048576*10)/10+' MB · '+ext.toUpperCase();
     $('out').style.display='block';
     const arq=new File([blob],nome,{type:mime});
     if(navigator.canShare&&navigator.canShare({files:[arq]})){$('bShare').style.display='flex';$('bShare').onclick=()=>navigator.share({files:[arq]}).catch(()=>{});}
-    if(ext!=='mp4') aviso('Este navegador gravou em WEBM. Se o Instagram não aceitar, grave pelo Chrome atualizado ou pelo iPhone.');
+    if(ext!=='mp4') avisos.push('Este navegador gravou em WEBM. Se o Instagram não aceitar, grave pelo Chrome atualizado ou pelo iPhone.');
+    if(saiu) avisos.push('A tela saiu da página durante a gravação. Confira o vídeo inteiro antes de postar.');
+    if(avisos.length) avisoRec(avisos.join(' '));
     $('out').scrollIntoView({behavior:'smooth'});
     passo('pronto');
-  }catch(e){ passo('parou com erro'); aviso('A gravação não deu certo ('+e.message+'). Tente de novo com esta tela aberta.'); }
-  $('prog').style.display='none'; $('recInfo').style.display='none'; $('bRec').disabled=$('bPlay').disabled=false; rodando=false;
+  }catch(e){ passo('parou com erro'); avisoRec(e.message==='fechar'?'O celular não conseguiu fechar o arquivo do vídeo. Toque em Gravar vídeo pra tentar de novo.':'A gravação não deu certo ('+e.message+'). Tente de novo com esta tela aberta.'); }
+  finally{
+    document.removeEventListener('visibilitychange',viuSair);
+    if(ac) try{const r=ac.close();r&&r.catch&&r.catch(()=>{});}catch(e){}
+    if(trava) try{trava.release();}catch(e){}
+    $('prog').style.display='none'; $('recInfo').style.display='none'; $('bRec').disabled=$('bPlay').disabled=false; rodando=false;
+  }
 };
 $('bAtu').onclick=buscar;
 $('bCopiar').onclick=async()=>{const t=$('msgDados').textContent;

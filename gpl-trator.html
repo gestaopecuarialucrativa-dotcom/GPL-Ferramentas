@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.16";
+var VERSAO="v1.17";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -166,7 +166,9 @@ async function buscarLista(){ if(!CONTA||!navigator.onLine) return;
   catch(e){ if(!semRede(e)) LISTA_ERRO=String(e.message||e); }
 }
 function servicoDe(tk){ return (LISTA.servicos||[]).filter(function(s){ return String(s.Token)===String(tk); })[0]||null; }
-function servicoAtual(){ var L=(LISTA.servicos||[]).slice(); if(!L.length) return null; L.sort(function(a,b){ return String(b.Data).localeCompare(String(a.Data)); }); return L[0]; }
+function servicoAtual(){ var L=(LISTA.servicos||[]).slice(); if(!L.length) return null; L.reverse(); /* mesma data: vale o aberto por último */ L.sort(function(a,b){ return String(b.Data).localeCompare(String(a.Data)); }); return L[0]; }
+/* nome do trator bem visível, pra conferir antes do COMECEI */
+function tratorTag(t){ return t?'<div class="s" style="font-size:13px;font-weight:700">Trator</div><div style="font-size:22px;font-weight:800;color:#123d1d;line-height:1.2;margin:1px 0 6px">'+esc(t)+'</div>':""; }
 function servTitulo(s){ return s?(String(s.Servico||"Serviço")+(s.Area?" · "+s.Area:"")):"Serviço"; }
 
 /* ---------- o dia de trabalho (fica guardado no celular) ---------- */
@@ -226,7 +228,7 @@ async function iniciar(){
   var s=servicoAtual(); if(!s){ alert("Nenhum serviço aberto pra você. Fale com o Rogério."); return; }
   if(passouHora()){ F.aviso="Depois das "+HORA_FIM+"h não grava. Amanhã cedo é só tocar de novo."; render(); return; }
   window._iniciando=true;
-  SESS={ id:novoId("d"), token:String(s.Token), titulo:servTitulo(s), ini:Date.now(), pts:[], km:0, pastos:{}, ultPt:null, ultMov:Date.now(), foraDesde:0, agora:"" };
+  SESS={ id:novoId("d"), token:String(s.Token), titulo:servTitulo(s), trator:String(s.Trator||""), ini:Date.now(), pts:[], km:0, pastos:{}, ultPt:null, ultMov:Date.now(), foraDesde:0, agora:"" };
   sessS(); render();
   await porNaFila({ id:novoId("i"), tipo:"inicio", token:SESS.token, dia:SESS.id, dados:{ quando:quandoLocal(), servico:SESS.titulo } });
   window._iniciando=false; avisosAgendar(); gpsLigar(); acordar(); ir("inicio");
@@ -361,7 +363,7 @@ function trabHTML(){ var S=SESS;
   return gps+'<div class="c" id="trab" style="text-align:center;padding:22px 14px">'
     +'<div style="font-size:24px;font-weight:800;color:var(--ok)">✓ Gravando</div>'
     +'<div class="s" style="font-size:15px;margin-top:6px"><span id="onde">'+esc(ondeTxt())+'</span></div>'
-    +'<div class="s" style="margin-top:4px">'+esc(S.titulo)+'</div></div>'
+    +'<div style="margin-top:10px">'+tratorTag(S.trator||(servicoDe(S.token)||{}).Trator)+'</div><div class="s">'+esc(S.titulo)+'</div></div>'
     +'<button class="grande parei" onclick="pararHoje()">PAREI</button>'
     +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Pode guardar o celular.</div>'+mapaDia(S.token)
     +(GPS_ERR===1&&NATIVO?'<button class="btn o" onclick="try{BGEO.openSettings()}catch(e){}">Liberar o GPS</button>':''); }
@@ -407,7 +409,7 @@ function telaInicio(){
   var s=servicoAtual();
   if(!s) return '<div class="c" style="text-align:center;padding:26px 14px"><div style="font-size:17px;font-weight:800">Nenhum serviço agora</div><div class="s" style="font-size:15px;margin-top:8px">'+(LISTA.quando?'Quando o Rogério abrir um serviço pra você, o botão aparece aqui.':'Abra com internet uma vez.')+'</div></div>';
   return avisoAtualizar()+(F.aviso?'<div class="aviso" style="text-align:center;font-size:15px">'+esc(F.aviso)+'</div>':'')
-    +'<div class="s" style="text-align:center;font-size:15px;margin:10px 0 14px">'+esc(servTitulo(s))+'</div>'
+    +'<div class="s" style="text-align:center;font-size:15px;margin:10px 0 14px">'+tratorTag(s.Trator)+esc(servTitulo(s))+'</div>'
     +'<button class="grande" onclick="iniciar()">COMECEI</button>'
     +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Toque quando ligar o trator.</div>'+mapaDia(String(s.Token)); }
 function telaLink(){

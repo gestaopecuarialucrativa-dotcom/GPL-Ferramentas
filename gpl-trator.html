@@ -8,7 +8,7 @@
 <title>GPL Trator</title>
 <script>
 /* no APLICATIVO a tela fica DENTRO dele (abre sem internet). Com internet, baixa a versão nova do site e usa na próxima abertura. */
-var VERSAO="v1.17";
+var VERSAO="v1.18";
 function _vNum(v){ var m=String(v||"").match(/v(\d+)\.(\d+)/); return m?(+m[1])*1000+(+m[2]):0; }
 var APP_LOCAL=location.hostname==="localhost";
 (function(){ try{ if(window.__GPL_TROCOU){ window.__GPL_DENTRO=1; return; } if(!APP_LOCAL) return; window.__GPL_TROCOU=1;
@@ -223,6 +223,19 @@ function pastosTxt(){ var o=SESS&&SESS.pastos||{}; return Object.keys(o).sort(fu
 
 /* ---------- iniciar / parar / terminar ---------- */
 var F={};
+/* v1.18: no primeiro COMECEI do dia (ou se o serviço mudou) confirma o trator; depois do almoço não pergunta de novo */
+function comecei(){ var s=servicoAtual(); if(!s||SESS||passouHora()||!s.Trator){ iniciar(); return; }
+  var ch=hoje()+"|"+s.Token; if(lsG("gpl_tr_conf")===ch){ iniciar(); return; }
+  if(document.getElementById("cftr")) return; var d=document.createElement("div"); d.id="cftr";
+  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px";
+  d.innerHTML='<div style="background:#fff;border-radius:22px;padding:22px 18px;max-width:420px;width:100%;text-align:center;font-family:Inter,Arial">'
+    +'<div style="font:700 19px Inter,Arial;color:#444">Você está neste trator?</div>'
+    +'<div style="font:800 30px Inter,Arial;color:#123d1d;margin:8px 0 20px;line-height:1.2;overflow-wrap:anywhere">'+esc(s.Trator)+'</div>'
+    +'<button id="ct-sim" style="display:block;width:100%;border:0;border-radius:18px;background:#2E7D32;color:#fff;font:800 24px Inter,Arial;padding:24px 10px;margin-bottom:14px">SIM, COMEÇAR</button>'
+    +'<button id="ct-nao" style="display:block;width:100%;border:3px solid #854F0B;border-radius:18px;background:#fff;color:#854F0B;font:800 20px Inter,Arial;padding:16px 10px">NÃO</button></div>';
+  document.body.appendChild(d);
+  document.getElementById("ct-sim").onclick=function(){ d.remove(); lsS("gpl_tr_conf",ch); iniciar(); };
+  document.getElementById("ct-nao").onclick=async function(){ d.remove(); F.aviso="Ligue a internet e espere o nome do trator mudar. Se não mudar, fale com o Rogério."; render(); await buscarLista(); render(); }; }
 async function iniciar(){
   if(SESS||window._iniciando) return;
   var s=servicoAtual(); if(!s){ alert("Nenhum serviço aberto pra você. Fale com o Rogério."); return; }
@@ -410,7 +423,7 @@ function telaInicio(){
   if(!s) return '<div class="c" style="text-align:center;padding:26px 14px"><div style="font-size:17px;font-weight:800">Nenhum serviço agora</div><div class="s" style="font-size:15px;margin-top:8px">'+(LISTA.quando?'Quando o Rogério abrir um serviço pra você, o botão aparece aqui.':'Abra com internet uma vez.')+'</div></div>';
   return avisoAtualizar()+(F.aviso?'<div class="aviso" style="text-align:center;font-size:15px">'+esc(F.aviso)+'</div>':'')
     +'<div class="s" style="text-align:center;font-size:15px;margin:10px 0 14px">'+tratorTag(s.Trator)+esc(servTitulo(s))+'</div>'
-    +'<button class="grande" onclick="iniciar()">COMECEI</button>'
+    +'<button class="grande" onclick="comecei()">COMECEI</button>'
     +'<div class="s" style="text-align:center;margin-top:12px;font-size:14px">Toque quando ligar o trator.</div>'+mapaDia(String(s.Token)); }
 function telaLink(){
   return '<div class="c"><div class="h">Primeira vez neste aplicativo</div><div class="s" style="font-size:14px;margin-bottom:10px">Cole aqui o link que o Rogério mandou no WhatsApp.</div>'

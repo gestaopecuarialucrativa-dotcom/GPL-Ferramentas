@@ -502,8 +502,14 @@ function segsVis(v){ var R=rotaVis(v), k=R.length+"|"+(v.trilha?1:0)+"|"+v.fazen
   var r={ segs:S, ent:ent, sai:sai, fora:R.length-dentro, lim:!!lim }; _SEGC[id]={k:k,r:r}; return r; }
 function kmVis(v){ var L=0; segsVis(v).segs.forEach(function(s){ for(var i=1;i<s.length;i++) L+=distM(s[i-1],s[i]); }); return L/1000; }
 /* hora que chegou e saiu da fazenda (pelo GPS); sem hora no caminho, usa início/fim da visita */
-function horasVis(v){ var r=segsVis(v); if(!r.ent&&v.trilha&&(v.pts||[]).length) r=segsVis({id:v.id+'|gps',fazenda:v.fazenda,pts:v.pts}); /* caminho importado sem hora: usa a hora do GPS do app */
-  return { ini:r.ent||v.ini, fim:r.sai||v.fim||Date.now() }; }
+/* v2.12: o KMZ do SW Maps vem SEM a hora do caminho (o GPX vem com ela). Sem hora: vale a que ele digitou; se não digitou, o PDF não inventa tempo de visita. */
+function horasVis(v){ var r=segsVis(v); if(r.ent) return { ini:r.ent, fim:r.sai };
+  if(!v.trilha) return { ini:v.ini, fim:v.fim||Date.now() };
+  var b=new Date(v.diaF||v.ini), h=function(t){ var a=String(t||"").split(":"); return a.length<2?0:new Date(b.getFullYear(),b.getMonth(),b.getDate(),+a[0],+a[1]).getTime(); }, hi=h(v.hi), hf=h(v.hf);
+  if(hi&&hf&&hf>hi) return { ini:hi, fim:hf };
+  if((v.pts||[]).length){ var g={id:v.id+'|gps',fazenda:v.fazenda,pts:v.pts}, q=segsVis(g); if(q.ent&&kmVis(g)>=kmVis(v)*0.6) return { ini:q.ent, fim:q.sai }; }   /* o GPS do app só vale se acompanhou a visita, não se abriu só pra importar */
+  return { ini:v.diaF||v.ini, fim:v.diaF||v.ini, sem:true }; }
+function horaDig(id,c,x){ var L=visitas(), v; L.forEach(function(y){ if(y.id===id){ y[c]=x; v=y; } }); salvarVisitas(L); if(v&&v.hi&&v.hf){ if(v.hf<=v.hi) alert("A hora que saiu tem que ser depois da hora que chegou."); render(); } }
 /* pastos por onde passou, na ordem (passagem de menos de 2 min não conta) */
 /* v2.10: praça e curral são pequenos; o erro do GPS joga o ponto pra fora, então vale até 8 m da borda */
 function pequenoPerto(nome,p){ var P=polsFaz(nome); for(var i=0;i<P.length;i++){ var q=P[i]; if(!q.n||!(q.t==="c"||/praca/.test(normF(q.n)))) continue; if(_pip(p,q.c)) return q.n; for(var k=0,j=q.c.length-1;k<q.c.length;j=k++) if(_distSegM(p,q.c[j],q.c[k])<=8) return q.n; } return ""; }
@@ -518,7 +524,7 @@ function autoFechar(v,q){ if(!v||!q||!q[2]) return false; if(v.trilha) return fa
   var L=visitas(); L.forEach(function(x){ if(x.id===v.id){ x.fim=r.sai; x.auto=true; } }); salvarVisitas(L); localStorage.removeItem(VIS_AT); telaAcordada(false); desligarGPS();
   if(ABA==="visita") render(); return true; }
 function durTxt(ms){ var m=Math.round(ms/60000); return m<60?m+" min":Math.floor(m/60)+"h"+pad(m%60); }
-function durVis(v){ if(v.trilha){ var H=horasVis(v); if(H.fim>H.ini&&segsVis(v).ent) return durTxt(H.fim-H.ini); } return durTxt(Date.now()-v.ini); }
+function durVis(v){ if(v.trilha){ var H=horasVis(v); if(H.sem) return 'sem hora'; if(H.fim>H.ini) return durTxt(H.fim-H.ini); } return durTxt(Date.now()-v.ini); }
 function dmVis(t){ var d=new Date(t); return pad(d.getDate())+"/"+pad(d.getMonth()+1); }
 function fmtKm(k){ return k.toFixed(k<10?2:1).replace(".",","); }
 function ligarGPS(){
@@ -604,7 +610,7 @@ function telaVisita(){
     h+=nfCard()+(FAZ_ERRO?'<div class="c" style="border-left-color:#c9a227;background:#fffaf0;font-size:14px">'+esc(FAZ_ERRO)+'</div>':'')+(fazPend().length&&!FAZ_ERRO?'<div class="mini" style="margin:-4px 0 12px">'+fazPend().length+' fazenda(s)/mapa(s) esperando ir pra planilha.</div>':'');
     var L=visitas().filter(function(x){ return x.fim&&normF(x.fazenda)===normF(fs); }).sort(function(a,b){ return b.ini-a.ini; });
     h+='<div class="c"><div class="lbl">Visitas feitas</div>'+(L.length?L.map(function(x){ var d=new Date(horasVis(x).ini);
-      return '<div class="it" style="cursor:default"><div class="tx"><b>'+esc(x.fazenda)+'</b><span class="mini">'+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+fmtKm(kmVis(x))+' km · '+durTxt(horasVis(x).fim-horasVis(x).ini)+(x.auto?' · fechou sozinha':'')+'</span></div>'
+      return '<div class="it" style="cursor:default"><div class="tx"><b>'+esc(x.fazenda)+'</b><span class="mini">'+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+fmtKm(kmVis(x))+' km · '+(horasVis(x).sem?'sem hora':durTxt(horasVis(x).fim-horasVis(x).ini))+(x.auto?' · fechou sozinha':'')+'</span></div>'
         +'<button class="lk" style="color:var(--v1);font-weight:800" onclick="pdfVisita(\''+x.id+'\')">PDF</button><button class="lk" onclick="apagarVisita(\''+x.id+'\')">apagar</button></div>'
       +'<div style="margin:-4px 0 8px">'+btTrilha(x)+' <button class="lk" style="color:#1d4f91;font-weight:800" onclick="abrirFG(\''+x.id+'\')">📷 fotos e textos'+(FGN[x.id]?' ('+FGN[x.id]+')':'')+'</button></div>'+(FG===x.id?painelFG(x):''); }).join(''):'<div class="vazio">Nenhuma visita da '+esc(fs.replace(/^fazenda\s+/i,""))+' ainda.</div>')+'</div>';
     return h;
@@ -757,7 +763,7 @@ async function pdfVisita(id){
   var html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>GPL Visita - '+esc(v.fazenda)+' - '+dt.replace(/\//g,"-")+'</title><style>'+css+'</style><script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script></head><body>'
     +'<div class="bar"><button id="b1" disabled>Preparando o PDF…</button><button class="b2" onclick="fechar()">Fechar e voltar</button><div id="bi">Monta o arquivo com o nome e a data. Depois toque em <b>Mandar / salvar</b> e escolha o WhatsApp ou Salvar em Arquivos.</div></div>'
     +'<div id="doc"><div class="hdr"><div><small>RELATÓRIO DE VISITA</small><h1>'+esc(v.fazenda)+'</h1></div>'+(logo?'<img src="'+logo+'">':'')+'</div>'
-    +'<div class="kp"><div><b>'+dt+'</b><span>na fazenda '+hr(HV.ini)+' às '+hr(HV.fim)+'</span></div><div><b>'+durTxt(HV.fim-HV.ini)+'</b><span>de visita</span></div><div><b>'+fmtKm(kmVis(v))+' km</b><span>'+(v.trilha?'percorridos':'rodados na fazenda')+'</span></div><div><b>'+PV.map(function(x){ return x.n; }).filter(function(x,i,a){ return a.indexOf(x)===i; }).length+'</b><span>pastos percorridos</span></div>'+(tarefas.length?'<div><b>'+tarefas.length+'</b><span>tarefas passadas</span></div>':'')+'</div>'
+    +'<div class="kp"><div><b>'+dt+'</b><span>'+(HV.sem?'dia da visita':'na fazenda '+hr(HV.ini)+' às '+hr(HV.fim))+'</span></div>'+(HV.sem?'':'<div><b>'+durTxt(HV.fim-HV.ini)+'</b><span>de visita</span></div>')+'<div><b>'+fmtKm(kmVis(v))+' km</b><span>'+(v.trilha?'percorridos':'rodados na fazenda')+'</span></div><div><b>'+PV.map(function(x){ return x.n; }).filter(function(x,i,a){ return a.indexOf(x)===i; }).length+'</b><span>pastos percorridos</span></div>'+(tarefas.length?'<div><b>'+tarefas.length+'</b><span>tarefas passadas</span></div>':'')+'</div>'
     +'<div class="pp"><h2>Caminho da visita</h2>'+mapaPdf(v,notasMapa(v,ns),FGL)+'</div>'
     +(SV.fora&&SV.lim?'<div class="ob">O caminho fora do mapa da fazenda (estrada, cidade) não entra no desenho nem nos km.'+(v.auto?' A visita fechou sozinha às '+hr(v.fim)+', quando saiu da fazenda.':'')+'</div>':'')
     +(PU.length?'<div class="pp"><h2>Por onde passei</h2><div>'+PU.map(function(x){ return '<span class="ch">'+(x.ini?'<b>'+hr(x.ini)+'</b> ':'')+esc(x.n)+(x.dur>0?' · '+durTxt(x.dur):'')+'</span>'; }).join('')+'</div></div>':'')
@@ -855,7 +861,7 @@ async function textoArquivo(file){
   } else txt=new TextDecoder().decode(buf);
   return txt; }
 /* caminho gravado no Geo Tracker (ou SW Maps): GPX, KML ou KMZ */
-async function lerTrilha(file,dia,faz){
+async function lerTrilha(file,dia,faz,ref){
   /* v2.1: o arquivo pode ter VÁRIOS caminhos (o SW Maps exporta todos do projeto). Lê cada um separado e fica com
      o que tem o dia da visita no nome ("visita dia 14", "14/12"…); se nenhum tiver, fica com o mais comprido. Nunca emenda um no outro. */
   var doc=new DOMParser().parseFromString(await textoArquivo(file),"text/xml"), T=[];
@@ -873,6 +879,11 @@ async function lerTrilha(file,dia,faz){
   var lim=faz?limiteFaz(faz):null; if(lim){ T.forEach(function(t){ var n=0; for(var i=0;i<t.P.length;i+=5){ if(naFaz(lim,t.P[i])) n++; } t.den=n; }); var cf=T.filter(function(t){ return t.den>0; }); if(cf.length) T=cf; }
   var esc1=null; if(dia){ var dd=new Date(dia), D=dd.getDate(), M=dd.getMonth()+1, re=new RegExp("(^|\\D)0?"+D+"([/\\-.]0?"+M+"(\\D|$)|\\D*$)|dia\\s*0?"+D+"(\\D|$)","i");
     var cand=T.filter(function(t){ return re.test(t.n||""); }); if(cand.length) esc1=cand.sort(function(a,b){ return b.km-a.km; })[0]; }
+  /* v2.12: vários caminhos no arquivo → com hora, vale o gravado no dia da visita; sem hora, o que passa pelas fotos; o mesmo caminho do KMZ desempata */
+  var tem=T.filter(function(t){ return t.P[0][2]; }), dm=function(x){ var d=new Date(x); return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate(); }, maior=function(L){ return L.slice().sort(function(a,b){ return b.km-a.km; })[0]||null; };
+  if(tem.length){ var nd=dia?tem.filter(function(t){ return dm(t.P[0][2])===dm(dia); }):[], me=(nd.length?nd:tem).filter(function(t){ return ref&&ref.length&&distM(t.P[0],ref[0])<8&&distM(t.P[t.P.length-1],ref[ref.length-1])<30; })[0]; esc1=me||maior(nd)||esc1; }
+  else if(!esc1&&T.length>1){ var FP=[]; Array.prototype.forEach.call(doc.getElementsByTagName("Placemark"),function(pm){ var pt=pm.getElementsByTagName("Point")[0], de=(pm.getElementsByTagName("description")[0]||{}).textContent||""; if(!pt||!/<img/i.test(de)) return; var c=((pt.getElementsByTagName("coordinates")[0]||{}).textContent||"").trim().split(","); if(isFinite(+c[0])&&isFinite(+c[1])) FP.push([+c[0],+c[1]]); });
+    if(FP.length){ T.forEach(function(t){ t.ft=FP.filter(function(f){ return t.P.some(function(p){ return distM(p,f)<12; }); }).length; }); var mx=Math.max.apply(null,T.map(function(t){ return t.ft; })); if(mx) esc1=maior(T.filter(function(t){ return t.ft===mx; })); } }
   var tr=esc1||T.slice().sort(function(a,b){ return b.km-a.km; })[0], P=tr.P;
   var out=[P[0]]; for(var i=1;i<P.length;i++){ if(distM(out[out.length-1],P[i])>=5) out.push(P[i]); }
   if(out[out.length-1]!==P[P.length-1]) out.push(P[P.length-1]);
@@ -888,25 +899,32 @@ async function zipArquivos(file){ var buf=new Uint8Array(await file.arrayBuffer(
 async function zipBlob(ent,tipo){ if(ent.met===0) return new Blob([ent.dado],{type:tipo});
   var ds=new Blob([ent.dado]).stream().pipeThrough(new DecompressionStream("deflate-raw")); return new Blob([await new Response(ds).arrayBuffer()],{type:tipo}); }
 async function fotosKMZ(file,v){ var Z=await zipArquivos(file); if(!Z||typeof DecompressionStream==="undefined") return {n:0};
-  var txt=await textoArquivo(file), doc=new DOMParser().parseFromString(txt,"text/xml"), A=[];
+  var txt=await textoArquivo(file), doc=new DOMParser().parseFromString(txt,"text/xml"), A=[], utc=txt.indexOf('<when')<0;   /* v2.12: o SW Maps põe no nome da foto a hora de Londres (3 h a mais que aqui) */
   Array.prototype.forEach.call(doc.getElementsByTagName("Placemark"),function(pm){ var pt=pm.getElementsByTagName("Point")[0]; if(!pt) return;
     var de=(pm.getElementsByTagName("description")[0]||{}).textContent||"", im=de.match(/<img[^>]+src=['"]([^'"]+)['"]/i); if(!im||!Z[im[1]]) return;
     var co=(pt.getElementsByTagName("coordinates")[0]||{}).textContent||"", c=co.trim().split(","), fid=(de.match(/Feature ID:\s*([^<]+)/i)||[])[1]||im[1], rm=((de.match(/Remarks:\s*([^<]*)/i)||[])[1]||"").trim();
-    var hm=im[1].match(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/), hora=hm?new Date(+hm[1],+hm[2]-1,+hm[3],+hm[4],+hm[5],+hm[6]).getTime():0;
+    var hm=im[1].match(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/), hora=hm?(utc?Date.UTC(+hm[1],+hm[2]-1,+hm[3],+hm[4],+hm[5],+hm[6]):new Date(+hm[1],+hm[2]-1,+hm[3],+hm[4],+hm[5],+hm[6]).getTime()):0;
     if(isFinite(+c[0])&&isFinite(+c[1])) A.push({ arq:im[1], fid:String(fid).trim(), txt:rm, lon:+c[0], lat:+c[1], hora:hora }); });
   if(!A.length) return {n:0};
   A.sort(function(a,b){ return a.hora-b.hora; });
   var ja=await fotosG(v.id), ids={}; ja.forEach(function(x){ ids[x.id]=1; }); var cabe=FG_MAX-ja.length, novos=0, fora=0;
-  for(var i=0;i<A.length;i++){ var a=A[i], id="sw"+a.fid.replace(/[^A-Za-z0-9]/g,"").slice(0,40); if(ids[id]){ var jx=ja.filter(function(x){ return x.id===id; })[0]; if(a.txt&&jx&&!jx.txt){ jx.txt=a.txt; jx.leg=legDe(jx); var jc=Object.assign({},jx); jc.blob=await paraBuf(jx.blob); await txF("readwrite",function(st){ st.put(jc); }); novos++; } continue; } if(cabe<=0){ fora++; continue; }
+  for(var i=0;i<A.length;i++){ var a=A[i], id="sw"+a.fid.replace(/[^A-Za-z0-9]/g,"").slice(0,40); if(ids[id]){ var jx=ja.filter(function(x){ return x.id===id; })[0]; if(jx&&((a.txt&&!jx.txt)||(a.hora&&jx.hora!==a.hora))){ if(a.txt&&!jx.txt) jx.txt=a.txt; if(a.hora){ jx.hora=a.hora; jx.ordem=a.hora; } jx.leg=legDe(jx); var jc=Object.assign({},jx); jc.blob=await paraBuf(jx.blob); await txF("readwrite",function(st){ st.put(jc); }); novos++; } continue; } if(cabe<=0){ fora++; continue; }
     var bl=await zipBlob(Z[a.arq],/\.png$/i.test(a.arq)?"image/png":"image/jpeg"), red=await reduzirFoto(bl);
     var f={ id:id, visita:v.id, ordem:a.hora||Date.now()+i, txt:a.txt, pasto:pastoPerto(v.fazenda,[a.lon,a.lat])||"", lote:"", loc:{lat:a.lat,lon:a.lon}, hora:a.hora, origem:"swmaps" };
     f.leg=legDe(f); f.blob=await paraBuf(red); await txF("readwrite",function(st){ st.put(f); }); cabe--; novos++; }
   FGC[v.id]=await fotosG(v.id); contarFG(v.id,FGC[v.id].length); return {n:novos,fora:fora}; }
-async function importarTrilha(id,inp){ var f=inp.files&&inp.files[0]; if(!f) return;
-  try{ var v0=visitas().filter(function(x){ return x.id===id; })[0]; var T=await lerTrilha(f,v0?v0.ini:0,v0?v0.fazenda:""), nmT=T.nome, tot=T.total; T=Array.prototype.slice.call(T); var L=visitas(); L.forEach(function(x){ if(x.id===id){ x.trilha=T; x.trilhaNome=f.name+(nmT?' · '+nmT:''); } }); salvarVisitas(L);
+/* v2.12: dá pra escolher o KMZ (fotos) e o GPX (hora) juntos */
+async function importarTrilha(id,inp){ var F=[].slice.call(inp.files||[]); F.sort(function(a,b){ return (/\.gpx$/i.test(a.name)?1:0)-(/\.gpx$/i.test(b.name)?1:0); }); for(var i=0;i<F.length;i++) await importarUm(id,F[i],i<F.length-1); }
+async function acertarFotos(v){ var H=segsVis(v); if(!H.ent) return; var tz=new Date(H.ent).getTimezoneOffset()*60000, L=(await fotosG(v.id)).filter(function(f){ return f.origem==="swmaps"&&f.hora; }), d=function(h){ return h>=H.ent-1800000&&h<=H.sai+1800000; }, fo=L.filter(function(f){ return !d(f.hora); });
+  if(!tz||!fo.length||!fo.every(function(f){ return d(f.hora-tz); })) return; for(var i=0;i<fo.length;i++){ var c=Object.assign({},fo[i]); c.hora-=tz; c.ordem=c.hora; c.leg=legDe(c); c.blob=await paraBuf(fo[i].blob); await txF("readwrite",function(st){ st.put(c); }); } FGC[v.id]=await fotosG(v.id); }
+async function importarUm(id,f,quieto){
+  try{ var v0=visitas().filter(function(x){ return x.id===id; })[0]; var T=await lerTrilha(f,v0?(v0.diaF||v0.ini):0,v0?v0.fazenda:"",v0&&v0.trilha), nmT=T.nome, tot=T.total; T=Array.prototype.slice.call(T); var L=visitas(); var guarda=v0&&v0.trilha&&v0.trilha[0]&&v0.trilha[0][2]&&!T[0][2];   /* já tinha caminho com hora: o KMZ só traz as fotos */
+    L.forEach(function(x){ if(x.id===id&&!guarda){ x.trilha=T; x.trilhaNome=f.name+(nmT?' · '+nmT:''); } }); salvarVisitas(L);
     var v=L.filter(function(x){ return x.id===id; })[0], FT={n:0}; try{ FT=await fotosKMZ(f,v); }catch(e2){ FT={n:0,erro:e2.message||String(e2)}; }
+    try{ var fh=(await fotosG(id)).filter(function(x){ return x.origem==="swmaps"&&x.hora; }); if(fh.length){ L=visitas(); L.forEach(function(x){ if(x.id===id) x.diaF=Math.min.apply(null,fh.map(function(y){ return y.hora; })); }); salvarVisitas(L); v=L.filter(function(x){ return x.id===id; })[0]; } await acertarFotos(v); }catch(e4){}
+    var HI=horasVis(v), hhm=function(t){ var d=new Date(t); return pad(d.getHours())+":"+pad(d.getMinutes()); };
     if(polsFaz(v.fazenda).length&&!(kmVis(v)>0)) alert("Atenção: este caminho não passa dentro da "+v.fazenda+". Confira se a visita está na fazenda certa.");
-    alert("Caminho lido"+(tot>1?": o arquivo tinha "+tot+" caminhos, usei \""+(nmT||"o mais comprido")+"\"":"")+". Dentro da fazenda: "+fmtKm(kmVis(v))+" km."
+    if(!quieto) alert("Caminho lido"+(tot>1?": o arquivo tinha "+tot+" caminhos, usei \""+(nmT||"o mais comprido")+"\"":"")+". Dentro da fazenda: "+fmtKm(kmVis(v))+" km."+(HI.sem?"\nEste arquivo não traz a hora. Importe também o GPX ou ponha a hora na visita.":"\nNa fazenda das "+hhm(HI.ini)+" às "+hhm(HI.fim)+".")
       +(FT.n?"\n"+FT.n+" foto(s) do SW Maps entraram no relatório.":"")+(FT.fora?"\n"+FT.fora+" foto(s) ficaram de fora (máximo "+FG_MAX+").":"")+(FT.erro?"\nAs fotos não entraram: "+FT.erro:""));
     if(FT.n) FG=id;
     try{ var KP=await lerKMZ(f), nomes=KP.filter(function(q){ return q.t==="p"&&q.n; }), arq=function(L){ var o={}; L.forEach(function(q){ var A=0,c=q.c; for(var i=0,k=c.length-1;i<c.length;k=i++) A+=(c[k][0]-c[0][0]+c[i][0]-c[0][0])*(c[k][1]-c[i][1]); o[q.n]=Math.abs(A); }); return o; }, atu=arq((mapaFaz(v.fazenda).pastos||[]).filter(function(q){ return q.t==="p"&&q.n; })), nov=arq(nomes), mudou=Object.keys(nov).some(function(k){ return !atu[k]||Math.abs(atu[k]-nov[k])>atu[k]*0.02; });
@@ -914,8 +932,12 @@ async function importarTrilha(id,inp){ var f=inp.files&&inp.files[0]; if(!f) ret
   catch(e){ alert("Não li o arquivo: "+(e.message||e)); }
   render(); }
 function tirarTrilha(id){ if(!confirm("Tirar o caminho importado desta visita?")) return; var L=visitas(); L.forEach(function(x){ if(x.id===id){ delete x.trilha; delete x.trilhaNome; } }); salvarVisitas(L); render(); }
-function btTrilha(v){ return v.trilha?'<span class="mini" style="color:var(--v1);font-weight:700">caminho do arquivo ✓</span> <button class="lk" onclick="tirarTrilha(\''+v.id+'\')">tirar</button>'
-  :'<label class="lk" style="color:#1d4f91;font-weight:800;cursor:pointer">importar caminho (SW Maps / Geo Tracker)<input type="file" accept=".gpx,.kml,.kmz,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/octet-stream,text/xml" style="display:none" onchange="importarTrilha(\''+v.id+'\',this)"></label>'; }
+var ACEITA='.gpx,.kml,.kmz,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/octet-stream,text/xml';
+function btTrilha(v){ var bt=function(t,c){ return '<label class="lk" style="'+c+'cursor:pointer">'+t+'<input type="file" multiple accept="'+ACEITA+'" style="display:none" onchange="importarTrilha(\''+v.id+'\',this)"></label>'; };
+  if(!v.trilha) return bt('importar caminho (SW Maps / Geo Tracker)','color:#1d4f91;font-weight:800;');
+  var H=horasVis(v), semGps=!segsVis(v).ent, h='<span class="mini" style="color:var(--v1);font-weight:700">caminho do arquivo ✓</span> <button class="lk" onclick="tirarTrilha(\''+v.id+'\')">tirar</button>';
+  if(semGps) h+='<div style="background:#fffaf0;border:1.5px solid #e8d48a;border-radius:12px;padding:12px;margin:8px 0"><b>'+(H.sem?'Falta a hora da visita':'Hora da visita')+'</b><div class="mini" style="margin:4px 0 10px">O KMZ do SW Maps não traz a hora. O GPX traz.</div>'+bt('Importar o GPX desta visita','display:block;text-align:center;background:var(--v1);color:#fff;font-weight:800;border-radius:11px;padding:12px;')+'<div class="mini" style="margin:12px 0 6px">Ou ponha a hora:</div><div style="display:flex;gap:8px">'+[['hi','Cheguei'],['hf','Saí']].map(function(c){ return '<label style="flex:1;min-width:0;font-size:13px;font-weight:700">'+c[1]+'<input type="time" value="'+(v[c[0]]||'')+'" style="width:100%;box-sizing:border-box;margin-top:4px" onchange="horaDig(\''+v.id+'\',\''+c[0]+'\',this.value)"></label>'; }).join('')+'</div></div>';
+  return h; }
 async function lerKMZ(file){
   var txt=await textoArquivo(file);
   var doc=new DOMParser().parseFromString(txt,"text/xml"), out=[];

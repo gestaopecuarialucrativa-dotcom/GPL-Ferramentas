@@ -389,6 +389,10 @@ body{padding-bottom:60px}
 .int-row{display:flex;align-items:center;border-top:1px solid #eef2ec;padding-right:14px}
 .int-card>.int-row:first-child{border-top:0}
 .item-data-tag.tag-cad{color:#7a5a00}
+.foto-lendo{background:#fff;border-radius:14px;padding:20px;width:min(300px,86vw);display:flex;flex-direction:column;gap:6px;text-align:center;font-size:13px;color:var(--fraco)}
+.foto-lendo b{font-size:16px;color:var(--v)}
+.foto-barra{height:8px;border-radius:4px;background:#e8ece4;overflow:hidden;margin-top:8px}.foto-barra i{display:block;height:100%;width:0;background:var(--v3)}
+.comp-foto{background:#FFF8E1;border-radius:12px;padding:12px;margin-bottom:14px;font-size:13px;color:#7a5a00}
 .int-hd small{display:block;font-size:12px;font-weight:400;color:var(--fraco);margin-top:2px}
 .int-hd small.falta{display:inline-block;background:#FFF3CD;color:#7a5a00;border-radius:6px;padding:2px 7px;font-weight:700}
 .int-hd .vl,.dep-abre .vl{display:flex;align-items:center;gap:6px;white-space:nowrap}
@@ -470,6 +474,10 @@ body:not(.na-inttegra) #intLista{display:none}
     <button class="ac pri" onclick="novaSemana()">
       <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       Nova semana
+    </button>
+    <button class="ac" onclick="escolherFoto()" title="Escolher a foto ou o print do comprovante">
+      <svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/><circle cx="12" cy="13" r="4"/></svg>
+      Ler foto
     </button>
     <button class="ac" onclick="abrirColar()" title="Lançar as despesas copiadas no Importador de Despesas">
       <svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
@@ -562,6 +570,8 @@ body:not(.na-inttegra) #intLista{display:none}
 </div>
 
 <!-- MODAL LANÇAR COMPROVANTE (vem do Atalho do iPhone) -->
+<input type="file" id="fotoComp" accept="image/*" style="display:none" onchange="lerFoto(this)">
+<div class="modal-overlay" id="modalFoto" style="z-index:100000;align-items:center"><div class="foto-lendo" role="status"><b>Lendo a foto...</b><span id="fotoTxt">Preparando</span><div class="foto-barra"><i id="fotoBarra"></i></div></div></div>
 <div class="modal-overlay" id="modalComp">
   <div class="modal" style="max-width:520px">
     <div class="modal-header">
@@ -1821,6 +1831,20 @@ function lerComprovante(txt){
   var mi = colado.match(/E\d{20}[0-9A-Za-z]{11}/g);
   if(mi) r.idPix = mi[mi.length-1]; // o último costuma vir inteiro numa linha só
 
+  // leitura da foto trocou número por letra no código ("EO856..." em vez de "E0856...")
+  if(!r.idPix){
+    linhas.forEach(function(l){
+      l.split(/\s+/).forEach(function(pal){
+        // a data no meio do código (posição fixa) confirma que ficou certo; às vezes sobra um zero no começo ou no fim
+        [pal,pal.replace(/^([E£€])[Oo0]/,'$1')].forEach(function(cod){
+          var mo=cod.match(/^[E£€]([0-9OoIl|]{20})([0-9A-Za-z]{11})[Oo0]?$/); if(!mo||r.idPix) return;
+          var num=mo[1].replace(/[Oo]/g,'0').replace(/[Il|]/g,'1');
+          if(/^\d{8}20\d{2}(0[1-9]|1[0-2])([0-2]\d|3[01])\d{4}$/.test(num)) r.idPix='E'+num+mo[2];
+        });
+      });
+    });
+  }
+
   // Código quebrado em duas linhas com o título no meio (Daycoval)
   if(!r.idPix){
     for(var q=0;q<linhas.length && !r.idPix;q++){
@@ -2616,7 +2640,7 @@ function acharLancado(imp){
   if(!imp)return null;
   for(var i=0;i<estado.semanas.length;i++){
     var its=(estado.semanas[i].itens||[]).concat(estado.semanas[i].depositos||[]);
-    for(var j=0;j<its.length;j++){ if(its[j].imp===imp) return estado.semanas[i]; }
+    for(var j=0;j<its.length;j++){ if(its[j].imp===imp||(/^pix:/.test(imp)&&/^pix:/.test(its[j].imp||'')&&chavePix(its[j].imp)===chavePix(imp))) return estado.semanas[i]; }
   }
   return null;
 }
@@ -2632,8 +2656,53 @@ function acharParecido(valor,dataISO,fav){
   return null;
 }
 
-function abrirComprovante(txt){
-  var r=lerComprovante(txt);
+// ── LER A FOTO DENTRO DO APP (pasta /ocr, nada sai do aparelho) ──
+var OCR=null, lendoFoto=false;
+function escolherFoto(){ var f=document.getElementById('fotoComp'); f.value=''; f.click(); prepararOCR().catch(function(){}); }
+function andamentoFoto(txt,p){ var t=document.getElementById('fotoTxt'), b=document.getElementById('fotoBarra'); if(t) t.textContent=txt; if(b) b.style.width=Math.round(p*100)+'%'; }
+function prepararOCR(){
+  if(OCR) return OCR;
+  OCR=new Promise(function(ok,erro){
+    if(window.Tesseract){ ok(); return; }
+    var s=document.createElement('script'); s.src='ocr/tesseract.min.js'; s.onload=ok; s.onerror=function(){ erro(new Error('sem internet')); }; document.head.appendChild(s);
+  }).then(function(){
+    var base=new URL('ocr/',location.href.split('#')[0]).href;
+    return Tesseract.createWorker('por',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,
+      logger:function(m){ if(!lendoFoto) return; if(m.status==='recognizing text') andamentoFoto('Lendo o texto',0.3+0.7*m.progress); else andamentoFoto('Preparando. Na primeira vez demora um pouco mais',0.15); }});
+  }).then(function(w){ return w.setParameters({tessedit_pageseg_mode:'4'}).then(function(){ return w; }); });
+  OCR.catch(function(){ OCR=null; });
+  return OCR;
+}
+// deixa a foto num tamanho bom de ler: nem pequena demais, nem pesada
+function arrumarFoto(arq){
+  return new Promise(function(ok,erro){
+    var url=URL.createObjectURL(arq), im=new Image();
+    im.onload=function(){
+      var w=im.naturalWidth, h=im.naturalHeight, k=Math.min(1200/w,Math.sqrt(9e6/(w*h)));
+      var c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
+      var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.imageSmoothingQuality='high'; x.drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); ok(c);
+    };
+    im.onerror=function(){ URL.revokeObjectURL(url); erro(new Error('foto')); };
+    im.src=url;
+  });
+}
+function lerFoto(inp){
+  var arq=inp.files&&inp.files[0]; if(!arq||lendoFoto) return;
+  lendoFoto=true; andamentoFoto('Preparando',0.05); document.getElementById('modalFoto').classList.add('open');
+  var fim=function(){ lendoFoto=false; document.getElementById('modalFoto').classList.remove('open'); };
+  Promise.all([prepararOCR(),arrumarFoto(arq)]).then(function(a){ return a[0].recognize(a[1]); }).then(function(d){
+    fim();
+    var txt=d.data.text||'', r=lerComprovante(txt);
+    if(!(r.valor>0)&&!r.favorecido){ avisoInt('Não consegui ler essa foto. Escolha a foto do comprovante, bem nítida.'); return; }
+    abrirComprovante(txt,true);
+  }).catch(function(e){
+    fim(); console.warn(e&&e.message);
+    avisoInt(e&&e.message==='foto'?'Não consegui abrir essa foto. Tire um print do comprovante e escolha o print.':'Não consegui ler agora. Confira a internet e tente de novo.');
+  });
+}
+function abrirComprovante(txt,daFoto){
+  var r=lerComprovante(txt); r.daFoto=!!daFoto;
   r.imp=r.idPix?('pix:'+r.idPix):r.idCartao?('cartao:'+r.idCartao):'';
   montarComp(r);
 }
@@ -2645,6 +2714,8 @@ function montarComp(r){
   var sug=r.editId?'':(sugestaoDesc(favIni)||sugestaoDesc(r.favorecido));
   var h='';
   if(!r.editId) h+='<div class="comp-seg" id="compDestino"><button data-d="caixa" onclick="trocarDestino(\'caixa\')">Despesa</button><button data-d="dep" onclick="trocarDestino(\'dep\')">Depósito</button><button data-d="int" onclick="trocarDestino(\'int\')">Inttegra</button></div>';
+  // chegou sem o nome de quem recebeu (o atalho do iPhone às vezes corta o texto): lê direto da foto
+  if(!r.editId&&!String(r.favorecido||'').trim()) h+='<div class="comp-foto">'+(r.daFoto?'Não achei o nome de quem recebeu nessa foto. Tente uma foto mais nítida ou escreva o fornecedor.':'O comprovante chegou cortado, sem o nome de quem recebeu.')+'<button type="button" class="pk-bt" onclick="escolherFoto()">Ler a foto do comprovante</button></div>';
   h+='<div class="so-int bx-banco"><div class="comp-lb">Banco que pagou</div><div class="comp-seg" id="compBancoInt">'+
      BANCOS_INT.map(function(b){ return '<button data-b="'+b+'" class="'+(b===compAtual.bancoInt?'on':'')+'" onclick="escolherBancoInt(\''+b+'\')">'+b+'</button>'; }).join('')+'</div></div>';
   h+='<div class="comp-lb">Valor</div>'+

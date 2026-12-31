@@ -388,6 +388,7 @@ body{padding-bottom:60px}
 .int-hd{width:100%;border:0;font-family:inherit;text-align:left;cursor:pointer;align-items:center;gap:10px;display:flex;justify-content:space-between;padding:12px 14px;font-size:14px;font-weight:800;color:var(--v);background:#f3f8f2}
 .int-row{display:flex;align-items:center;border-top:1px solid #eef2ec;padding-right:14px}
 .int-card>.int-row:first-child{border-top:0}
+.item-data-tag.tag-cad{color:#7a5a00}
 .int-hd small{display:block;font-size:12px;font-weight:400;color:var(--fraco);margin-top:2px}
 .int-hd small.falta{display:inline-block;background:#FFF3CD;color:#7a5a00;border-radius:6px;padding:2px 7px;font-weight:700}
 .int-hd .vl,.dep-abre .vl{display:flex;align-items:center;gap:6px;white-space:nowrap}
@@ -2099,9 +2100,11 @@ function salvarProdItem(){
   salvarEstado(); atualizarAutocomplete(); renderTudo(); fecharProd();
   toast(v.cc?'Centro de custo salvo':'Continua em dúvida');
 }
+function fornCadastrado(nome){ var f=acharForn(nome); return !!f&&!/^Novo/.test(f.s||''); }
 function linhaCC(it,semId){
   // comprovante que não trouxe o nome de quem recebeu: dá pra pôr depois
-  var fav=it.imp&&!String(it.fav||'').trim()?'<button type="button" class="tag-duvida" onclick="abrirEditItem(\''+semId+'\',\''+it.id+'\')">Falta o fornecedor</button> ':'';
+  var nomeF=String(it.fav||'').trim();
+  var fav=it.imp&&!nomeF?'<button type="button" class="tag-duvida" onclick="abrirEditItem(\''+semId+'\',\''+it.id+'\')">Falta o fornecedor</button> ':(nomeF&&it.cc!==undefined&&!it.lanc&&FORNS.length&&!fornCadastrado(nomeF)?'<div class="item-data-tag tag-cad">Cadastrar fornecedor no Inttegra</div>':'');
   if(it.cc===undefined) return fav;
   return fav+(it.cc?'<div class="item-data-tag">'+esc(nomeCC(it.cc))+'</div>'
     :'<button type="button" class="tag-duvida" onclick="abrirProdItem(\''+semId+'\',\''+it.id+'\')">Falta o centro de custo</button>');

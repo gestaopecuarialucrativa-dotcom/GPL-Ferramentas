@@ -536,6 +536,13 @@ function hjEntregas(f,fi){
   if(fe){ var ei=etapasDe(f,mesH).indexOf(fe), r=rotItem(f.nome,mesH,fe.nome), ok=r&&r.feito;
     x+='<div class="item"><div class="ico '+(ok?'ok':'')+'">'+(ok?ICO.check:ICO.circulo)+'</div><div style="flex:1;min-width:0"><div class="it1" style="font-size:14px">'+esc(etapaTitulo(fe.nome,mesH))+'</div><div class="it2">'+(ok?'feito':(fechPendente(f,mesH).length?'aguardando: '+esc(fechPendente(f,mesH).join(" · ")):'pronto pra fazer'))+'</div></div>'
       +'<div class="acts"><button class="b p" onclick="MES=\''+mesH+'\';abrirEtapa('+fi+','+ei+')">'+(ok?'Abrir':'Fazer')+'</button></div></div>'; }
+  if(+h.slice(8)>=25){ var mesP=mesMais(mesH,1); MES=mesP;
+    var fp=etapasDe(f,mesP).filter(function(E){ return /fechamento/i.test(E.nome); })[0];
+    x+='<div style="font-size:11px;font-weight:800;color:var(--v1);letter-spacing:1px;margin:12px 0 4px;text-transform:uppercase">Já dá para fazer</div>'+cpLinha(f,fi);
+    if(fp){ var eip=etapasDe(f,mesP).indexOf(fp), rp=rotItem(f.nome,mesP,fp.nome), okp=rp&&rp.feito;
+      x+='<div class="item"><div class="ico '+(okp?'ok':'')+'">'+(okp?ICO.check:ICO.circulo)+'</div><div style="flex:1;min-width:0"><div class="it1" style="font-size:14px">'+esc(etapaTitulo(fp.nome,mesP))+'</div><div class="it2">'+(okp?'feito':'depois de tudo lançado e validado')+'</div></div>'
+        +'<div class="acts"><button class="b p" onclick="MES=\''+mesP+'\';abrirEtapa('+fi+','+eip+')">'+(okp?'Abrir':'Fazer')+'</button></div></div>'; }
+    MES=MES0; }
   x+='<div class="item"><div class="ico">'+ICO.balanca+'</div><div style="flex:1;min-width:0"><div class="it1" style="font-size:14px">Estoque Inttegra e saldo do rebanho</div><div class="it2">na pesagem, aba Estoque · fim do mês</div></div>'
     +'<div class="acts"><button class="b" onclick="abrir(\'pesagem-curral.html\')">Abrir</button></div></div>';
   var ab=D.plano.filter(function(p){ return p.fazenda===f.nome && p.situacao!=="feito"; });
@@ -1414,9 +1421,9 @@ async function reuAbrir(fi){
 }
 function reuResumo(o){
   var nos=o.dre.nos, top=function(re){ return nos.filter(function(n){ return n.nivel===0 && re.test(n.nome); }); }, soma=function(L){ return L.reduce(function(a,n){ return a+n.mes; },0); };
-  var r={ rec:soma(top(/^1\s*-/)), inv:-soma(top(/^3\s*-/)), cus:-soma(nos.filter(function(n){ return n.nivel===0 && !/^1\s*-|^3\s*-/.test(n.nome); })) };
+  var r={ rec:soma(top(/^1\s*-/)), inv:-soma(top(/^3\s*-/)), cus:-soma(nos.filter(function(n){ return n.nivel===0 && !/^[1378]\s*-/.test(n.nome); })) };
   r.saldo=r.rec-r.cus-r.inv; r.top=feUnidades(nos).slice(0,4);
-  var ib=nos.filter(function(n){ return /^3\.1\s*-/.test(n.nome); })[0]; r.compra=ib?-ib.mes:0;
+  var ib=nos.filter(function(n){ return /^3\.1\.1\s*-/.test(n.nome); })[0]; r.compra=ib?-ib.mes:0;
   r.cab=o.compras&&o.compras.rows?o.compras.rows.reduce(function(a,c){ return a+c.qtd; },0):(parseInt(o.cab,10)||0);
   if(o.compras&&o.compras.rows&&o.compras.rows.length){ var vt=o.compras.rows.reduce(function(a,c){ return a+c.total; },0); if(vt>0) r.compra=vt; }   // igual ao relatório do Fechamento
   return r;
@@ -1757,7 +1764,7 @@ function cpLinha(f,fi){
   return '<div class="item" style="background:'+(ok?'transparent':(atras?'#FFF8E1':'#f6f9f5'))+';margin:2px -8px 6px;padding:10px 8px;border-radius:10px;border-bottom:0">'
     +'<div class="ico '+(ok?'ok':(atras?'err':'warn'))+'">'+(ok?ICO.check:ICO.agenda)+'</div>'
     +'<div style="flex:1;min-width:0"><div class="it1'+(ok?' feito':'')+'" style="font-size:14px">Contas a pagar de '+MESES[+MES.split("-")[1]-1]+'</div><div class="it2">'+(ok?esc(/^enviado/.test(a.obs||"")?a.obs.replace(/^enviado/,"enviado ao dono"):"enviado ao dono"):'enviar até o dia 01'+(atras?' · <b style="color:var(--danger)">atrasado</b>':''))+'</div></div>'
-    +'<div class="acts">'+(ok?'<button class="b" onclick="cpAbrirSalvo('+fi+')">Abrir</button>':'')+'<button class="b p" onclick="cpEscolher('+fi+')">Importar</button>'+(ok?'<button class="b g" onclick="cpEnviado(cfg().fazendas['+fi+'].nome,false)">Desfazer</button>':'<button class="b" onclick="cpEnviado(cfg().fazendas['+fi+'].nome,true)">Enviado</button>')+'</div></div>';
+    +'<div class="acts">'+(ok?'<button class="b" onclick="cpAbrirSalvo('+fi+',\''+MES+'\')">Abrir</button>':'')+'<button class="b p" onclick="cpEscolher('+fi+')">Importar</button>'+(ok?'<button class="b g" onclick="cpEnviado(cfg().fazendas['+fi+'].nome,false,\''+MES+'\')">Desfazer</button>':'<button class="b" onclick="cpEnviado(cfg().fazendas['+fi+'].nome,true,\''+MES+'\')">Enviado</button>')+'</div></div>';
 }
 function cpEscolher(fi){
   CP.faz=cfg().fazendas[fi].nome;
@@ -1808,11 +1815,11 @@ function cpGuardar(ja){
   }, ja?50:2000);
 }
 /* abre o contas a pagar já importado (deste aparelho ou da planilha) */
-async function cpAbrirSalvo(fi){
-  var faz=cfg().fazendas[fi].nome, d=null;
-  try{ var l=JSON.parse(localStorage.getItem("gpl_cp_"+faz)||"null"); if(l&&l.mes===MES) d=l; }catch(e){}
-  if(!d){ try{ d=await bancoLer("cp",faz,MES); }catch(e){ alert("Não consegui buscar na planilha: "+e.message); return; } }
-  if(!d){ alert("Não tem contas a pagar de "+mesNome(MES)+" salvo para "+faz+". Use Importar."); return; }
+async function cpAbrirSalvo(fi,mesX){
+  var MES1=mesX||MES, faz=cfg().fazendas[fi].nome, d=null;
+  try{ var l=JSON.parse(localStorage.getItem("gpl_cp_"+faz)||"null"); if(l&&l.mes===MES1) d=l; }catch(e){}
+  if(!d){ try{ d=await bancoLer("cp",faz,MES1); }catch(e){ alert("Não consegui buscar na planilha: "+e.message); return; } }
+  if(!d){ alert("Não tem contas a pagar de "+mesNome(MES1)+" salvo para "+faz+". Use Importar."); return; }
   CP.faz=faz; CP.dados=d; CP.obs=d.obs||""; cpAbrir();
 }
 function cpNomeArq(){ return "Contas a pagar "+CP.faz+" "+mesNome(CP.dados.mes).replace(" de "," "); }
@@ -1872,10 +1879,10 @@ function cpHTML(){
     +'<div class="s" style="font-size:12.5pt;max-width:165mm;line-height:1.5">O que vence no mês, em que dia e para quem — para organizar o caixa antes de cada vencimento.</div><div class="ft"><span>'+ASS+'</span><span>'+CONT+'</span></div></div>';
   var p='<div class="pg"><div class="hd"><img src="'+LOGO_GPL+'"><span>Contas a pagar · '+esc(faz)+' · '+esc(mesN)+'</span></div>'
     +'<div class="ey">O mês em números</div><div class="tt">Resumo de '+esc(mesCurto)+'</div>'
-    +'<div class="kp"><div><b>'+cpR(tot)+'</b><span>total do mês</span></div><div><b>'+it.length+'</b><span>parcela(s)</span></div><div><b>'+cpR(venc)+'</b><span>vencido sem baixa ('+nVenc+')</span></div><div><b>'+cpR(pago)+'</b><span>pago até '+brd(d.lido)+'</span></div></div>';
+    +'<div class="kp"><div><b>'+cpR(tot)+'</b><span>total do mês</span></div><div><b>'+it.length+'</b><span>parcela(s)</span></div><div><b>'+cpR(venc)+'</b><span>vencido em '+esc(mesCurto)+' ('+nVenc+')</span></div><div><b>'+cpR(pago)+'</b><span>pago até '+brd(d.lido)+'</span></div></div>';
   if(vencidos.length){ var vf={}; vencidos.forEach(function(i){ var k=nomeF[cpNorm(i.forn)]; vf[k]=(vf[k]||0)+1; });
     p+='<div class="g">Atenção</div><div class="al"><b>'+vencidos.length+' parcela(s) vencida(s) ('+cpR(venc)+')</b> ainda constam como "a pagar" na Inttegra: '+Object.keys(vf).map(function(k){ return esc(k)+' ('+vf[k]+')'; }).join(", ")+'. Pagar ou dar baixa.</div>'; }
-  else p+='<div class="g">Situação</div><div class="okb">Nenhuma parcela vencida sem baixa até '+brd(d.lido)+'.</div>';
+  else p+='<div class="g">Situação</div><div class="okb">Nenhuma parcela de '+esc(mesCurto)+' está vencida.</div>';
   p+='<div class="g">Calendário de vencimentos</div><div class="cal">'+dias.map(function(k){ var x=porD[k], late=!x.pg && k<h;
       return '<div class="'+(x.pg?'pg2':(late?'late':''))+'"><div class="d">'+(k==="sem data"?k:brd(k))+(x.pg?' · pago':(late?' · vencido':''))+'</div><b>'+cpR(x.v)+'</b><span>'+x.n+' parcela(s) · '+esc(Object.keys(x.f).join(", "))+'</span></div>'; }).join("")+'</div>';
   var mx=porF[fks[0]]||1;
@@ -1964,7 +1971,7 @@ function fePainel(){
   $("feBtSalvar").disabled=!FE.dre;
   // lembrete de lançar/validar fica só na tela principal da Central (não aqui nem no PDF)
   var h='';
-  var compraMes=FE.dre?-(FE.dre.nos.filter(function(n){ return /^3\.1\s*-/.test(n.nome); }).reduce(function(s2,n){ return s2+n.mes; },0)):0;
+  var compraMes=FE.dre?-(FE.dre.nos.filter(function(n){ return /^3\.1\.1\s*-/.test(n.nome); }).reduce(function(s2,n){ return s2+n.mes; },0)):0;
   var C=[];
   C.push(FE.dre?{st:"ok",t:"DRE Financeiro",s:esc(FE.dre.periodo||"")+(FE.dre.lido?' · importado '+brd(FE.dre.lido):'')}:{st:"falta",t:"DRE Financeiro",s:"obrigatório — é dele que sai o relatório"});
   C.push(FE.desp?{st:"ok",t:"Despesas e Receitas",s:FE.desp.itens.length+' lançamentos · '+cpR(FE.desp.itens.reduce(function(a,i){ return a-i.valor; },0))}:{st:"falta",t:"Despesas e Receitas",s:"mostra os lançamentos de cada gasto"});
@@ -2081,7 +2088,7 @@ async function feMarcarFeito(){
   try{ await centralPost("tabela_salvar",{tabela:"Rotina",itens:[novo]}); }catch(e){ alert("O PDF foi gerado, mas não salvou na Rotina: "+e.message); }
 }
 /* "Para onde foi o dinheiro": em palavras simples, 4 maiores em destaque, compra de gado só no mês que tem */
-var FE_NOMES={"3.2":"Obras e estrutura","3.3":"Formação de pasto","3.5":"Máquinas e veículos (compra)","4.1":"Salário e encargos","5.3":"Pasto","5.4.1":"Comissão e despesas de venda","5.4.4":"Suplemento do gado","5.4.6":"Remédios e vacinas","6.1":"Administração","6.2":"Manutenção da estrutura","6.3":"Outros animais","6.4":"Máquinas (combustível e manutenção)","6.5":"Taxas e impostos","6.6":"Outras despesas"};
+var FE_NOMES={"3.2":"Obras e estrutura","3.3":"Tropa e selaria","3.4":"Equipe (uniforme, EPI e treinamento)","3.5":"Máquinas e veículos (compra)","3.6":"Formação de pasto","4.1":"Salário e encargos","5.3":"Pasto","5.4.1":"Comissão e despesas de venda","5.4.4":"Suplemento do gado","5.4.6":"Remédios e vacinas","6.1":"Administração","6.2":"Manutenção da estrutura","6.3":"Outros animais","6.4":"Máquinas (combustível e manutenção)","6.5":"Taxas e impostos","6.6":"Outras despesas","3.1.2":"Comissão da compra de gado","3.1.3":"Viagem para compra de gado","3.1.4":"Frete do gado comprado","3.1.5":"Outros gastos com o gado comprado"};
 function feUnidades(nos){
   var cod=function(n){ return (n.nome.match(/^[\d.]+/)||[""])[0].replace(/\.$/,""); };
   var nomeBonito=function(t){ t=String(t).replace(/^[\d.]+\s*-\s*/,"").trim(); return /[a-zà-ú]/.test(t)?t:t.toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){ return a+b.toUpperCase(); }); };
@@ -2089,7 +2096,7 @@ function feUnidades(nos){
   var folhas=function(i){ return filhos(i).filter(function(j){ return !(nos[j+1] && nos[j+1].nivel>nos[j].nivel); }).map(function(j){ return nos[j]; }).filter(function(n){ return n.mes<0; }); };
   var uni=[];
   nos.forEach(function(n,i){ var c=cod(n); if(!c) return;
-    var usa = (n.nivel===1 && FE_NOMES[c] && c!=="5.4") || (n.nivel===2 && c.indexOf("5.4.")===0) || (n.nivel===1 && !FE_NOMES[c] && !/^1\.|^3\.1$|^5\.4$/.test(c));
+    var usa = (n.nivel===1 && FE_NOMES[c] && c!=="5.4") || (n.nivel===2 && c.indexOf("5.4.")===0) || (n.nivel===2 && /^3\.1\.(?!1$)/.test(c)) || (n.nivel===1 && !FE_NOMES[c] && !/^1\.|^3\.1$|^5\.4$|^[78]\./.test(c));
     if(!usa || !(n.mes<0)) return;
     var fs=folhas(i).sort(function(a,b){ return a.mes-b.mes; }), vis={};
     fs=fs.filter(function(x){ var k=nomeBonito(x.nome).toLowerCase(); if(vis[k]) return false; vis[k]=1; return true; });
@@ -2108,14 +2115,14 @@ function feOndeFoi(nos){
   var h='<div class="g">Para onde foi o dinheiro</div>';
   if(top.length) h+='<p class="fr">Em '+esc(mesN)+', o dinheiro do dia a dia foi principalmente para '+esc(top[0].nome.toLowerCase())+(top[1]?' e '+esc(top[1].nome.toLowerCase()):'')+'.</p>';
   // compra de gado (só se teve)
-  var ib=nos.findIndex(function(n){ return /^3\.1\s*-/.test(n.nome); }), compra=ib>=0?-nos[ib].mes:0;
+  var ib=nos.findIndex(function(n){ return /^3\.1\.1\s*-/.test(n.nome); }), compra=ib>=0?-nos[ib].mes:0;
   if(compra>0){ var forn=(FE.desp?FE.desp.itens:[]).filter(function(i2){ return /compra de gado/i.test(i2.produto); }), pf={};
     forn.forEach(function(i2){ pf[i2.pessoa]=(pf[i2.pessoa]||0)-i2.valor; });
-    var cabs=parseInt(FE.cab,10), det="";
+    var cabs=parseInt(FE.cab,10), det="", pago=compra;
     if(FE.compras && FE.compras.rows.length){ var C=FE.compras.rows, q=C.reduce(function(s2,c){ return s2+c.qtd; },0), vt=C.reduce(function(s2,c){ return s2+c.total; },0), pk=C.reduce(function(s2,c){ return s2+c.qtd*c.peso; },0);
       cabs=q; if(vt>0) compra=vt;
       det=C.map(function(c){ return c.qtd+' '+esc(c.cat.toLowerCase())+(c.peso?' · '+fmt(c.peso)+' kg':'')+' · '+r0(c.vcab)+'/cab.'; }).join(' — ')+(pk&&q?' · peso médio '+fmt(pk/q)+' kg':''); }
-    h+='<div class="gd"><div class="k">Compra de gado</div><div class="v">'+r0(compra)+(cabs>0?' <small>· '+cabs+' cabeças · '+r0(compra/cabs)+' por cabeça</small>':'')+'</div>'+(det?'<div class="s">'+det+'</div>':'')
+    h+='<div class="gd"><div class="k">Compra de gado</div><div class="v">'+r0(compra)+(cabs>0?' <small>· '+cabs+' cabeças · '+r0(compra/cabs)+' por cabeça</small>':'')+'</div>'+(det?'<div class="s">'+det+'</div>':'')+(Math.abs(pago-compra)>1?'<div class="s">Pago no mês: '+r0(pago)+'</div>':'')
       +(Object.keys(pf).length?'<div class="s">'+Object.keys(pf).sort(function(a,b){ return pf[b]-pf[a]; }).map(function(k){ return esc(k)+' '+r0(pf[k]); }).join(' · ')+'</div>':'')+'</div>'; }
   if(!top.length) return h+'<div class="sm">Sem gastos de custeio no mês.</div>';
   h+='<div class="sub">Gastos do mês: <b>'+r0(tot)+'</b>.'+(uni.length>4?' Os quatro maiores somam '+fmt(top.reduce(function(s2,u){ return s2+u.v; },0)/tot*100)+'%.':'')+'</div>';
@@ -2130,7 +2137,7 @@ function feMesesSafra(mes){ var p=mes.split("-"), m=+p[1]; return m>=7?m-6:m+6; 
 function feContexto(o,mes){
   var m=+mes.split("-")[1], a=+mes.slice(2,4), saf=m>=7?a+"/"+(a+1):(a-1)+"/"+a, nm=feMesesSafra(mes), nos=o.dre?o.dre.nos:[], x=["Safra "+saf+", "+nm+"º mês"];
   if(o.top&&o.top.rebanho) x.push("rebanho médio "+fmt(o.top.rebanho)+" cab.");
-  var compra=nos.some(function(n){ return /^3\.1\s*-/.test(n.nome) && n.mes<0; }), venda=nos.some(function(n){ return /^1\./.test(n.nome) && /pecu[aá]ri|venda|bovino|gado|animal|macho|f[eê]mea|boi|vaca|bezerr|novilh/i.test(n.nome) && n.mes>0; });
+  var compra=nos.some(function(n){ return /^3\.1\.1\s*-/.test(n.nome) && n.mes<0; }), venda=nos.some(function(n){ return /^1\./.test(n.nome) && /pecu[aá]ri|venda|bovino|gado|animal|macho|f[eê]mea|boi|vaca|bezerr|novilh/i.test(n.nome) && n.mes>0; });
   if(compra||venda) x.push("mês com "+(compra&&venda?"compra de gado e venda":(compra?"compra de gado":"venda de gado")));
   return x.join(" · ");
 }
@@ -2140,18 +2147,19 @@ function feHTML(){
   var d=FE.dre, nos=d.nos, faz=FE.faz, mesN=mesNome(FE.mes), f=cfg().fazendas[FE.fi], falta=fechPendente(f,feTrab()), previa=falta.length>0;
   var top=function(re){ return nos.filter(function(n){ return n.nivel===0 && re.test(n.nome); }); };
   var soma=function(L,k){ return L.reduce(function(s,n){ return s+n[k]; },0); };
-  var rec=top(/^1\s*-/), inv=top(/^3\s*-/), cus=nos.filter(function(n){ return n.nivel===0 && !/^1\s*-|^3\s*-/.test(n.nome); });
+  var rec=top(/^1\s*-/), inv=top(/^3\s*-/), cus=nos.filter(function(n){ return n.nivel===0 && !/^[1378]\s*-/.test(n.nome); });
   var R={ rec:soma(rec,"mes"), cus:-soma(cus,"mes"), inv:-soma(inv,"mes"), recA:soma(rec,"acum"), cusA:-soma(cus,"acum"), invA:-soma(inv,"acum") };
   R.saldo=R.rec-R.cus-R.inv; R.saldoA=R.recA-R.cusA-R.invA; R.op=R.rec-R.cus; R.opA=R.recA-R.cusA;
   var nm=feMesesSafra(FE.mes);
   // grupos (nível 1) de custeio e investimento
-  var grupos=nos.filter(function(n){ return n.nivel===1 && !/^1\./.test(n.nome) && (n.mes||n.acum); }).map(function(n){ var med=-n.acum/nm; return { nome:n.nome.replace(/^\d+(\.\d+)*\s*-\s*/,""), cod:(n.nome.match(/^[\d.]+/)||[""])[0], mes:-n.mes, acum:-n.acum, med:med, alto:(-n.mes)>=1000 && (-n.mes)>med*1.5 && nm>1 }; });
+  var grupos=nos.filter(function(n){ return n.nivel===1 && !/^[178]\./.test(n.nome) && (n.mes||n.acum); }).map(function(n){ var med=-n.acum/nm; return { nome:n.nome.replace(/^\d+(\.\d+)*\s*-\s*/,""), cod:(n.nome.match(/^[\d.]+/)||[""])[0], mes:-n.mes, acum:-n.acum, med:med, alto:(-n.mes)>=1000 && (-n.mes)>med*1.5 && nm>1 }; });
   var gMes=grupos.filter(function(g){ return g.mes>0; }).sort(function(a,b){ return b.mes-a.mes; }), mx=gMes.length?gMes[0].mes:1, totG=gMes.reduce(function(s,g){ return s+g.mes; },0)||1;
   /* Top Rentáveis (Painel Inicial da Inttegra): centro de custo → grupos do DRE, para mostrar do que é feito */
-  var MAPA_TOP=[[/insumo/i,["5.4"]],[/m[aã]o de obra/i,["4.1","4"]],[/administra/i,["6.1"]],[/m[aá]quina/i,["3.5","6.4"]],[/pastage/i,["5.3","3.3"]],[/infra/i,["3.2","6.2"]],[/taxa|imposto/i,["6.5"]],[/outros/i,["6.3","6.6"]]];
+  var MAPA_TOP=[[/insumo/i,["5.2","5.4","5.5"]],[/m[aã]o de obra/i,["4.1","3.4"]],[/administra/i,["6.1"]],[/m[aá]quina/i,["3.5","6.4"]],[/pastage/i,["3.6","5.1","5.3"]],[/infra/i,["3.2","6.2"]],[/taxa|imposto/i,["6.5"]],[/outros/i,["3.3","6.3","6.6"]]];
   var compoe=function(nome){ var m=MAPA_TOP.filter(function(x){ return x[0].test(nome); })[0]; if(!m) return [];
     return nos.filter(function(n){ var c=(n.nome.match(/^[\d.]+/)||[""])[0]; return n.nivel===2 && m[1].some(function(g){ return c.indexOf(g+".")===0; }) && n.acum; })
-      .map(function(n){ return { nome:n.nome.replace(/^[\d.]+\s*-\s*/,""), acum:-n.acum, mes:-n.mes }; }).sort(function(a,b){ return b.acum-a.acum; }).slice(0,4); };
+      .map(function(n){ return { nome:/^3\.3\./.test(n.nome)?FE_NOMES["3.3"]:n.nome.replace(/^[\d.]+\s*-\s*/,""), acum:-n.acum, mes:-n.mes }; })
+      .reduce(function(L,x){ var y=L.filter(function(z){ return z.nome===x.nome; })[0]; if(y){ y.acum+=x.acum; y.mes+=x.mes; } else L.push(x); return L; },[]).sort(function(a,b){ return b.acum-a.acum; }).slice(0,4); };
   var CSS='@page{size:A4 portrait;margin:0}*{box-sizing:border-box;margin:0;padding:0}html,body{background:#7d857e}body{font-family:Arial,Helvetica,sans-serif;color:#16261a;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
    +'.pg{width:210mm;height:297mm;background:#fff;margin:12px auto;position:relative;overflow:hidden;page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}@media print{html,body{background:#fff}.pg{margin:0}}'
    +'.cap{background:#123d1d;color:#fff;padding:20mm 22mm}.cap img{height:15mm;filter:brightness(0) invert(1)}.cap .k{font-size:11pt;letter-spacing:3px;color:#9fc79f;margin-top:38mm;font-weight:700}.cap h1{font-size:40pt;font-weight:800;letter-spacing:-1px;margin-top:3mm;line-height:1.05}.cap .s{font-size:15pt;color:#d6e8d6;margin-top:3mm}.cap .ln{width:24mm;height:1.4mm;background:#8BC34A;margin:9mm 0}.cap .ft{position:absolute;left:22mm;right:22mm;bottom:15mm;display:flex;justify-content:space-between;font-size:10.5pt;color:#b9d3b9;border-top:1px solid #2f5f39;padding-top:5mm}'
@@ -2173,7 +2181,7 @@ function feHTML(){
   var p2=cab+'<div class="ey">O mês em números</div><div class="tt">Resultado de '+esc(MESES[+FE.mes.split("-")[1]-1])+'</div>'
     +'<div class="ctx">'+esc(feContexto(FE,FE.mes))+'</div>'
     +'<div class="kp"><div><b>'+cpR(R.rec)+'</b><span>receitas</span><i>safra: '+cpR(R.recA)+'</i></div><div><b>'+cpR(R.cus)+'</b><span>custeio (produção + suporte + mão de obra)</span><i>safra: '+cpR(R.cusA)+'</i></div><div><b>'+cpR(R.inv)+'</b><span>investimentos (gado, estrutura, máquinas)</span><i>safra: '+cpR(R.invA)+'</i></div><div><b>'+cpR(R.saldo)+'</b><span>saldo do mês</span><i>safra: '+cpR(R.saldoA)+'</i></div></div>'
-    +'<div class="sm">Receita menos custeio no mês: <b>'+cpR(R.op)+'</b> (safra: '+cpR(R.opA)+'). Valores pelo regime de pagamento (caixa), como na Inttegra. Média/mês da safra = acumulado ÷ '+nm+' mês(es) (safra jul→jun), só como informação.</div>'
+    +'<div class="sm">Receita menos custeio no mês: <b>'+cpR(R.op)+'</b> (safra: '+cpR(R.opA)+'). Valores pelo regime de pagamento (caixa), como na Inttegra. Média/mês da safra = acumulado ÷ '+nm+' mês(es) (safra jul→jun), só como informação.'+(function(){ var o=soma(top(/^[78]\s*-/),"mes"); return Math.abs(o)>0.005?' Outros créditos e débitos do mês ('+cpR(o)+') ficam fora destes números.':''; })()+'</div>'
     +(String(FE.obs||"").trim()?'<div class="lc"><b>O que os números mostram</b>'+esc(FE.obs.trim())+'</div>':'')
     +(feAcoesFazer(FE.fazer).length?'<div class="lc o"><b>O que fazer agora</b>'+feAcoesFazer(FE.fazer).map(esc).join(' · ')+'</div>':'')
     +feOndeFoi(nos)+rod();
@@ -2215,7 +2223,10 @@ function feHTML(){
   /* anexo: cada grupo com os seus lançamentos — para quando o dono perguntar "o que é isso?" */
   if(FE.desp){ var U=feUnidades(nos), usados={}, linhas=[];
     U.forEach(function(u){ var L=FE.desp.itens.filter(function(i2,k2){ if(usados[k2]) return false; var ok=u.folhas.indexOf(cpNorm(i2.produto))>=0; if(ok) usados[k2]=1; return ok; }).sort(function(a,b){ return a.valor-b.valor; });
-      if(!L.length) return; linhas.push({h:u.nome, v:u.v}); feJuntaForn(L,u.sub).forEach(function(i2){ linhas.push(i2); }); });
+      u._soma=L.reduce(function(s2,i2){ return s2-i2.valor; },0); if(!L.length) return; linhas.push({h:u.nome, v:u.v, u:u}); feJuntaForn(L,u.sub).forEach(function(i2){ linhas.push(i2); }); });
+    var semProd=FE.desp.itens.map(function(i2,k2){ return usados[k2]||/compra de gado/i.test(i2.produto)?-1:k2; }).filter(function(k2){ return k2>=0; });
+    U.forEach(function(u){ var falta=u.v-(u._soma||0); if(falta<0.01) return; var k3=semProd.filter(function(k2){ return !usados[k2] && Math.abs(-FE.desp.itens[k2].valor-falta)<0.02; }); if(k3.length!==1) return;
+      usados[k3[0]]=1; var ps=linhas.map(function(x){ return x.u; }).indexOf(u); if(ps<0){ linhas.push({h:u.nome, v:u.v, u:u}); ps=linhas.length-1; } linhas.splice.apply(linhas,[ps+1,0].concat(feJuntaForn([FE.desp.itens[k3[0]]],u.sub))); });
     var sobra=FE.desp.itens.filter(function(i2,k2){ return !usados[k2] && !/compra de gado/i.test(i2.produto); });
     if(sobra.length){ linhas.push({h:"Outros lançamentos", v:sobra.reduce(function(s2,i2){ return s2-i2.valor; },0)}); feJuntaForn(sobra,{}).forEach(function(i2){ linhas.push(i2); }); }
     var POR=34;

@@ -393,6 +393,7 @@ body{padding-bottom:60px}
 .foto-lendo b{font-size:16px;color:var(--v)}
 .foto-barra{height:8px;border-radius:4px;background:#e8ece4;overflow:hidden;margin-top:8px}.foto-barra i{display:block;height:100%;width:0;background:var(--v3)}
 .comp-foto{background:#FFF8E1;border-radius:12px;padding:12px;margin-bottom:14px;font-size:13px;color:#7a5a00}
+#compCorpo.modo-int.parcela .so-nparc,#compCorpo.modo-int.parcela #pkBox,#compCorpo.modo-int.parcela #qtBox{display:none}
 .int-hd small{display:block;font-size:12px;font-weight:400;color:var(--fraco);margin-top:2px}
 .int-hd small.falta{display:inline-block;background:#FFF3CD;color:#7a5a00;border-radius:6px;padding:2px 7px;font-weight:700}
 .int-hd .vl,.dep-abre .vl{display:flex;align-items:center;gap:6px;white-space:nowrap}
@@ -475,9 +476,9 @@ body:not(.na-inttegra) #intLista{display:none}
       <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       Nova semana
     </button>
-    <button class="ac" onclick="escolherFoto()" title="Escolher a foto ou o print do comprovante">
+    <button class="ac" onclick="escolherFoto()" title="Escolher a foto, o print ou o PDF do comprovante">
       <svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/><circle cx="12" cy="13" r="4"/></svg>
-      Ler foto
+      Foto ou PDF
     </button>
     <button class="ac" onclick="abrirColar()" title="Lançar as despesas copiadas no Importador de Despesas">
       <svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
@@ -570,8 +571,16 @@ body:not(.na-inttegra) #intLista{display:none}
 </div>
 
 <!-- MODAL LANÇAR COMPROVANTE (vem do Atalho do iPhone) -->
-<input type="file" id="fotoComp" accept="image/*" style="display:none" onchange="lerFoto(this)">
-<div class="modal-overlay" id="modalFoto" style="z-index:100000;align-items:center"><div class="foto-lendo" role="status"><b>Lendo a foto...</b><span id="fotoTxt">Preparando</span><div class="foto-barra"><i id="fotoBarra"></i></div></div></div>
+<input type="file" id="fotoComp" accept="image/*,application/pdf" style="display:none" onchange="lerFoto(this)">
+<div class="modal-overlay" id="modalFoto" style="z-index:100000;align-items:center"><div class="foto-lendo" role="status"><b>Lendo o comprovante...</b><span id="fotoTxt">Preparando</span><div class="foto-barra"><i id="fotoBarra"></i></div></div></div>
+<div class="modal-overlay" id="modalBaixa">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title">Dar baixa no Inttegra</span>
+      <button class="btn-fechar" onclick="document.getElementById('modalBaixa').classList.remove('open')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body" id="baixaCorpo"></div>
+    <div class="modal-footer"><button class="btn-gerar-pdf" onclick="gerarPDF('pdf-baixa','parcelas-dar-baixa-')">Baixar PDF</button></div>
+  </div>
+</div>
 <div class="modal-overlay" id="modalComp">
   <div class="modal" style="max-width:520px">
     <div class="modal-header">
@@ -1679,12 +1688,13 @@ function gerarPreview(sems){
   document.getElementById('pdf-preview').innerHTML=h;
 }
 
-function gerarPDF(){
-  var conteudo=document.getElementById('pdf-content');
+function gerarPDF(idCont,nomeArq){
+  idCont=idCont||'pdf-content';
+  var conteudo=document.getElementById(idCont);
   if(!conteudo){toast('Nenhum conteúdo para gerar PDF',true);return;}
   if(typeof window.jspdf==='undefined'||typeof window.html2canvas==='undefined'){
     toast('Carregando gerador de PDF...',false);
-    carregarLibsPDF(function(){ gerarPDF(); });
+    carregarLibsPDF(function(){ gerarPDF(idCont,nomeArq); });
     return;
   }
 
@@ -1696,7 +1706,7 @@ function gerarPDF(){
   wrapper.innerHTML=conteudo.outerHTML;
   document.body.appendChild(wrapper);
 
-  var alvo=wrapper.querySelector('#pdf-content');
+  var alvo=wrapper.querySelector('#'+idCont);
 
   window.html2canvas(alvo,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false})
     .then(function(canvas){
@@ -1729,7 +1739,7 @@ function gerarPDF(){
         pdf.addImage(sliceImg,'PNG',margin,margin,imgW,sliceHmm);
       }
 
-      var nome='caixa-semanal-rafael-'+new Date().toISOString().slice(0,10)+'.pdf';
+      var nome=(nomeArq||'caixa-semanal-rafael-')+new Date().toISOString().slice(0,10)+'.pdf';
       pdf.save(nome);
       toast('PDF gerado');
     })
@@ -1949,6 +1959,19 @@ function lerComprovante(txt){
   if(!r.banco && /nu pagamentos/i.test(txt) && /compra no (d[eé]bito|cr[eé]dito)/i.test(txt)) r.banco='Nubank';
   var mc = txt.replace(/\s+/g,'').match(/IDdatransa[cç][aã]o:?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
   if(mc && !r.idPix) r.idCartao = mc[1].toLowerCase();
+  // BOLETO: quem recebe é a empresa, e o código de barras identifica (não deixa entrar duas vezes)
+  if(/comprovante de pagamento/.test(t)&&/boleto/.test(t) || /boleto de cobranca/.test(t)){
+    r.tipo='Boleto'; r.boleto=true;
+    var campo=function(re){ for(var x=0;x<linhas.length;x++){ var mm=semAc(linhas[x]).match(re); if(!mm) continue; var v=linhas[x].slice(mm[0].length).replace(/^\s*:?\s*/,'').trim(); if(!v&&linhas[x+1]) v=linhas[x+1]; if(v) return v; } return ''; };
+    var dataDe=function(v){ var d=String(v).match(/(\d{2})\/(\d{2})\/(\d{4})/); return d?d[3]+'-'+d[2]+'-'+d[1]:''; };
+    var din=function(v){ var d=String(v).match(/([\d.]+,\d{2})/); return d?parseFloat(d[1].replace(/\./g,'').replace(',','.')):0; };
+    r.favorecido=campo(/^razao social( do beneficiario)?\s*:?/)||campo(/^(nome do )?beneficiario\s*:/)||campo(/^nome fantasia\s*:?/)||'';
+    r.venc=dataDe(campo(/^(data do |data de )?vencimento\s*:?/));
+    r.dataISO=dataDe(campo(/^data do (debito|pagamento)\s*:?/))||r.dataISO;
+    r.extrasBol=[['Juros',din(campo(/^juros\s*:/))],['Multa',din(campo(/^multa\s*:/))],['Desconto',din(campo(/^desconto\s*:/))]].filter(function(x){ return x[1]>0; });
+    var barra=(campo(/^(codigo de barras|linha digitavel|representacao numerica)\s*:?/)).replace(/\D/g,'');
+    if(barra.length>=44&&barra.length<=48) r.idPix='BOLETO'+barra;
+  }
   r.raw = txt;
   return r;
 }
@@ -2178,7 +2201,7 @@ function fornsParecidos(nome){
 function fkIniciar(r){
   var nome=String(r.favorecido||'').trim(), f=acharForn(nome);
   FK={recibo:r.editId?(r.recibo||''):nome, edicao:!!r.editId, dividido:false, mexeuValor:false,
-      doc:r.doc==='Nota fiscal'?'Nota fiscal':'Recibo', linhas:[{nome:r.editId?nome:(f?f.n:''),q:'',valor:0,faz:r.fazenda||FAZ_INT[0]}]};
+      doc:r.doc==='Nota fiscal'?'Nota fiscal':'Recibo', linhas:[{nome:r.editId?nome:(f?f.n:r.boleto?nome:''),q:'',valor:0,faz:r.fazenda||FAZ_INT[0]}]};
   fkDoc(FK.doc); fkRender();
   if(!r.editId) carregarDiarias();
 }
@@ -2396,7 +2419,7 @@ function qtInfo(){
 var fichaId=null;
 function abrirFicha(id){
   var p=INT.itens.filter(function(x){ return x.id===id; })[0]; if(!p) return;
-  if(!p.cc){ editarInt(id); return; }
+  if(!p.cc&&!ehParcela(p)){ editarInt(id); return; }
   fichaId=id;
   var f=acharForn(p.fornecedor), pr=acharProd(p.desc);
   var novo=function(x){ return x&&/^Novo/.test(x.s||'')?'cadastrar no Inttegra antes':''; };
@@ -2405,11 +2428,12 @@ function abrirFicha(id){
   var obs=[p.obs,p.parte&&p.recibo&&chaveProd(p.recibo)!==chaveProd(p.fornecedor)&&!/Pix recebido por/i.test(p.obs||'')?'Pix recebido por '+p.recibo:''].filter(Boolean).join('. ');
   if(obs) L.push(['Observação',obs]);
   var q=Number(p.qtd)||1;
-  L.push(['Produto',p.desc,novo(pr)],['Quantidade',fmtQtd(q)],['Valor unitário',fmtNum(Math.round(p.valor/q*100)/100)],['Centro de custo',nomeCC(p.cc)],['Valor total',fmtNum(p.valor)],['Pagamento','Pix · '+(p.banco||'')]);
+  if(ehParcela(p)) L=[['O que fazer','Dar baixa na parcela'],['Fazenda',fazDe(p).toUpperCase(),fazDe(p)!==FAZ_INT[0]?'troque lá em cima no Inttegra':''],['Fornecedor',p.fornecedor]].concat(vencDe(p)?[['Vencimento',vencDe(p)]]:[],[['Data do pagamento',isoParaExibicao(p.dataISO)],['Valor pago',fmtNum(p.valor)],['Pagamento',formaPag(p)],['Conta',p.banco||'']],extraObs(p)?[['Observação',extraObs(p)]]:[]);
+  else L.push(['Produto',p.desc,novo(pr)],['Quantidade',fmtQtd(q)],['Valor unitário',fmtNum(Math.round(p.valor/q*100)/100)],['Centro de custo',nomeCC(p.cc)],['Valor total',fmtNum(p.valor)],['Pagamento','Pix · '+(p.banco||'')]);
   document.getElementById('fichaCorpo').innerHTML=L.map(function(x){
     return '<button type="button" class="ficha-l" data-c="'+escA(x[1])+'" onclick="copiarFicha(this)"><span>'+x[0]+'</span><b>'+esc(x[1])+(x[2]?'<small>'+x[2]+'</small>':'')+'</b></button>';
   }).join('')+'<div class="comp-rodape">Toque numa linha para copiar.'+(p.parte?' Parte '+esc(p.parte.replace('/',' de '))+' do mesmo comprovante.':'')+'</div>';
-  document.getElementById('fichaLancei').textContent=p.lancado?'Voltar para pendente':'Já lancei no Inttegra';
+  document.getElementById('fichaLancei').textContent=p.lancado?'Voltar para pendente':ehParcela(p)?'Já dei baixa':'Já lancei no Inttegra';
   document.getElementById('modalFicha').classList.add('open');
 }
 function fecharFicha(){ document.getElementById('modalFicha').classList.remove('open'); fichaId=null; }
@@ -2466,7 +2490,42 @@ function acharParecidoInt(valor,dataISO,foraId){
   return INT.itens.filter(function(p){ return p.id!==foraId && p.dataISO===dataISO && Math.abs(p.valor-valor)<0.005; })[0]||null;
 }
 
+// ── PARCELA de compra que já está no Inttegra: não é despesa nova, é só dar baixa ──
+var PARCELA='Pagamento de parcela';
+function ehParcela(p){ return !!p&&p.desc===PARCELA; }
+function formaPag(p){ return /^BOLETO/i.test(p.idPix||'')||/\bBoleto\b/.test(p.obs||'')?'Boleto':'Pix'; }
+function vencDe(p){ var m=String(p.obs||'').match(/Vencimento (\d{2}\/\d{2}\/\d{4})/); return m?m[1]:''; }
+function extraObs(p){ return String(p.obs||'').replace(/Vencimento \d{2}\/\d{2}\/\d{4}\.?\s*/,'').replace(/\bBoleto\b\.?\s*/,'').trim(); }
+function escolherParcela(v){
+  compAtual.parcela=v;
+  if(!v&&PK&&PK.nome===PARCELA) pkIniciar('');
+  document.querySelectorAll('#compParc button').forEach(function(b){ b.className=(b.getAttribute('data-p')==='1')===v?'on':''; });
+  document.getElementById('compCorpo').classList.toggle('parcela',v);
+  checarComp();
+}
+function linhaParcela(p){
+  var v=vencDe(p);
+  return '<div class="int-row'+(p.lancado?' feito':'')+'">'+
+    '<label class="int-ok"><input type="checkbox" class="item-ok" aria-label="Já dei baixa no Inttegra"'+(p.lancado?' checked':'')+' onchange="marcarInt(\''+escA(p.id)+'\',this.checked)"></label>'+
+    '<button class="int-corpo" onclick="abrirFicha(\''+escA(p.id)+'\')"><b>'+esc(p.fornecedor)+'</b><span>'+(v?'venc. '+v+' · ':'')+'pago '+isoParaExibicao(p.dataISO)+' · '+formaPag(p)+' · '+esc(p.banco||'')+(p.lancado?' · baixa de parcela · '+esc(fazDe(p)):'')+'</span></button>'+
+    '<span class="int-val">'+fmtBRL(p.valor)+'</span></div>';
+}
+function abrirPDFBaixa(){
+  var lista=INT.itens.filter(function(p){ return ehParcela(p)&&!p.lancado; }), soma=function(l){ return l.reduce(function(t,p){ return t+p.valor; },0); };
+  if(!lista.length){ avisoInt('Nenhuma parcela para dar baixa'); return; }
+  var h='<div id="pdf-baixa" style="background:#fff;color:#1b2c1b;font-family:Arial,sans-serif">'+
+    '<div style="background:#1B5E20;color:#fff;padding:16px 18px;border-radius:10px;margin-bottom:14px"><div style="font-size:19px;font-weight:700">Parcelas para dar baixa no Inttegra</div><div style="font-size:12px;margin-top:4px">GPL Despesas · '+isoParaExibicao(dataHojeISO())+' · '+lista.length+(lista.length===1?' parcela':' parcelas')+' · '+fmtBRL(soma(lista))+'</div></div>';
+  FAZ_INT.forEach(function(fz){
+    var its=lista.filter(function(p){ return fazDe(p)===fz; }).sort(function(a,b){ return a.dataISO<b.dataISO?-1:a.dataISO>b.dataISO?1:0; }); if(!its.length) return;
+    h+='<div style="font-size:15px;font-weight:700;color:#1B5E20;border-bottom:2px solid #1B5E20;padding-bottom:4px;margin:12px 0 4px">Fazenda '+fz+'<span style="float:right">'+fmtBRL(soma(its))+'</span></div>';
+    its.forEach(function(p){ var v=vencDe(p), x=extraObs(p);
+      h+='<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #e0e7e0"><div style="width:16px;height:16px;border:1.5px solid #65766a;border-radius:3px;flex-shrink:0;margin-top:2px"></div><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">'+esc(p.fornecedor)+'</div><div style="font-size:12px;line-height:1.55;color:#4b5a4e">'+(v?'Vencimento: <b>'+v+'</b><br>':'')+'Pago em: <b>'+isoParaExibicao(p.dataISO)+'</b><br>Pagamento: <b>'+formaPag(p)+'</b> · Conta: <b>'+esc(p.banco||'')+'</b>'+(x?'<br>'+esc(x):'')+'</div></div><div style="font-size:14px;font-weight:700;white-space:nowrap">'+fmtBRL(p.valor)+'</div></div>'; });
+  });
+  document.getElementById('baixaCorpo').innerHTML=h+'</div>';
+  document.getElementById('modalBaixa').classList.add('open');
+}
 function linhaInt(p){
+  if(ehParcela(p)) return linhaParcela(p);
   return '<div class="int-row'+(p.lancado?' feito':'')+'">'+
     '<label class="int-ok"><input type="checkbox" class="item-ok" aria-label="Já lancei no Inttegra"'+(p.lancado?' checked':'')+' onchange="marcarInt(\''+escA(p.id)+'\',this.checked)"></label>'+
     '<button class="int-corpo" onclick="abrirFicha(\''+escA(p.id)+'\')"><b>'+esc(p.fornecedor)+'</b><span>'+isoParaExibicao(p.dataISO)+(p.lancado?' · '+esc(fazDe(p)):'')+(p.doc==='Nota fiscal'?' · Nota fiscal':'')+(p.parte?' · parte '+esc(p.parte.replace('/',' de ')):'')+((Number(p.qtd)||1)!==1?' · '+fmtQtd(p.qtd)+' × '+fmtNum(Math.round(p.valor/p.qtd*100)/100):'')+(p.obs?' · '+esc(p.obs):'')+(p.lancado&&p.banco?' · '+esc(p.banco):'')+'</span>'+
@@ -2483,17 +2542,24 @@ function renderInt(){
   document.getElementById('aba-inttegra').innerHTML='Inttegra<span class="aba-count">'+faltam.length+'</span>';
   var box=document.getElementById('intLista'); if(!box) return;
   var porData=function(a,b){ return a.dataISO<b.dataISO?-1:a.dataISO>b.dataISO?1:0; };
-  var h='';
-  if(INT.desfazer) h+='<div class="int-feito"><span>Lançado no Inttegra</span><button onclick="desfazerInt()">Desfazer</button></div>';
+  var h='<button type="button" class="pk-bt ler-int" style="margin:0 0 12px" onclick="escolherFoto()">Ler comprovante (foto ou PDF)</button>';
+  if(INT.desfazer) h+='<div class="int-feito"><span>Marcado como feito no Inttegra</span><button onclick="desfazerInt()">Desfazer</button></div>';
   if(INT.erro) h+='<div class="comp-aviso" style="margin:0 0 12px">Não consegui atualizar com a planilha agora. A lista pode estar desatualizada. <button class="int-link" onclick="carregarInt()">Tentar de novo</button></div>';
   var bancos=BANCOS_INT.slice();
   faltam.forEach(function(p){ if(bancos.indexOf(p.banco)<0) bancos.push(p.banco); });
   FAZ_INT.forEach(function(fz){ bancos.forEach(function(b){
-    var its=faltam.filter(function(p){ return p.banco===b&&fazDe(p)===fz; }).sort(porData);
+    var its=faltam.filter(function(p){ return p.banco===b&&fazDe(p)===fz&&!ehParcela(p); }).sort(porData);
     if(!its.length) return;
     var ch=fz+'|'+(b||''), ab=!!INT_ABERTO[ch], sem=its.filter(function(p){ return !p.cc; }).length;
     h+='<div class="int-card"><button type="button" class="int-hd" aria-expanded="'+ab+'" onclick="abrirGrupoInt(\''+escA(ch)+'\')"><span>'+fz+' · '+esc(b||'Sem banco')+'<small>'+its.length+(its.length===1?' comprovante':' comprovantes')+'</small>'+(sem?'<small class="falta">'+sem+' sem centro de custo</small>':'')+'</span><span class="vl">'+fmtBRL(its.reduce(function(s,p){ return s+p.valor; },0))+setaAbre(ab)+'</span></button>'+(ab?its.map(linhaInt).join(''):'')+'</div>';
   }); });
+  var parc=faltam.filter(ehParcela);
+  FAZ_INT.forEach(function(fz){
+    var its=parc.filter(function(p){ return fazDe(p)===fz; }).sort(porData); if(!its.length) return;
+    var ch='parcela|'+fz, ab=!!INT_ABERTO[ch];
+    h+='<div class="int-card"><button type="button" class="int-hd" aria-expanded="'+ab+'" onclick="abrirGrupoInt(\''+escA(ch)+'\')"><span>'+fz+' · Dar baixa<small>'+its.length+(its.length===1?' parcela':' parcelas')+' de compra já lançada</small></span><span class="vl">'+fmtBRL(its.reduce(function(s,p){ return s+p.valor; },0))+setaAbre(ab)+'</span></button>'+(ab?its.map(linhaInt).join(''):'')+'</div>';
+  });
+  if(parc.length) h+='<button type="button" class="pk-bt" style="margin:0 0 12px" onclick="abrirPDFBaixa()">Gerar PDF para dar baixa ('+parc.length+')</button>';
   if(!faltam.length) h+='<div class="int-vazio"><b>'+(INT.carregado||INT.erro?'Nada pendente':'Carregando...')+'</b><span>Compartilhe o comprovante do Rafael pelo WhatsApp e ele aparece aqui.</span></div>';
   var feitos=INT.itens.filter(function(p){ return p.lancado; }).sort(function(a,b){ return a.lancadoEm<b.lancadoEm?1:-1; });
   if(feitos.length){
@@ -2504,7 +2570,7 @@ function renderInt(){
 }
 function marcarInt(id,lancado){
   var p=INT.itens.filter(function(x){ return x.id===id; })[0]; if(!p) return;
-  if(lancado&&!p.cc){ renderInt(); avisoInt('Falta o centro de custo. Toque no lançamento e escolha.'); return; }
+  if(lancado&&!p.cc&&!ehParcela(p)){ renderInt(); avisoInt('Falta o centro de custo. Toque no lançamento e escolha.'); return; }
   p.lancado=lancado;
   clearTimeout(INT.timer);
   INT.desfazer=lancado?id:null;
@@ -2532,7 +2598,7 @@ function desfazerInt(){ if(INT.desfazer) marcarInt(INT.desfazer,false); }
 
 function trocarDestino(d){
   compAtual.dest=d;
-  document.getElementById('compCorpo').className='modal-body'+(d==='int'?' modo-int':d==='dep'?' modo-dep':' modo-caixa');
+  document.getElementById('compCorpo').className='modal-body'+(d==='int'?' modo-int'+(compAtual.parcela?' parcela':''):d==='dep'?' modo-dep':' modo-caixa');
   document.querySelectorAll('#compDestino button').forEach(function(b){ b.className=b.getAttribute('data-d')===d?'on':''; });
   checarComp();
 }
@@ -2543,7 +2609,7 @@ function escolherBancoInt(b){
 }
 function editarInt(id){
   var p=INT.itens.filter(function(x){ return x.id===id; })[0]; if(!p) return;
-  montarComp({valor:p.valor,dataISO:p.dataISO,favorecido:p.fornecedor,banco:p.banco,tipo:'Pix',idPix:p.idPix,raw:'',imp:p.idPix?'pix:'+p.idPix:'',editId:p.id,desc:p.desc,cc:p.cc||'',obs:p.obs||'',doc:p.doc,recibo:p.recibo||'',parte:p.parte||'',fazenda:fazDe(p),qtd:p.qtd||1});
+  montarComp({valor:p.valor,dataISO:p.dataISO,favorecido:p.fornecedor,banco:p.banco,tipo:'Pix',idPix:p.idPix,raw:'',imp:p.idPix?'pix:'+p.idPix:'',editId:p.id,desc:p.desc,cc:p.cc||'',obs:p.obs||'',doc:p.doc,recibo:p.recibo||'',parte:p.parte||'',fazenda:fazDe(p),qtd:p.qtd||1,parcela:ehParcela(p)});
 }
 function checarCompInt(){
   var av=document.getElementById('compAviso'), btn=document.getElementById('btnComp');
@@ -2563,25 +2629,26 @@ function checarCompInt(){
   }
   av.innerHTML=msg;
   btn.disabled=!!ja||!(valor>0);
-  btn.textContent=ja?'Já guardado':(compAtual.editId?'Salvar alteração':FK&&FK.dividido?'Guardar '+FK.linhas.length+' lançamentos':'Guardar como pendente');
+  btn.textContent=ja?'Já guardado':(compAtual.editId?'Salvar alteração':FK&&FK.dividido?'Guardar '+FK.linhas.length+' lançamentos':compAtual.parcela?'Guardar para dar baixa':'Guardar como pendente');
 }
 function confirmarCompInt(){
   var btn=document.getElementById('btnComp'); if(btn.disabled) return;
   if(!compAtual.bancoInt){ avisoInt('Toque no banco que pagou'); return; }
   var partes=fkValorFinal(); if(!partes) return;
-  var prod=pkValor(); if(!prod) return;
-  var qt=qtCalc(); if(!qt.ok){ qtInfo(); avisoInt(qt.msg); var qe=document.getElementById('compQtd'); if(qe) qe.focus(); return; }
+  var parcela=!!compAtual.parcela, prod=parcela?{nome:PARCELA,cc:''}:pkValor(); if(!prod) return;
+  var auto=parcela&&!compAtual.editId?[compAtual.venc?'Vencimento '+isoParaExibicao(compAtual.venc):'',compAtual.boleto?'Boleto':''].concat((compAtual.extrasBol||[]).map(function(x){ return x[0]+' '+fmtBRL(x[1]); })):[];
+  var qt=parcela?{ok:true,qtd:1}:qtCalc(); if(!qt.ok){ qtInfo(); avisoInt(qt.msg); var qe=document.getElementById('compQtd'); if(qe) qe.focus(); return; }
   // mesmo id se tocar em "Tentar de novo": a planilha atualiza em vez de duplicar
   if(!compAtual.novosIds) compAtual.novosIds=compAtual.editId?[compAtual.editId]:[];
   while(compAtual.novosIds.length<partes.length) compAtual.novosIds.push(gerarId());
   var itens=partes.map(function(x,i){ return {id:compAtual.novosIds[i],dataISO:document.getElementById('compData').value||dataHojeISO(),
-    valor:x.valor,fornecedor:x.nome,desc:prod.nome,cc:prod.cc,fazenda:x.faz,qtd:partes.length>1?1:qt.qtd,obs:[document.getElementById('compObs').value.trim(),x.info].filter(Boolean).join('. '),
+    valor:x.valor,fornecedor:x.nome,desc:prod.nome,cc:prod.cc,fazenda:x.faz,qtd:partes.length>1?1:qt.qtd,obs:auto.concat([document.getElementById('compObs').value.trim(),x.info]).filter(Boolean).join('. '),
     banco:compAtual.bancoInt,idPix:compAtual.idPix||'',doc:FK.doc,recibo:FK.recibo,
     parte:compAtual.editId?(compAtual.parte||''):partes.length>1?(i+1)+'/'+partes.length:''}; });
   var edicao=!!compAtual.editId;
   btn.disabled=true; btn.textContent='Salvando...'; setSyncStatus('sync');
   enviarInt({acao:'salvar_int',item:{itens:itens}}).then(function(){
-    registrarProd(prod.nome,prod.cc); setSyncStatus('ok'); fecharComp(); trocarAba('inttegra');
+    if(!parcela) registrarProd(prod.nome,prod.cc); setSyncStatus('ok'); fecharComp(); trocarAba('inttegra');
     toast(edicao?'Alteração salva':(itens.length>1?itens.length+' lançamentos guardados · ':'Guardado · ')+fmtBRL(itens.reduce(function(t,x){ return t+x.valor; },0)));
   }).catch(function(err){
     setSyncStatus('erro');
@@ -2630,7 +2697,7 @@ function sugestaoDesc(fav){
     var its=(semanas[i].itens||[]);
     for(var j=its.length-1;j>=0;j--){ if(its[j].fav && semAcentoCx(its[j].fav)===alvo) return its[j].desc||''; }
   }
-  var pi=INT.itens.filter(function(p){ return p.desc && (semAcentoCx(p.fornecedor)===alvo || semAcentoCx(p.recibo)===alvo); });
+  var pi=INT.itens.filter(function(p){ return p.desc && !ehParcela(p) && (semAcentoCx(p.fornecedor)===alvo || semAcentoCx(p.recibo)===alvo); });
   return pi.length?pi[pi.length-1].desc:'';
 }
 
@@ -2658,7 +2725,7 @@ function acharParecido(valor,dataISO,fav){
 
 // ── LER A FOTO DENTRO DO APP (pasta /ocr, nada sai do aparelho) ──
 var OCR=null, lendoFoto=false;
-function escolherFoto(){ var f=document.getElementById('fotoComp'); f.value=''; f.click(); prepararOCR().catch(function(){}); }
+function escolherFoto(){ var f=document.getElementById('fotoComp'); f.value=''; f.click(); }
 function andamentoFoto(txt,p){ var t=document.getElementById('fotoTxt'), b=document.getElementById('fotoBarra'); if(t) t.textContent=txt; if(b) b.style.width=Math.round(p*100)+'%'; }
 function prepararOCR(){
   if(OCR) return OCR;
@@ -2687,14 +2754,37 @@ function arrumarFoto(arq){
     im.src=url;
   });
 }
+// PDF do banco já traz o texto pronto: lê direto, sem adivinhar letra
+function lerPDF(arq){
+  var base=new URL('ocr/',location.href.split('#')[0]).href;
+  return new Promise(function(ok,erro){
+    if(window.pdfjsLib){ ok(); return; }
+    var s=document.createElement('script'); s.src='ocr/pdf.min.js'; s.onload=ok; s.onerror=function(){ erro(new Error('sem internet')); }; document.head.appendChild(s);
+  }).then(function(){ pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js'; return arq.arrayBuffer(); })
+  .then(function(buf){ return pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise; })
+  .then(function(doc){
+    var pgs=[]; for(var i=1;i<=Math.min(doc.numPages,3);i++) pgs.push(i);
+    return pgs.reduce(function(ant,n){ return ant.then(function(txt){ return doc.getPage(n).then(function(pg){ return pg.getTextContent(); }).then(function(tc){
+      var ls=[];
+      tc.items.forEach(function(it){ if(!it.str) return; var y=it.transform[5], l=ls.filter(function(x){ return Math.abs(x.y-y)<3; })[0]; if(!l){ l={y:y,p:[]}; ls.push(l); } l.p.push({x:it.transform[4],s:it.str}); });
+      return txt+ls.sort(function(a,b){ return b.y-a.y; }).map(function(l){ return l.p.sort(function(a,b){ return a.x-b.x; }).map(function(q){ return q.s; }).join(' ').replace(/\s+/g,' ').trim(); }).filter(Boolean).join('\n')+'\n';
+    }); }); },Promise.resolve('')).then(function(txt){
+      if(txt.replace(/\s/g,'').length>60) return txt;
+      // PDF que é só uma imagem: desenha a página e lê como foto
+      return doc.getPage(1).then(function(pg){ var v=pg.getViewport({scale:1}); v=pg.getViewport({scale:1200/v.width}); var c=document.createElement('canvas'); c.width=v.width; c.height=v.height;
+        return pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise.then(function(){ return prepararOCR(); }).then(function(w){ return w.recognize(c); }).then(function(d){ return d.data.text; }); });
+    });
+  });
+}
 function lerFoto(inp){
   var arq=inp.files&&inp.files[0]; if(!arq||lendoFoto) return;
   lendoFoto=true; andamentoFoto('Preparando',0.05); document.getElementById('modalFoto').classList.add('open');
   var fim=function(){ lendoFoto=false; document.getElementById('modalFoto').classList.remove('open'); };
-  Promise.all([prepararOCR(),arrumarFoto(arq)]).then(function(a){ return a[0].recognize(a[1]); }).then(function(d){
-    fim();
-    var txt=d.data.text||'', r=lerComprovante(txt);
-    if(!(r.valor>0)&&!r.favorecido){ avisoInt('Não consegui ler essa foto. Escolha a foto do comprovante, bem nítida.'); return; }
+  var ehPDF=arq.type==='application/pdf'||/\.pdf$/i.test(arq.name||'');
+  (ehPDF?lerPDF(arq):Promise.all([prepararOCR(),arrumarFoto(arq)]).then(function(a){ return a[0].recognize(a[1]); }).then(function(d){ return d.data.text; })).then(function(txt){
+    fim(); txt=txt||'';
+    var r=lerComprovante(txt);
+    if(!(r.valor>0)&&!r.favorecido){ avisoInt('Não consegui ler esse arquivo. Escolha o comprovante, bem nítido.'); return; }
     abrirComprovante(txt,true);
   }).catch(function(e){
     fim(); console.warn(e&&e.message);
@@ -2708,6 +2798,7 @@ function abrirComprovante(txt,daFoto){
 }
 function montarComp(r){
   compAtual=r;
+  if(!r.editId) r.parcela=!!r.boleto; // boleto já abre como parcela; dá para trocar
   compAtual.bancoInt=BANCOS_INT.indexOf(r.banco)>=0?r.banco:'';
   document.getElementById('compBanco').textContent=(r.banco?r.banco+' · ':'')+(r.tipo||'Pix');
   var favIni=r.editId?r.favorecido:(fornDoRecibo(r.favorecido)||r.favorecido);
@@ -2721,7 +2812,9 @@ function montarComp(r){
   h+='<div class="comp-lb">Valor</div>'+
      '<input class="comp-big" id="compValor" type="text" inputmode="decimal" value="'+(r.valor?fmtNum(r.valor):'')+'" placeholder="0,00" oninput="mascaraMoeda(this);checarComp()">';
   h+='<div class="comp-linha">Data <input type="date" id="compData" value="'+(r.dataISO||dataHojeISO())+'" onchange="montarSemanasComp();checarComp()">'+(r.editId?'':' · lido do comprovante')+'</div>';
-  h+='<div class="so-int" style="margin-top:12px"><div class="comp-lb">Tipo de documento</div><div class="comp-seg" id="compDoc">'+
+  h+='<div class="so-int" style="margin-top:12px"><div class="comp-lb">O que é</div><div class="comp-seg" id="compParc"><button type="button" data-p="0" class="'+(r.parcela?'':'on')+'" onclick="escolherParcela(false)">Despesa nova</button><button type="button" data-p="1" class="'+(r.parcela?'on':'')+'" onclick="escolherParcela(true)">Parcela, dar baixa</button></div></div>';
+  if(r.venc) h+='<div class="so-int comp-sug">Vencimento '+isoParaExibicao(r.venc)+'</div>';
+  h+='<div class="so-int so-nparc" style="margin-top:12px"><div class="comp-lb">Tipo de documento</div><div class="comp-seg" id="compDoc">'+
      ['Recibo','Nota fiscal'].map(function(d){ return '<button data-d="'+d+'" onclick="fkDoc(\''+d+'\')">'+d+'</button>'; }).join('')+'</div></div>';
   h+='<div class="comp-box so-int" id="fkBox"></div>';
   compAtual.faz='Estrela';
@@ -2749,7 +2842,7 @@ function montarComp(r){
   if(r.editId) pkIniciar(r.desc,r.cc||''); else pkIniciar(sug);
   MP=[]; MP1=0; MPQ1=1; mpRender();
   montarSemanasComp();
-  trocarDestino(r.editId?'int':ehDeposito(r)?'dep':r.pagoPeloRafael?'int':'caixa');
+  trocarDestino(r.editId||r.boleto?'int':ehDeposito(r)?'dep':r.pagoPeloRafael?'int':'caixa');
   document.getElementById('modalComp').classList.add('open');
 }
 function fecharComp(){ document.getElementById('modalComp').classList.remove('open'); compAtual=null; PK=null; FK=null; MP=[]; MP1=0; MPQ1=1; }

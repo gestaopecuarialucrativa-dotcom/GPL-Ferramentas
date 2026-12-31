@@ -1970,7 +1970,7 @@ function lerComprovante(txt){
     r.dataISO=dataDe(campo(/^data do (debito|pagamento)\s*:?/))||r.dataISO;
     r.extrasBol=[['Juros',din(campo(/^juros\s*:/))],['Multa',din(campo(/^multa\s*:/))],['Desconto',din(campo(/^desconto\s*:/))]].filter(function(x){ return x[1]>0; });
     var barra=(campo(/^(codigo de barras|linha digitavel|representacao numerica)\s*:?/)).replace(/\D/g,'');
-    if(barra.length>=44&&barra.length<=48) r.idPix='BOLETO'+barra;
+    if(barra.length>=44&&barra.length<=48) r.idPix=('BOLETO'+barra).slice(0,40); // a planilha guarda até 40 letras: tem que ser igual para reconhecer o repetido
   }
   r.raw = txt;
   return r;
